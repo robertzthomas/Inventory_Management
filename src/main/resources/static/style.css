@@ -1,0 +1,141 @@
+    body {
+        font-family: Arial, sans-serif;
+        margin: 0;
+        padding: 0;
+        height: 100vh;
+        background: linear-gradient(#DDA0DD, #E6E6FA);
+        background-size: cover;
+    }
+
+    header {
+        background-color: #e6e6faa3;
+    }
+
+    .container-parent {
+        display: flex;
+        justify-content: center;
+    }
+
+    .navbar {
+        margin-left: 0px;
+        margin-top: 50px;
+        margin-bottom: 55px;
+        width: 20%;
+        position: relative;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        max-width: 150px;
+        background-color: #FDF5E6;
+        border-radius: 10px;
+    }
+
+    .nav-elements a {
+        margin-right: 15px;
+        margin-top: 8px;
+        text-align: center;
+        color: black;
+        display: block;
+    }
+
+    .nav-elements hr {
+        background-color: #000000;
+    }
+
+    .container {
+        width: 60%;
+        max-width: 900px;
+        margin-right: 10px;
+        padding: 20px;
+        background-color: #fdf5e685;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        border-radius: 10px;
+        margin-top: 50px;
+    }
+
+    h1 {
+        margin-top: 45px;
+        color: #333;
+        text-align: center;
+    }
+
+    p {
+        color: #666;
+        text-align: center;
+        margin-top: 20px;
+    }
+
+    a {
+        color: #007bff;
+        text-decoration: none;
+    }
+
+    a:hover {
+        text-decoration: underline;
+    }
+
+    .menu {
+        float: right;
+        cursor: pointer;
+    }
+
+    .hamburger-btn {
+        position: relative;
+        width: 30px;
+        height: 30px;
+        background-color: #19de8c;
+        border: none;
+        border-radius: 999px;
+        padding: 0;
+        cursor: pointer;
+        display: block;
+    }
+
+    .genericForm {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .genericForm input {
+        size: 50px;
+    }
+
+    /* Bars */
+    .bar {
+        position: absolute;
+        left: 50%;
+        width: 16px;
+        height: 2.25px;
+        background-color: #333;
+        border-radius: 999px;
+        transform-origin: center;
+        transition: transform 0.3s ease, opacity 0.2s ease;
+        margin-left: -8px;
+        /* half of width */
+    }
+
+    /* Vertical positioning (centered layout) */
+    #b1 {
+        top: 9px;
+    }
+
+    #b2 {
+        top: 14px;
+    }
+
+    #b3 {
+        top: 19px;
+    }
+
+    /* Animation */
+    .change #b1 {
+        transform: translateY(5px) rotate(45deg);
+    }
+
+    .change #b2 {
+        opacity: 0;
+    }
+
+    .change #b3 {
+        transform: translateY(-5px) rotate(-45deg);
+    }

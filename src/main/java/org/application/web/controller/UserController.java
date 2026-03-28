@@ -23,7 +23,7 @@ public class UserController {
 
     @GetMapping("/users/{id}")
     public User getUser(@PathVariable Long id) {
-        log.info("process=get-user, user_id={}", id);
+        //log.info("process=get-user, user_id={}", id);
         return userService.getUserById(id);
     }
     @GetMapping("/")
