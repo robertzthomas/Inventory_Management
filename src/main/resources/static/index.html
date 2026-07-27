@@ -9,14 +9,8 @@
 </head>
 
 <body>
-    <div class="header">
-        <header>
-            <p>this is a header</p>
-        </header>
-    </div>
-
     <div class="container-parent">
-        <div class="container">
+        <header class="header">
             <div class="menu" onclick="myFunction(this)">
                 <button class="hamburger-btn" type="button">
                     <div class="bar" id="b1"></div>
@@ -24,57 +18,73 @@
                     <div class="bar" id="b3"></div>
                 </button>
             </div>
+            <div class="navbar" id="navbar">
+                <nav class="nav-elements">
+                    <a href="">Home</a>
+                    <hr>
+                    <a href="">Page</a>
+                    <hr>
+                    <a href="">Page</a>
+                    <hr>
+                    <a href="">Page</a>
+                </nav>
+            </div>
+            <img src="images/northline-digital-header-logo.png" alt="Northline Digital Logo" class="logo">
+        </header>
+    </div>
 
+    <div class="container-parent">
+        <div class="container">
             <h1>Welcome to Our Website</h1>
             <p>This is a simple landing page created with HTML and CSS.</p>
             <p>The back end of this website is built with java and spring-boot</p>
             <p>This is the hero section</p>
         </div>
-
-        <div class="navbar" id="navbar">
-            <nav class="nav-elements">
-                <a href="">Home</a>
-                <hr>
-                <a href="">Page</a>
-                <hr>
-                <a href="">Page</a>
-                <hr>
-                <a href="">Page</a>
-            </nav>
-        </div>
     </div>
 
-    <div class="container-parent">
-        <div class="container">
-            <form class="genericForm">
-                <label for="name">Name</label>
-                <input id="name" type="text" autocomplete="additional-name">
-
-                <label for="email">Email</label>
-                <input id="email" type="text" autocomplete="email">
-
-                <label for="phone">Phone Number</label>
-                <input id="phone" type="number" autocomplete="cc-number">
-            </form>
+    <div class="info-cards">
+        <div class="card">
+            <h2>Basic Package</h2>
+            <p>Price: $10/month</p>
+            <p>Features:</p>
+            <ul>
+                <li>Feature 1</li>
+                <li>Feature 2</li>
+                <li>Feature 3</li>
+            </ul>
+        </div>
+        <div class="card">
+            <h2>Standard Package</h2>
+            <p>Price: $20/month</p>
+            <p>Features:</p>
+            <ul>
+                <li>Feature 1</li>
+                <li>Feature 2</li>
+                <li>Feature 3</li>
+            </ul>
+        </div>
+        <div class="card">
+            <h2>Premium Package</h2>
+            <p>Price: $30/month</p>
+            <p>Features:</p>
+            <ul>
+                <li>Feature 1</li>
+                <li>Feature 2</li>
+                <li>Feature 3</li>
+            </ul>
         </div>
     </div>
 
     <!--------------------------------------------------------------------------------------------------------------------->
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
     <script>
-        function myFunction(x) {
-            var navbar = document.getElementById("navbar");
-            var isVisible = $(navbar).is(":visible");
-            if (isVisible) {
-                $("#navbar").css("display", "none");
-            } else { $("#navbar").css("display", ""); }
+function myFunction(x) {
+    var navbar = document.getElementById("navbar");
+    navbar.classList.toggle("open");
+    x.classList.toggle("change");
+}
 
-            x.classList.toggle("change");
-        }
-        //page load functions
-        $(document).ready(function () {
-            $("#navbar").css("display", "none");
-        });
+
     </script>
 </body>
 
