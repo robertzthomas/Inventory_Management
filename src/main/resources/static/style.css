@@ -5,15 +5,19 @@
         height: 100vh;
         background: linear-gradient(#DDA0DD, #E6E6FA);
         background-size: cover;
+        background-image: url('images/alanajordan-ai-generated-7673340_1920.jpg');
+        background-position: center;
+        background-repeat: no-repeat;
+        background-attachment: fixed;
     }
 
     .header {
-    background-color: #e6e6faa3;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 5px;
-    position: relative; /* Ensure the navbar stays within the header */
+        background-color: #e6e6faa3;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 5px;
+        position: relative; /* Ensure the navbar stays within the header */
     }
 
     .container-parent {
@@ -38,6 +42,7 @@
     opacity: 0; /* Fully transparent */
     transition: opacity 0.3s ease, visibility 0.3s ease, background-color 0.3s ease; /* Smooth transition */
     right: 10px; /* Align it to the right edge of the header */
+    z-index: 10;
 }
 
 .navbar.open {
@@ -71,10 +76,13 @@
         max-width: 900px;
         margin-right: 10px;
         padding: 20px;
-        background-color: #fdf5e685;
-        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-        border-radius: 10px;
+        /*background-color: #fdf5e685; */
+        background-color: rgba(255, 255, 255, 0.300);
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1); /* Subtle shadow */
+        /*box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);*/
         margin-top: 50px;
+        backdrop-filter: blur(5px);
+        border-radius: 10px;
     }
 
         .header {
@@ -82,7 +90,8 @@
             max-width: 900px;
             margin-right: 10px;
             padding: 5px;
-            background-color: #fdf5e685;
+            /*background-color: #fdf5e685;*/
+            background-color: rgba(255, 255, 255, 0.299);
             box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
             border-radius: 10px;
             display:flex;
@@ -124,6 +133,9 @@
     position: absolute;
     left: 10px; /* Keep the menu button on the left */
     cursor: pointer;
+    padding-left: 15px; /* Add some padding to the left */
+    padding-right: 15px; /* Add some padding to the right */
+    height: 100%; /* Make the button take the full height of the header */
 }
 
 .hamburger-btn {
@@ -134,7 +146,7 @@
     -webkit-backdrop-filter: blur(10px);
     transition: background-color 0.3s ease, transform 0.3s ease;
     margin:10px;
-    padding: 10px;
+    padding: 15px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -163,10 +175,10 @@
 
 .bar {
     position: absolute; /* Position bars absolutely within the button */
-    top: 50%; /* Center vertically */
-    left: 0;
+    top: 25%; /* Center vertically */
+    left: 12.5%;
     transform: translateY(-50%); /* Adjust for exact centering */
-    width: 100%;
+    width: 75%;
     height: 4px;
     background-color: #333;
     border-radius: 2px;
@@ -211,12 +223,13 @@
 
 .card {
     flex: 1;
-    background-color: #fdf5e685;
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    background-color: rgba(255, 255, 255, 0.300);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* Subtle shadow */
     border-radius: 10px;
     padding: 20px;
     text-align: center;
     transition: transform 0.3s ease, box-shadow 0.3s ease;
+    backdrop-filter: blur(5px); /* Glass-like blur effect */
 }
 
 .card:hover {
@@ -230,7 +243,7 @@
 }
 
 .card p {
-    color: #666;
+    color: #ffffff;
     margin: 10px 0;
 }
 
@@ -241,5 +254,40 @@
 
 .card ul li {
     margin: 5px 0;
-    color: #007bff;
+    color: #d9a3d9;
+}
+
+.footer {
+    background-color: rgba(255, 255, 255, 0.300); /* Semi-transparent glass effect */
+    border: 1px solid rgba(255, 255, 255, 0.7); /* Subtle border */
+    border-radius: 10px; /* Rounded corners */
+    backdrop-filter: blur(10px); /* Glass-like blur effect */
+    -webkit-backdrop-filter: blur(10px); /* For Safari support */
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* Subtle shadow */
+    padding: 10px; /* Reduced padding */
+    text-align: center;
+    margin-top: 50px;
+}
+
+.footer-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.footer-nav {
+    display: flex;
+    gap: 15px;
+}
+
+.footer-nav a {
+    color: #007bff; /* Match link color */
+    text-decoration: none;
+    font-weight: bold;
+    transition: color 0.3s ease;
+}
+
+.footer-nav a:hover {
+    color: #333; /* Highlight color on hover */
 }
