@@ -1,108 +1,1435 @@
 <!DOCTYPE html>
 <html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simple Landing Page</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-
-<body>
-    <div class="container-parent">
-        <header class="header">
-            <div class="menu" onclick="myFunction(this)">
-                <button class="hamburger-btn" type="button">
-                    <div class="bar" id="b1"></div>
-                    <div class="bar" id="b2"></div>
-                    <div class="bar" id="b3"></div>
-                </button>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NORTHLINE DIGITAL</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0d1117;
+        --panel: #151c25;
+        --panel2: #1b2430;
+        --line: #293443;
+        --text: #edf2f7;
+        --muted: #8d9aaa;
+        --accent: #f4a340;
+        --accent2: #e88a25;
+        --green: #45c486;
+        --red: #ed7777;
+        --blue: #6aa9e9;
+        --shadow: 0 12px 30px #0003;
+      }
+      [data-theme="light"] {
+        color-scheme: light;
+        --bg: #f3f5f8;
+        --panel: #fff;
+        --panel2: #f7f9fb;
+        --line: #e2e7ed;
+        --text: #1e2936;
+        --muted: #718096;
+        --accent: #d98322;
+        --accent2: #c87516;
+        --green: #1d9b66;
+        --red: #d95353;
+        --blue: #397fc5;
+        --shadow: 0 10px 28px #25364b12;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system,
+          BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      .app {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: 248px 1fr;
+      }
+      .sidebar {
+        background: var(--panel);
+        border-right: 1px solid var(--line);
+        padding: 24px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 26px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 0 10px;
+      }
+      .logo {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        background: linear-gradient(145deg, #ffc36e, #e88726);
+        display: grid;
+        place-items: center;
+        color: #271707;
+        font-weight: 900;
+        font-size: 20px;
+        box-shadow: 0 5px 18px #e8872633;
+      }
+      .brand strong {
+        font-size: 16px;
+        letter-spacing: 0.3px;
+      }
+      .brand small {
+        display: block;
+        color: var(--muted);
+        font-size: 11px;
+        margin-top: 1px;
+      }
+      .nav-label {
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+        color: var(--muted);
+        padding: 0 12px;
+        margin-bottom: 7px;
+      }
+      .nav {
+        display: grid;
+        gap: 4px;
+      }
+      .nav button {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        padding: 11px 12px;
+        border-radius: 9px;
+        text-align: left;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 600;
+        transition: 0.15s;
+      }
+      .nav button:hover {
+        background: var(--panel2);
+        color: var(--text);
+      }
+      .nav button.active {
+        background: color-mix(in srgb, var(--accent) 14%, transparent);
+        color: var(--accent);
+      }
+      .ico {
+        width: 18px;
+        text-align: center;
+        font-size: 16px;
+      }
+      .side-bottom {
+        margin-top: auto;
+      }
+      .warehouse-chip {
+        background: var(--panel2);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 13px;
+      }
+      .warehouse-chip small {
+        color: var(--muted);
+      }
+      .warehouse-chip strong {
+        display: block;
+        margin: 5px 0;
+      }
+      .status-dot {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        background: var(--green);
+        border-radius: 50%;
+        margin-right: 6px;
+      }
+      main {
+        min-width: 0;
+      }
+      .topbar {
+        height: 76px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 34px;
+        gap: 20px;
+        background: var(--bg);
+      }
+      .crumb {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .crumb b {
+        color: var(--text);
+        font-weight: 650;
+      }
+      .top-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .search {
+        position: relative;
+      }
+      .search input {
+        width: 220px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 9px 12px 9px 34px;
+        color: var(--text);
+        outline: none;
+      }
+      .search:before {
+        content: "⌕";
+        position: absolute;
+        left: 12px;
+        top: 4px;
+        font-size: 22px;
+        color: var(--muted);
+      }
+      .icon-btn,
+      .btn {
+        border: 1px solid var(--line);
+        background: var(--panel);
+        color: var(--text);
+        border-radius: 9px;
+        padding: 9px 12px;
+      }
+      .icon-btn {
+        width: 38px;
+        height: 38px;
+        padding: 0;
+      }
+      .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #261708;
+        font-weight: 750;
+      }
+      .btn:hover,
+      .icon-btn:hover {
+        filter: brightness(1.08);
+      }
+      .avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: var(--panel2);
+        border: 1px solid var(--line);
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        color: var(--accent);
+      }
+      .content {
+        padding: 30px 34px 42px;
+        max-width: 1600px;
+        margin: auto;
+      }
+      .page-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 18px;
+        margin-bottom: 24px;
+      }
+      .eyebrow {
+        color: var(--accent);
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1.6px;
+        text-transform: uppercase;
+      }
+      .page-head h1 {
+        font-size: 26px;
+        letter-spacing: -0.7px;
+        margin: 5px 0;
+      }
+      .page-head p {
+        color: var(--muted);
+        margin: 0;
+      }
+      .head-actions {
+        display: flex;
+        gap: 9px;
+        flex-wrap: wrap;
+      }
+      .grid {
+        display: grid;
+        gap: 16px;
+      }
+      .stats {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        margin-bottom: 18px;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        padding: 18px;
+        min-width: 0;
+        box-shadow: var(--shadow);
+      }
+      .stat-top {
+        display: flex;
+        justify-content: space-between;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .stat-icon {
+        width: 31px;
+        height: 31px;
+        border-radius: 9px;
+        background: var(--panel2);
+        display: grid;
+        place-items: center;
+        color: var(--accent);
+        font-size: 16px;
+      }
+      .stat-value {
+        font-size: 27px;
+        font-weight: 780;
+        letter-spacing: -0.8px;
+        margin: 12px 0 3px;
+      }
+      .stat-foot {
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .positive {
+        color: var(--green);
+      }
+      .negative {
+        color: var(--red);
+      }
+      .two-col {
+        grid-template-columns: minmax(0, 1.55fr) minmax(290px, 1fr);
+        margin-bottom: 18px;
+      }
+      .card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .card-head h3 {
+        font-size: 14px;
+        margin: 0;
+      }
+      .card-head p {
+        font-size: 11px;
+        color: var(--muted);
+        margin: 4px 0 0;
+      }
+      .subtle {
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .bar-list {
+        display: grid;
+        gap: 17px;
+      }
+      .bar-row {
+        display: grid;
+        grid-template-columns: 112px 1fr 80px;
+        align-items: center;
+        gap: 12px;
+        font-size: 12px;
+      }
+      .bar-track {
+        height: 9px;
+        background: var(--panel2);
+        border-radius: 20px;
+        overflow: hidden;
+      }
+      .bar-fill {
+        height: 100%;
+        border-radius: 20px;
+        background: var(--accent);
+      }
+      .bar-row:nth-child(2) .bar-fill {
+        background: #65a9e8;
+      }
+      .bar-row:nth-child(3) .bar-fill {
+        background: #47bd91;
+      }
+      .bar-row:nth-child(4) .bar-fill {
+        background: #a78be8;
+      }
+      .bar-row:nth-child(5) .bar-fill {
+        background: #d9829b;
+      }
+      .bar-val {
+        text-align: right;
+        font-weight: 700;
+      }
+      .donut-wrap {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        min-height: 180px;
+      }
+      .donut {
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        background: conic-gradient(
+          var(--accent) 0 31%,
+          #65a9e8 31% 54%,
+          #47bd91 54% 72%,
+          #a78be8 72% 87%,
+          #d9829b 87%
+        );
+        position: relative;
+        flex: none;
+      }
+      .donut:after {
+        content: "";
+        position: absolute;
+        inset: 25px;
+        background: var(--panel);
+        border-radius: 50%;
+      }
+      .donut-center {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        display: grid;
+        place-content: center;
+        text-align: center;
+      }
+      .donut-center b {
+        font-size: 20px;
+      }
+      .donut-center small {
+        font-size: 10px;
+        color: var(--muted);
+      }
+      .legend {
+        display: grid;
+        gap: 9px;
+        flex: 1;
+      }
+      .legend div {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 11px;
+      }
+      .legend span:first-child:before {
+        content: "";
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 3px;
+        background: var(--dot);
+        margin-right: 7px;
+      }
+      .table-card {
+        padding: 0;
+        overflow: hidden;
+      }
+      .table-head {
+        padding: 18px 18px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .table-wrap {
+        overflow: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        white-space: nowrap;
+      }
+      th {
+        text-align: left;
+        color: var(--muted);
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-weight: 750;
+        background: var(--panel2);
+      }
+      th,
+      td {
+        padding: 13px 18px;
+        border-top: 1px solid var(--line);
+      }
+      td {
+        font-size: 12px;
+      }
+      tbody tr:hover {
+        background: var(--panel2);
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 30px;
+        padding: 4px 8px;
+        font-size: 10px;
+        font-weight: 750;
+        background: var(--panel2);
+        color: var(--muted);
+      }
+      .pill.green {
+        color: var(--green);
+        background: color-mix(in srgb, var(--green) 12%, transparent);
+      }
+      .pill.orange {
+        color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 13%, transparent);
+      }
+      .pill.blue {
+        color: var(--blue);
+        background: color-mix(in srgb, var(--blue) 12%, transparent);
+      }
+      .filters {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .filters input,
+      .filters select,
+      .field input,
+      .field select {
+        background: var(--panel2);
+        border: 1px solid var(--line);
+        color: var(--text);
+        padding: 9px 11px;
+        border-radius: 8px;
+        outline: none;
+      }
+      .filters input {
+        min-width: 180px;
+      }
+      .table-foot {
+        padding: 13px 18px;
+        color: var(--muted);
+        font-size: 11px;
+        border-top: 1px solid var(--line);
+      }
+      .location-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .location-card {
+        padding: 18px;
+      }
+      .loc-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .loc-code {
+        font-size: 10px;
+        color: var(--accent);
+        font-weight: 800;
+        letter-spacing: 1px;
+      }
+      .location-card h3 {
+        margin: 8px 0 3px;
+        font-size: 16px;
+      }
+      .location-card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .loc-metrics {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 20px;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+      }
+      .loc-metrics b {
+        display: block;
+        font-size: 17px;
+      }
+      .loc-metrics small {
+        color: var(--muted);
+        font-size: 10px;
+      }
+      .chart {
+        height: 185px;
+        display: flex;
+        align-items: flex-end;
+        gap: 12px;
+        padding: 15px 4px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .chart-col {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        height: 100%;
+        gap: 7px;
+      }
+      .chart-bar {
+        width: min(30px, 75%);
+        background: linear-gradient(180deg, var(--accent), var(--accent2));
+        border-radius: 6px 6px 0 0;
+        min-height: 4px;
+      }
+      .chart-col small {
+        font-size: 10px;
+        color: var(--muted);
+      }
+      .activity {
+        display: grid;
+        gap: 0;
+      }
+      .activity-item {
+        display: flex;
+        gap: 12px;
+        padding: 13px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .activity-item:last-child {
+        border: 0;
+      }
+      .activity-icon {
+        width: 30px;
+        height: 30px;
+        display: grid;
+        place-items: center;
+        background: var(--panel2);
+        border-radius: 9px;
+        color: var(--accent);
+        flex: none;
+      }
+      .activity-item b {
+        font-size: 12px;
+      }
+      .activity-item p {
+        margin: 3px 0;
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .activity-item time {
+        margin-left: auto;
+        color: var(--muted);
+        font-size: 10px;
+        white-space: nowrap;
+      }
+      .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .field {
+        display: grid;
+        gap: 6px;
+      }
+      .field label {
+        font-size: 11px;
+        color: var(--muted);
+        font-weight: 650;
+      }
+      .field input,
+      .field select {
+        width: 100%;
+        padding: 11px;
+      }
+      .field.full {
+        grid-column: 1/-1;
+      }
+      .form-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 9px;
+        margin-top: 18px;
+      }
+      .empty {
+        text-align: center;
+        padding: 36px;
+        color: var(--muted);
+      }
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: #0009;
+        display: none;
+        place-items: center;
+        padding: 20px;
+        z-index: 10;
+      }
+      .modal-backdrop.show {
+        display: grid;
+      }
+      .modal {
+        width: min(560px, 100%);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        padding: 22px;
+        box-shadow: 0 25px 80px #0007;
+      }
+      .modal-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 18px;
+      }
+      .modal-head h2 {
+        font-size: 18px;
+        margin: 0;
+      }
+      .toast {
+        position: fixed;
+        right: 24px;
+        bottom: 24px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow);
+        padding: 12px 16px;
+        border-radius: 10px;
+        display: none;
+        z-index: 20;
+      }
+      .toast.show {
+        display: block;
+      }
+      .mobile-menu {
+        display: none;
+      }
+      @media (max-width: 1100px) {
+        .stats {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .two-col {
+          grid-template-columns: 1fr;
+        }
+        .location-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+      @media (max-width: 760px) {
+        .app {
+          grid-template-columns: 1fr;
+        }
+        .sidebar {
+          position: fixed;
+          z-index: 8;
+          inset: 0 auto 0 0;
+          width: 250px;
+          transform: translateX(-100%);
+          transition: 0.2s;
+          box-shadow: var(--shadow);
+        }
+        .sidebar.open {
+          transform: translateX(0);
+        }
+        .mobile-menu {
+          display: inline-grid;
+        }
+        .topbar {
+          padding: 0 16px;
+          height: 65px;
+        }
+        .content {
+          padding: 22px 16px;
+        }
+        .search input {
+          width: 150px;
+        }
+        .page-head {
+          flex-direction: column;
+        }
+        .stats {
+          gap: 10px;
+        }
+        .card {
+          padding: 14px;
+        }
+        .location-grid {
+          grid-template-columns: 1fr;
+        }
+        .donut-wrap {
+          gap: 15px;
+        }
+        .donut {
+          width: 125px;
+          height: 125px;
+        }
+        .bar-row {
+          grid-template-columns: 90px 1fr 68px;
+        }
+        .table-head {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+        .form-grid {
+          grid-template-columns: 1fr;
+        }
+        .field.full {
+          grid-column: auto;
+        }
+      }
+      @media (max-width: 420px) {
+        .stats {
+          grid-template-columns: 1fr 1fr;
+        }
+        .stat-value {
+          font-size: 22px;
+        }
+        .top-actions {
+          gap: 6px;
+        }
+        .search {
+          display: none;
+        }
+        .donut-wrap {
+          flex-direction: column;
+        }
+        .legend {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar" id="sidebar">
+        <div class="brand">
+          <div class="logo">S</div>
+          <div>
+            <strong>NORTHLINE DIGITAL</strong
+            ><small>RECLAIM • REPACKAGE • REUSE</small>
+          </div>
+        </div>
+        <div>
+          <div class="nav-label">WORKSPACE</div>
+          <nav class="nav" id="nav">
+            <button class="active" data-page="overview">
+              <span class="ico">▦</span>Overview
+            </button>
+            <button data-page="inventory">
+              <span class="ico">▤</span>Inventory
+            </button>
+            <button data-page="locations">
+              <span class="ico">⌖</span>Warehouse locations
+            </button>
+            <button data-page="receiving">
+              <span class="ico">↓</span>Receiving
+            </button>
+            <button data-page="shipping">
+              <span class="ico">↑</span>Shipping
+            </button>
+          </nav>
+        </div>
+        <div>
+          <div class="nav-label">INSIGHTS</div>
+          <nav class="nav">
+            <button data-page="analytics">
+              <span class="ico">▥</span>Analytics
+            </button>
+            <button data-page="activity">
+              <span class="ico">◷</span>Activity log
+            </button>
+          </nav>
+        </div>
+        <div class="side-bottom">
+          <div class="nav-label">SYSTEM</div>
+          <nav class="nav">
+            <button data-page="settings">
+              <span class="ico">⚙</span>Settings
+            </button>
+          </nav>
+          <div class="warehouse-chip">
+            <small>ACTIVE FACILITY</small><strong>Mendota Warehouse</strong
+            ><small><span class="status-dot"></span>System operational</small>
+          </div>
+        </div>
+      </aside>
+      <main>
+        <header class="topbar">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <button class="icon-btn mobile-menu" id="menuBtn">☰</button>
+            <div class="crumb">
+              Northline Digital <span style="padding: 0 7px">/</span>
+              <b id="crumb">Overview</b>
             </div>
-            <div class="navbar" id="navbar">
-                <nav class="nav-elements">
-                    <a href="">Home</a>
-                    <hr>
-                    <a href="">Page</a>
-                    <hr>
-                    <a href="">Page</a>
-                    <hr>
-                    <a href="">Page</a>
-                </nav>
+          </div>
+          <div class="top-actions">
+            <div class="search">
+              <input id="globalSearch" placeholder="Search pallets..." />
             </div>
-            <img src="images/northline-digital-header-logo.png" alt="Northline Digital Logo" class="logo">
+            <button
+              class="icon-btn"
+              id="themeToggle"
+              title="Toggle light/dark mode"
+            >
+              ☼
+            </button>
+            <div class="avatar">ST</div>
+          </div>
         </header>
+        <div class="content" id="content"></div>
+      </main>
     </div>
-
-    <div class="container-parent">
-        <div class="container">
-            <h1>Welcome to Our Website</h1>
-            <p>This is a simple landing page created with HTML and CSS.</p>
-            <p>The back end of this website is built with java and spring-boot</p>
-            <p>This is the hero section</p>
+    <div class="modal-backdrop" id="modal">
+      <div class="modal">
+        <div class="modal-head">
+          <h2 id="modalTitle">Add pallet</h2>
+          <button class="icon-btn" id="closeModal">×</button>
         </div>
+        <form id="palletForm">
+          <div class="form-grid">
+            <div class="field">
+              <label>Product type</label
+              ><select id="product" required>
+                <option>A grade pellets</option>
+                <option>C grade pellets</option>
+                <option>Fluff</option>
+                <option>Powder</option>
+                <option>Chunk</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Weight (lbs)</label
+              ><input
+                id="weight"
+                type="number"
+                min="1"
+                step="1"
+                placeholder="e.g. 3456"
+                required
+              />
+            </div>
+            <div class="field">
+              <label>Warehouse section</label
+              ><select id="section">
+                <option>Section A</option>
+                <option>Section B</option>
+                <option>Section C</option>
+                <option>Section D</option>
+                <option>Outdoor Storage</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Position / bay</label
+              ><input id="position" placeholder="e.g. A-04-02" />
+            </div>
+            <div class="field full">
+              <label>Notes (optional)</label
+              ><input id="notes" placeholder="Batch, supplier, condition..." />
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn" id="cancelModal">Cancel</button
+            ><button class="btn primary" type="submit">Save pallet</button>
+          </div>
+        </form>
+      </div>
     </div>
-    <div class="container-parent">
-        <div class="container">
-            <h1>Welcome to Our Website</h1>
-            <p>This is a simple landing page created with HTML and CSS.</p>
-            <p>The back end of this website is built with java and spring-boot</p>
-            <p>This is the hero section</p>
-        </div>
-    </div>
-
-    <div class="info-cards">
-        <div class="card">
-            <h2>Basic Package</h2>
-            <p>Price: $10/month</p>
-            <p>Features:</p>
-            <ul>
-                <li>Feature 1</li>
-                <li>Feature 2</li>
-                <li>Feature 3</li>
-            </ul>
-        </div>
-        <div class="card">
-            <h2>Standard Package</h2>
-            <p>Price: $20/month</p>
-            <p>Features:</p>
-            <ul>
-                <li>Feature 1</li>
-                <li>Feature 2</li>
-                <li>Feature 3</li>
-            </ul>
-        </div>
-        <div class="card">
-            <h2>Premium Package</h2>
-            <p>Price: $30/month</p>
-            <p>Features:</p>
-            <ul>
-                <li>Feature 1</li>
-                <li>Feature 2</li>
-                <li>Feature 3</li>
-            </ul>
-        </div>
-    </div>
-
-    <footer class="footer">
-        <div class="footer-content">
-            <p>&copy; 2026 Northline-Digital. All rights reserved.</p>
-            <nav class="footer-nav">
-                <a href="#">Privacy Policy</a>
-                <a href="#">Terms of Service</a>
-                <a href="#">Contact Us</a>
-            </nav>
-        </div>
-    </footer>
-
-    <!--------------------------------------------------------------------------------------------------------------------->
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <div class="toast" id="toast"></div>
     <script>
-function myFunction(x) {
-    var navbar = document.getElementById("navbar");
-    navbar.classList.toggle("open");
-    x.classList.toggle("change");
-}
+      const products = [
+        "A grade pellets",
+        "C grade pellets",
+        "Fluff",
+        "Powder",
+        "Chunk",
+      ];
+      let pallets = [
+        {
+          id: "SUN-1048",
+          product: products[0],
+          weight: 3456,
+          section: "Section A",
+          position: "A-04-02",
+          status: "In warehouse",
+          date: "2026-11-11",
+        },
+        {
+          id: "SUN-1047",
+          product: products[1],
+          weight: 2810,
+          section: "Section B",
+          position: "B-02-01",
+          status: "In warehouse",
+          date: "2026-11-11",
+        },
+        {
+          id: "SUN-1046",
+          product: products[2],
+          weight: 1940,
+          section: "Section A",
+          position: "A-01-03",
+          status: "In warehouse",
+          date: "2026-11-10",
+        },
+        {
+          id: "SUN-1045",
+          product: products[3],
+          weight: 3120,
+          section: "Section C",
+          position: "C-03-02",
+          status: "In warehouse",
+          date: "2026-11-10",
+        },
+        {
+          id: "SUN-1044",
+          product: products[4],
+          weight: 2260,
+          section: "Section D",
+          position: "D-01-01",
+          status: "In warehouse",
+          date: "2026-11-09",
+        },
+        {
+          id: "SUN-1043",
+          product: products[0],
+          weight: 2980,
+          section: "Section B",
+          position: "B-04-02",
+          status: "In warehouse",
+          date: "2026-11-09",
+        },
+        {
+          id: "SUN-1042",
+          product: products[1],
+          weight: 1750,
+          section: "Section A",
+          position: "A-03-01",
+          status: "In warehouse",
+          date: "2026-11-08",
+        },
+        {
+          id: "SUN-1041",
+          product: products[2],
+          weight: 2410,
+          section: "Section C",
+          position: "C-01-02",
+          status: "In warehouse",
+          date: "2026-11-08",
+        },
+      ];
+      let activity = [
+        [
+          "Pallet received",
+          "SUN-1048 · A grade pellets · 3,456 lbs",
+          "Just now",
+        ],
+        ["Pallet moved", "SUN-1047 moved to Section B", "Today, 8:42 AM"],
+        ["Shipment dispatched", "4 pallets · 9,240 lbs", "Yesterday"],
+      ];
+      let current = "overview",
+        query = "";
+      const fmt = (n) => Math.round(n).toLocaleString() + " lbs";
+      const active = () => pallets.filter((p) => p.status === "In warehouse");
+      const total = () => active().reduce((s, p) => s + p.weight, 0);
+      const countByProduct = () =>
+        products.map((product) => ({
+          product,
+          items: active().filter((p) => p.product === product),
+          weight: active()
+            .filter((p) => p.product === product)
+            .reduce((s, p) => s + p.weight, 0),
+        }));
+      const sectionNames = [
+        "Section A",
+        "Section B",
+        "Section C",
+        "Section D",
+        "Outdoor Storage",
+      ];
+      function go(page) {
+        current = page;
+        document
+          .querySelectorAll("[data-page]")
+          .forEach((b) =>
+            b.classList.toggle("active", b.dataset.page === page)
+          );
+        document.getElementById("crumb").textContent = {
+          overview: "Overview",
+          inventory: "Inventory",
+          locations: "Warehouse locations",
+          receiving: "Receiving",
+          shipping: "Shipping",
+          analytics: "Analytics",
+          activity: "Activity log",
+          settings: "Settings",
+        }[page];
+        document.getElementById("sidebar").classList.remove("open");
+        render();
+      }
+      document
+        .querySelectorAll("[data-page]")
+        .forEach((b) => b.addEventListener("click", () => go(b.dataset.page)));
+      document.getElementById("themeToggle").onclick = () => {
+        let root = document.documentElement;
+        root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";
+        document.getElementById("themeToggle").textContent =
+          root.dataset.theme === "light" ? "☾" : "☼";
+      };
+      document.getElementById("menuBtn").onclick = () =>
+        document.getElementById("sidebar").classList.toggle("open");
+      document.getElementById("globalSearch").addEventListener("input", (e) => {
+        query = e.target.value.toLowerCase();
+        if (query && current !== "inventory") go("inventory");
+        else render();
+      });
+      function pageHead(kicker, title, desc, actions = "") {
+        return `<div class="page-head"><div><div class="eyebrow">${kicker}</div><h1>${title}</h1><p>${desc}</p></div><div class="head-actions">${actions}</div></div>`;
+      }
+      function addButton(label = "＋ Add pallet") {
+        return `<button class="btn primary" onclick="openModal()">${label}</button>`;
+      }
+      function stats() {
+        return `<div class="grid stats">
+<div class="card"><div class="stat-top"><span>Total warehouse weight</span><span class="stat-icon">⚖</span></div><div class="stat-value">${fmt(
+          total()
+        )}</div><div class="stat-foot"><span class="positive">● Live inventory</span> · all sections</div></div>
+<div class="card"><div class="stat-top"><span>Pallets in warehouse</span><span class="stat-icon">▤</span></div><div class="stat-value">${
+          active().length
+        }</div><div class="stat-foot">Across ${
+          sectionNames.length
+        } storage areas</div></div>
+<div class="card"><div class="stat-top"><span>Product categories</span><span class="stat-icon">◈</span></div><div class="stat-value">05</div><div class="stat-foot">Reclaimed plastic materials</div></div>
+<div class="card"><div class="stat-top"><span>Storage sections used</span><span class="stat-icon">⌖</span></div><div class="stat-value">${
+          sectionNames.filter((s) => active().some((p) => p.section === s))
+            .length
+        }<span style="font-size:14px;color:var(--muted)"> / 5</span></div><div class="stat-foot">Sections with active inventory</div></div></div>`;
+      }
+      function productBars() {
+        let rows = countByProduct(),
+          max = Math.max(...rows.map((x) => x.weight), 1);
+        return `<div class="bar-list">${rows
+          .map(
+            (x) =>
+              `<div class="bar-row"><span>${
+                x.product
+              }</span><div class="bar-track"><div class="bar-fill" style="width:${
+                (x.weight / max) * 100
+              }%"></div></div><span class="bar-val">${fmt(
+                x.weight
+              )}</span></div>`
+          )
+          .join("")}</div>`;
+      }
+      function donut() {
+        let rows = countByProduct(),
+          colors = [
+            "var(--accent)",
+            "var(--blue)",
+            "var(--green)",
+            "#a78be8",
+            "#d9829b",
+          ];
+        let sum = total(),
+          start = 0,
+          stops = rows
+            .map((x, i) => {
+              let end = start + (sum ? (x.weight / sum) * 100 : 0);
+              let s = `${colors[i]} ${start}% ${end}%`;
+              start = end;
+              return s;
+            })
+            .join(",");
+        return `<div class="donut-wrap"><div class="donut" style="background:conic-gradient(${
+          stops || "var(--panel2) 0 100%"
+        })"><div class="donut-center"><b>${
+          sum ? Math.round((sum / 1000) * 10) / 10 + "k" : "0"
+        }</b><small>total lbs</small></div></div><div class="legend">${rows
+          .map(
+            (x, i) =>
+              `<div><span style="--dot:${colors[i]}">${x.product}</span><b>${
+                sum ? Math.round((x.weight / sum) * 100) : 0
+              }%</b></div>`
+          )
+          .join("")}</div></div>`;
+      }
+      function palletTable(list = active()) {
+        let filtered = list.filter((p) =>
+          [p.id, p.product, p.section, p.position]
+            .join(" ")
+            .toLowerCase()
+            .includes(query)
+        );
+        return `<div class="card table-card"><div class="table-head"><div><h3 style="margin:0">Pallet inventory</h3><div class="subtle">${
+          filtered.length
+        } records · newest first</div></div><div class="filters"><input placeholder="Filter pallets..." value="${query.replaceAll(
+          '"',
+          "&quot;"
+        )}" oninput="query=this.value;render()"><select onchange="filterProduct=this.value;render()"><option value="">All products</option>${products
+          .map((p) => `<option>${p}</option>`)
+          .join(
+            ""
+          )}</select></div></div><div class="table-wrap"><table><thead><tr><th>Pallet ID</th><th>Product</th><th>Weight</th><th>Location</th><th>Position</th><th>Status</th><th>Date added</th></tr></thead><tbody>${
+          filtered
+            .filter(
+              (p) => !window.filterProduct || p.product === window.filterProduct
+            )
+            .map(
+              (p) =>
+                `<tr><td><b>${p.id}</b></td><td>${p.product}</td><td><b>${fmt(
+                  p.weight
+                )}</b></td><td>${p.section}</td><td>${
+                  p.position || "—"
+                }</td><td><span class="pill ${
+                  p.status === "In warehouse" ? "green" : "blue"
+                }">${p.status}</span></td><td>${p.date}</td></tr>`
+            )
+            .join("") ||
+          `<tr><td colspan="7" class="empty">No pallets match your filters.</td></tr>`
+        }</tbody></table></div><div class="table-foot">Weights are recorded in pounds. Pallet IDs are generated automatically.</div></div>`;
+      }
+      function overview() {
+        return (
+          pageHead(
+            "WAREHOUSE SNAPSHOT",
+            "Good morning, team",
+            "Here’s what’s happening across your warehouse today.",
+            addButton()
+          ) +
+          stats() +
+          `<div class="grid two-col"><div class="card"><div class="card-head"><div><h3>Inventory by product</h3><p>Total weight currently stored, grouped by material</p></div><span class="pill">LIVE TOTALS</span></div>${productBars()}</div><div class="card"><div class="card-head"><div><h3>Product mix</h3><p>Share of total warehouse weight</p></div></div>${donut()}</div></div><div class="grid two-col"><div>${palletTable(
+            active().slice(0, 5)
+          )}</div><div class="card"><div class="card-head"><div><h3>Recent activity</h3><p>Latest warehouse movements</p></div><button class="btn" onclick="go('activity')">View all</button></div>${activityList()}</div></div>`
+        );
+      }
+      function activityList() {
+        return `<div class="activity">${activity
+          .map(
+            (a, i) =>
+              `<div class="activity-item"><div class="activity-icon">${
+                ["↓", "⌖", "↑"][i % 3]
+              }</div><div><b>${a[0]}</b><p>${a[1]}</p></div><time>${
+                a[2]
+              }</time></div>`
+          )
+          .join("")}</div>`;
+      }
+      function inventory() {
+        return (
+          pageHead(
+            "STOCK CONTROL",
+            "Inventory",
+            "Every pallet in one place. Search, review weights, and see exactly where stock is stored.",
+            addButton()
+          ) +
+          stats() +
+          palletTable()
+        );
+      }
+      function locations() {
+        let locs = sectionNames
+          .map((s, i) => {
+            let items = active().filter((p) => p.section === s),
+              weight = items.reduce((a, p) => a + p.weight, 0);
+            return `<div class="card location-card"><div class="loc-top"><span class="loc-code">ZONE 0${
+              i + 1
+            }</span><span class="pill ${items.length ? "green" : ""}">${
+              items.length ? "In use" : "Empty"
+            }</span></div><h3>${s}</h3><p>${
+              s === "Outdoor Storage"
+                ? "External storage area"
+                : "Main warehouse storage"
+            }</p><div class="loc-metrics"><div><b>${
+              items.length
+            }</b><small>Pallets</small></div><div><b>${fmt(
+              weight
+            )}</b><small>Total weight</small></div></div><div style="margin-top:14px"><button class="btn" onclick="showLocation('${s}')">View pallets</button></div></div>`;
+          })
+          .join("");
+        return (
+          pageHead(
+            "WAREHOUSE MAP",
+            "Storage locations",
+            "Understand how inventory is distributed across warehouse sections."
+          ) +
+          `<div class="grid location-grid">${locs}</div><div style="margin-top:18px">${palletTable()}</div>`
+        );
+      }
+      function showLocation(s) {
+        query = s;
+        go("inventory");
+        document.getElementById("globalSearch").value = s;
+      }
+      function receiving() {
+        return (
+          pageHead(
+            "INBOUND OPERATIONS",
+            "Receiving",
+            "Log incoming reclaimed plastic as it is weighed, repackaged, and put away.",
+            addButton("＋ Receive pallet")
+          ) +
+          `<div class="grid stats"><div class="card"><div class="stat-top">Pallets received today</div><div class="stat-value">1</div><div class="stat-foot">Based on this demo session</div></div><div class="card"><div class="stat-top">Weight received today</div><div class="stat-value">3,456 lbs</div><div class="stat-foot">Inbound material</div></div><div class="card"><div class="stat-top">Awaiting put-away</div><div class="stat-value">0</div><div class="stat-foot">All pallets assigned a location</div></div><div class="card"><div class="stat-top">Material categories</div><div class="stat-value">5</div><div class="stat-foot">Accepted product types</div></div></div><div class="card"><div class="card-head"><div><h3>Receiving workflow</h3><p>Keep the record simple and consistent at the scale.</p></div></div><div class="grid" style="grid-template-columns:repeat(3,1fr);gap:12px"><div class="card" style="background:var(--panel2);box-shadow:none"><span class="eyebrow">STEP 01</span><h3>Identify material</h3><p class="subtle">Choose A grade, C grade, fluff, powder, or chunk.</p></div><div class="card" style="background:var(--panel2);box-shadow:none"><span class="eyebrow">STEP 02</span><h3>Record weight</h3><p class="subtle">Enter the pallet's measured net weight in pounds.</p></div><div class="card" style="background:var(--panel2);box-shadow:none"><span class="eyebrow">STEP 03</span><h3>Assign location</h3><p class="subtle">Set the warehouse section and bay/position.</p></div></div></div><div style="margin-top:18px">${palletTable(
+            active().slice(0, 6)
+          )}</div>`
+        );
+      }
+      function shipping() {
+        let shipped = pallets.filter((p) => p.status === "Shipped");
+        return (
+          pageHead(
+            "OUTBOUND OPERATIONS",
+            "Shipping",
+            "Record pallets leaving the warehouse and keep on-hand inventory accurate."
+          ) +
+          `<div class="grid stats"><div class="card"><div class="stat-top">Pallets shipped</div><div class="stat-value">${
+            shipped.length
+          }</div><div class="stat-foot">Demo records</div></div><div class="card"><div class="stat-top">Weight shipped</div><div class="stat-value">${fmt(
+            shipped.reduce((s, p) => s + p.weight, 0)
+          )}</div><div class="stat-foot">Total dispatched weight</div></div><div class="card"><div class="stat-top">Pallets available</div><div class="stat-value">${
+            active().length
+          }</div><div class="stat-foot">Ready for outbound</div></div><div class="card"><div class="stat-top">Current stock weight</div><div class="stat-value">${fmt(
+            total()
+          )}</div><div class="stat-foot">Excludes dispatched pallets</div></div></div><div class="card"><div class="card-head"><div><h3>Prepare a shipment</h3><p>Select a pallet from current inventory to mark it as shipped.</p></div></div><div class="filters"><select id="shipSelect" style="min-width:240px">${active()
+            .map(
+              (p) =>
+                `<option value="${p.id}">${p.id} · ${p.product} · ${fmt(
+                  p.weight
+                )}</option>`
+            )
+            .join(
+              ""
+            )}</select><input id="truck" placeholder="Truck / load reference"><button class="btn primary" onclick="shipPallet()">Mark as shipped</button></div></div><div style="margin-top:18px">${palletTable(
+            shipped
+          )}</div>`
+        );
+      }
+      function analytics() {
+        return (
+          pageHead(
+            "WAREHOUSE INTELLIGENCE",
+            "Analytics",
+            "A clear view of what you have, where it is, and how your material is distributed."
+          ) +
+          stats() +
+          `<div class="grid two-col"><div class="card"><div class="card-head"><div><h3>Weight by product</h3><p>Current on-hand inventory</p></div></div>${productBars()}</div><div class="card"><div class="card-head"><div><h3>Warehouse product mix</h3><p>Share of total weight</p></div></div>${donut()}</div></div><div class="card"><div class="card-head"><div><h3>Weight by warehouse section</h3><p>Current stored weight, in pounds</p></div></div>${sectionNames
+            .map((s) => {
+              let w = active()
+                .filter((p) => p.section === s)
+                .reduce((a, p) => a + p.weight, 0);
+              return `<div class="bar-row" style="margin:15px 0"><span>${s}</span><div class="bar-track"><div class="bar-fill" style="width:${
+                (w / (total() || 1)) * 100 * 2.5
+              }%"></div></div><span class="bar-val">${fmt(w)}</span></div>`;
+            })
+            .join(
+              ""
+            )}</div><p class="subtle" style="margin-top:12px">Analytics are calculated from pallets marked “In warehouse.” Shipped pallets are excluded from on-hand totals.</p>`
+        );
+      }
+      function activityPage() {
+        return (
+          pageHead(
+            "AUDIT TRAIL",
+            "Activity log",
+            "A running record of receiving and inventory changes."
+          ) +
+          `<div class="card"><div class="card-head"><div><h3>Recent events</h3><p>Most recent first</p></div><span class="pill">SESSION LOG</span></div>${activityList()}</div>`
+        );
+      }
+      function settings() {
+        return (
+          pageHead(
+            "PREFERENCES",
+            "Settings",
+            "Configure the warehouse defaults for this inventory workspace."
+          ) +
+          `<div class="card" style="max-width:720px"><h3 style="margin-top:0">Warehouse profile</h3><div class="form-grid"><div class="field"><label>Facility name</label><input value="Mendota Warehouse"></div><div class="field"><label>Business</label><input value="Sunrise"></div><div class="field"><label>Weight unit</label><select><option>Pounds (lbs)</option><option>Kilograms (kg)</option></select></div><div class="field"><label>Default pallet ID prefix</label><input value="SUN"></div></div><hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h3>Product catalog</h3><p class="subtle">These are the five materials currently tracked in the warehouse.</p><div class="filters">${products
+            .map(
+              (p) =>
+                `<span class="pill orange" style="padding:7px 10px">${p}</span>`
+            )
+            .join(
+              ""
+            )}</div><div class="form-actions"><button class="btn primary" onclick="toast('Settings saved for this prototype')">Save settings</button></div></div>`
+        );
+      }
+      function render() {
+        let views = {
+          overview,
+          inventory,
+          locations,
+          receiving,
+          shipping,
+          analytics,
+          activity: activityPage,
+          settings,
+        };
+        document.getElementById("content").innerHTML = views[current]();
+      }
+      let nextId = 1049;
+      function openModal() {
+        document.getElementById("modal").classList.add("show");
+      }
+      function closeModal() {
+        document.getElementById("modal").classList.remove("show");
+      }
+      document.getElementById("closeModal").onclick = closeModal;
+      document.getElementById("cancelModal").onclick = closeModal;
+      document.getElementById("palletForm").onsubmit = (e) => {
+        e.preventDefault();
+        let p = {
+          id: "SUN-" + nextId++,
+          product: document.getElementById("product").value,
+          weight: Number(document.getElementById("weight").value),
+          section: document.getElementById("section").value,
+          position: document.getElementById("position").value || "—",
+          status: "In warehouse",
+          date: new Date().toISOString().slice(0, 10),
+        };
+        pallets.unshift(p);
+        activity.unshift([
+          "Pallet received",
+          `${p.id} · ${p.product} · ${fmt(p.weight)}`,
+          "Just now",
+        ]);
+        closeModal();
+        e.target.reset();
+        go("inventory");
+        toast("Pallet " + p.id + " added to inventory");
+      };
+      function shipPallet() {
+        let id = document.getElementById("shipSelect")?.value;
+        if (!id) {
+          toast("No pallets available to ship");
+          return;
+        }
+        let p = pallets.find((x) => x.id === id);
+        p.status = "Shipped";
+        let truck =
+          document.getElementById("truck").value || "Truck not specified";
+        activity.unshift([
+          "Shipment dispatched",
+          `${p.id} · ${fmt(p.weight)} · ${truck}`,
+          "Just now",
+        ]);
+        render();
+        toast(p.id + " marked as shipped");
+      }
+      function toast(msg) {
+        let el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        setTimeout(() => el.classList.remove("show"), 2600);
+      }
+      window.filterProduct = "";
+      render();
     </script>
-</body>
-
+  </body>
 </html>
