@@ -1,12 +1,15 @@
 package org.application.repo;
 
 import org.application.entity.User;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-@Repository
-public class UserRepository {
+import java.util.Optional;
 
-    public User getById(Long id) {
-        return new User();
-    }
+@Repository
+public interface UserRepository extends JpaRepository<User, Long> {
+
+    Optional<User> findByEmailIgnoreCase(String email);
+
+    boolean existsByEmailIgnoreCase(String email);
 }

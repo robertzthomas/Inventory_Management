@@ -1,9 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>NORTHLINE DIGITAL</title>
+    <meta name="_csrf" th:content="${_csrf.token}" />
+    <meta name="_csrf_header" th:content="${_csrf.headerName}" />
     <style>
       :root {
         color-scheme: dark;
@@ -75,14 +77,10 @@
       .logo {
         width: 38px;
         height: 38px;
-        border-radius: 12px;
-        background: linear-gradient(145deg, #ffc36e, #e88726);
-        display: grid;
-        place-items: center;
-        color: #271707;
-        font-weight: 900;
-        font-size: 20px;
-        box-shadow: 0 5px 18px #e8872633;
+        flex: 0 0 38px;
+        display: block;
+        object-fit: contain;
+        filter: drop-shadow(0 3px 9px #e8872633);
       }
       .brand strong {
         font-size: 16px;
@@ -678,7 +676,9 @@
         display: grid;
       }
       .modal {
-        width: min(560px, 100%);
+        width: min(680px, 100%);
+        max-height: calc(100dvh - 40px);
+        overflow-y: auto;
         background: var(--panel);
         border: 1px solid var(--line);
         border-radius: 15px;
@@ -812,10 +812,14 @@
     <div class="app">
       <aside class="sidebar" id="sidebar">
         <div class="brand">
-          <div class="logo">S</div>
+          <img
+            class="logo"
+            src="/images/northline-compass-icon.png"
+            alt="Northline Digital compass"
+          />
           <div>
-            <strong>NORTHLINE DIGITAL</strong
-            ><small>RECLAIM • REPACKAGE • REUSE</small>
+            <strong>NORTHLINE DIGITAL</strong>
+              <small>INVENTORY MANAGEMENT</small>
           </div>
         </div>
         <div>
@@ -857,8 +861,9 @@
             </button>
           </nav>
           <div class="warehouse-chip">
-            <small>ACTIVE FACILITY</small><strong>Mendota Warehouse</strong
-            ><small><span class="status-dot"></span>System operational</small>
+            <small>WAREHOUSE SCOPE</small>
+            <strong th:text="${#lists.isEmpty(warehouses) ? 'No active warehouse' : (#lists.size(warehouses) == 1 ? warehouses[0].name : 'All active warehouses')}">Warehouse</strong>
+              <small><span class="status-dot"></span>System operational</small>
           </div>
         </div>
       </aside>
@@ -882,7 +887,7 @@
             >
               ☼
             </button>
-            <div class="avatar">ST</div>
+            <div class="avatar" title="User profile not connected">U</div>
           </div>
         </header>
         <div class="content" id="content"></div>
@@ -897,164 +902,171 @@
         <form id="palletForm">
           <div class="form-grid">
             <div class="field">
-              <label>Product type</label
-              ><select id="product" required>
-                <option>A grade pellets</option>
-                <option>C grade pellets</option>
-                <option>Fluff</option>
-                <option>Powder</option>
-                <option>Chunk</option>
-              </select>
+              <label for="warehouseId">Warehouse</label>
+              <select id="warehouseId" required></select>
             </div>
             <div class="field">
-              <label>Weight (lbs)</label
-              ><input
-                id="weight"
-                type="number"
-                min="1"
-                step="1"
-                placeholder="e.g. 3456"
-                required
-              />
+              <label for="locationId">Warehouse location</label>
+              <select id="locationId" required></select>
             </div>
             <div class="field">
-              <label>Warehouse section</label
-              ><select id="section">
-                <option>Section A</option>
-                <option>Section B</option>
-                <option>Section C</option>
-                <option>Section D</option>
-                <option>Outdoor Storage</option>
-              </select>
+              <label for="itemId">Product</label>
+              <select id="itemId" required></select>
             </div>
             <div class="field">
-              <label>Position / bay</label
-              ><input id="position" placeholder="e.g. A-04-02" />
+              <label for="packagingTypeId">Packaging type</label>
+              <select id="packagingTypeId" required></select>
+            </div>
+            <div class="field">
+              <label for="palletNumber">Pallet number</label>
+              <input id="palletNumber" maxlength="100" required />
+            </div>
+            <div class="field">
+              <label for="labelCode">Label code</label>
+              <input id="labelCode" maxlength="150" required />
+            </div>
+            <div class="field">
+              <label for="grossWeight">Gross weight (lbs)</label>
+              <input id="grossWeight" type="number" min="0.001" max="999999999.999" step="0.001" required />
+            </div>
+            <div class="field">
+              <label for="tareWeight">Tare weight (lbs)</label>
+              <input id="tareWeight" type="number" min="0" max="999999999.999" step="0.001" value="0" required />
+            </div>
+            <div class="field">
+              <label for="netWeight">Net weight (lbs)</label>
+              <input id="netWeight" readonly />
+            </div>
+            <div class="field">
+              <label for="packageCount">Package count</label>
+              <input id="packageCount" type="number" min="1" max="2147483647" step="1" value="1" required />
+            </div>
+            <div class="field">
+              <label for="quantity">Quantity</label>
+              <input id="quantity" type="number" min="0.001" max="999999999.999" step="0.001" value="1" required />
+            </div>
+            <div class="field">
+              <label for="referenceNumber">Reference number (optional)</label>
+              <input id="referenceNumber" maxlength="100" />
             </div>
             <div class="field full">
-              <label>Notes (optional)</label
-              ><input id="notes" placeholder="Batch, supplier, condition..." />
+              <label for="notes">Notes (optional)</label>
+              <input id="notes" maxlength="500" />
             </div>
           </div>
+          <p id="receiveError" class="negative" role="alert" style="white-space: pre-line"></p>
           <div class="form-actions">
-            <button type="button" class="btn" id="cancelModal">Cancel</button
-            ><button class="btn primary" type="submit">Save pallet</button>
+            <button type="button" class="btn" id="cancelModal">Cancel</button>
+              <button class="btn primary" id="receiveSubmit" type="submit">Receive pallet</button>
           </div>
         </form>
       </div>
     </div>
     <div class="toast" id="toast"></div>
-    <script>
-      const products = [
-        "A grade pellets",
-        "C grade pellets",
-        "Fluff",
-        "Powder",
-        "Chunk",
-      ];
-      let pallets = [
-        {
-          id: "SUN-1048",
-          product: products[0],
-          weight: 3456,
-          section: "Section A",
-          position: "A-04-02",
-          status: "In warehouse",
-          date: "2026-11-11",
-        },
-        {
-          id: "SUN-1047",
-          product: products[1],
-          weight: 2810,
-          section: "Section B",
-          position: "B-02-01",
-          status: "In warehouse",
-          date: "2026-11-11",
-        },
-        {
-          id: "SUN-1046",
-          product: products[2],
-          weight: 1940,
-          section: "Section A",
-          position: "A-01-03",
-          status: "In warehouse",
-          date: "2026-11-10",
-        },
-        {
-          id: "SUN-1045",
-          product: products[3],
-          weight: 3120,
-          section: "Section C",
-          position: "C-03-02",
-          status: "In warehouse",
-          date: "2026-11-10",
-        },
-        {
-          id: "SUN-1044",
-          product: products[4],
-          weight: 2260,
-          section: "Section D",
-          position: "D-01-01",
-          status: "In warehouse",
-          date: "2026-11-09",
-        },
-        {
-          id: "SUN-1043",
-          product: products[0],
-          weight: 2980,
-          section: "Section B",
-          position: "B-04-02",
-          status: "In warehouse",
-          date: "2026-11-09",
-        },
-        {
-          id: "SUN-1042",
-          product: products[1],
-          weight: 1750,
-          section: "Section A",
-          position: "A-03-01",
-          status: "In warehouse",
-          date: "2026-11-08",
-        },
-        {
-          id: "SUN-1041",
-          product: products[2],
-          weight: 2410,
-          section: "Section C",
-          position: "C-01-02",
-          status: "In warehouse",
-          date: "2026-11-08",
-        },
-      ];
-      let activity = [
-        [
-          "Pallet received",
-          "SUN-1048 · A grade pellets · 3,456 lbs",
-          "Just now",
-        ],
-        ["Pallet moved", "SUN-1047 moved to Section B", "Today, 8:42 AM"],
-        ["Shipment dispatched", "4 pallets · 9,240 lbs", "Yesterday"],
-      ];
+    <!-- Server-rendered profile; cloned into the Settings view when opened. -->
+    <template id="warehouseProfileTemplate">
+      <div class="card" style="max-width: 720px">
+        <h3 style="margin-top: 0">Warehouse profile</h3>
+        <div class="form-grid">
+          <div class="field">
+            <label>Business</label>
+            <input readonly th:value="${organization.name}" />
+          </div>
+          <div class="field">
+            <label>Active warehouses</label>
+            <input readonly th:value="${#lists.size(warehouses)}" />
+          </div>
+        </div>
+        <div class="form-grid" style="margin-top: 16px"
+             th:each="warehouse : ${warehouses}">
+          <div class="field">
+            <label>Facility name</label>
+            <input readonly th:value="${warehouse.name}" />
+          </div>
+          <div class="field">
+            <label>Warehouse code</label>
+            <input readonly th:value="${warehouse.code}" />
+          </div>
+          <div class="field">
+            <label>Address</label>
+            <input readonly data-warehouse-address
+                   th:attr="data-line1=${warehouse.addressLine1},
+                            data-line2=${warehouse.addressLine2},
+                            data-city=${warehouse.city},
+                            data-state=${warehouse.state},
+                            data-postal-code=${warehouse.postalCode},
+                            data-country=${warehouse.country}" />
+          </div>
+        </div>
+        <p class="subtle">
+          Profile information is read-only. Inventory totals currently cover
+          the organization; warehouse selection and profile editing are not
+          connected yet.
+        </p>
+        <hr style="border: 0; border-top: 1px solid var(--line); margin: 22px 0" />
+        <h3>Product catalog</h3>
+        <p class="subtle">
+          These are the active products configured for your organization.
+        </p>
+        <div class="filters">
+          <span class="pill orange" style="padding: 7px 10px"
+                th:each="product : ${products}" th:text="${product}"></span>
+        </div>
+      </div>
+    </template>
+
+    <script th:inline="javascript">
+      let pallets = /*[[${pallets}]]*/ [];
+      const products = /*[[${products}]]*/ [];
+      const inventoryProducts = [...new Set([...products, ...pallets.map(p => p.product)])];
+      let activity = [];
       let current = "overview",
         query = "";
+      const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
       const fmt = (n) => Math.round(n).toLocaleString() + " lbs";
       const active = () => pallets.filter((p) => p.status === "In warehouse");
       const total = () => active().reduce((s, p) => s + p.weight, 0);
       const countByProduct = () =>
-        products.map((product) => ({
+        inventoryProducts.map((product) => ({
           product,
           items: active().filter((p) => p.product === product),
           weight: active()
             .filter((p) => p.product === product)
             .reduce((s, p) => s + p.weight, 0),
         }));
-      const sectionNames = [
-        "Section A",
-        "Section B",
-        "Section C",
-        "Section D",
-        "Outdoor Storage",
-      ];
+      const sectionNames = /*[[${locations}]]*/ [];
+      const inventorySections = [...new Set([...sectionNames, ...active().map(p => p.section)])];
+      const catalog = /*[[${inventoryCatalog}]]*/ {};
+      const permissions = /*[[${permissions}]]*/ [];
+      const canReceive = permissions.includes("RECEIVE_INVENTORY");
+      const el = (id) => document.getElementById(id);
+      let receivingPending = false;
+
+      function populateSelect(id, options, placeholder, label) {
+        const select = el(id);
+        select.replaceChildren(new Option(placeholder, ""));
+        options.forEach(option => select.add(new Option(label(option), String(option.id))));
+      }
+
+      function updateLocations() {
+        populateSelect("locationId", (catalog.locations || []).filter(location =>
+          String(location.warehouseId) === el("warehouseId").value
+        ), "Select a location", location => `${location.code} — ${location.name}`);
+      }
+
+      function updateNetWeight() {
+        const gross = el("grossWeight").valueAsNumber;
+        const tare = el("tareWeight").valueAsNumber;
+        el("netWeight").value = Number.isFinite(gross) && Number.isFinite(tare)
+          ? (gross - tare).toFixed(3) : "";
+        el("grossWeight").setCustomValidity(Number.isFinite(gross) && Number.isFinite(tare) && gross <= tare
+          ? "Gross weight must be greater than tare weight" : "");
+      }
+
+      el("warehouseId").addEventListener("change", updateLocations);
+      el("grossWeight").addEventListener("input", updateNetWeight);
+      el("tareWeight").addEventListener("input", updateNetWeight);
+
       function go(page) {
         current = page;
         document
@@ -1091,12 +1103,15 @@
         if (query && current !== "inventory") go("inventory");
         else render();
       });
+
       function pageHead(kicker, title, desc, actions = "") {
         return `<div class="page-head"><div><div class="eyebrow">${kicker}</div><h1>${title}</h1><p>${desc}</p></div><div class="head-actions">${actions}</div></div>`;
       }
+
       function addButton(label = "＋ Add pallet") {
-        return `<button class="btn primary" onclick="openModal()">${label}</button>`;
+        return canReceive ? `<button class="btn primary" onclick="openModal()">${label}</button>` : "";
       }
+
       function stats() {
         return `<div class="grid stats">
 <div class="card"><div class="stat-top"><span>Total warehouse weight</span><span class="stat-icon">⚖</span></div><div class="stat-value">${fmt(
@@ -1107,12 +1122,18 @@
         }</div><div class="stat-foot">Across ${
           sectionNames.length
         } storage areas</div></div>
-<div class="card"><div class="stat-top"><span>Product categories</span><span class="stat-icon">◈</span></div><div class="stat-value">05</div><div class="stat-foot">Reclaimed plastic materials</div></div>
+<div class="card">
+  <div class="stat-top"><span>Product categories</span><span class="stat-icon">◈</span>
+  </div>
+  <div class="stat-value">${products.length}</div>
+  <div class="stat-foot">Active product categories</div>
+  </div>
 <div class="card"><div class="stat-top"><span>Storage sections used</span><span class="stat-icon">⌖</span></div><div class="stat-value">${
           sectionNames.filter((s) => active().some((p) => p.section === s))
             .length
-        }<span style="font-size:14px;color:var(--muted)"> / 5</span></div><div class="stat-foot">Sections with active inventory</div></div></div>`;
+        }<span style="font-size:14px;color:var(--muted)"> / ${sectionNames.length}</span></div><div class="stat-foot">Sections with active inventory</div></div></div>`;
       }
+
       function productBars() {
         let rows = countByProduct(),
           max = Math.max(...rows.map((x) => x.weight), 1);
@@ -1120,7 +1141,7 @@
           .map(
             (x) =>
               `<div class="bar-row"><span>${
-                x.product
+                escapeHtml(x.product)
               }</span><div class="bar-track"><div class="bar-fill" style="width:${
                 (x.weight / max) * 100
               }%"></div></div><span class="bar-val">${fmt(
@@ -1129,6 +1150,7 @@
           )
           .join("")}</div>`;
       }
+
       function donut() {
         let rows = countByProduct(),
           colors = [
@@ -1143,24 +1165,25 @@
           stops = rows
             .map((x, i) => {
               let end = start + (sum ? (x.weight / sum) * 100 : 0);
-              let s = `${colors[i]} ${start}% ${end}%`;
+              let s = `${(colors[i] || `hsl(${i * 137.508 % 360} 60% 55%)`)} ${start}% ${end}%`;
               start = end;
               return s;
             })
             .join(",");
         return `<div class="donut-wrap"><div class="donut" style="background:conic-gradient(${
-          stops || "var(--panel2) 0 100%"
+          sum && stops ? stops : "var(--panel2) 0 100%"
         })"><div class="donut-center"><b>${
           sum ? Math.round((sum / 1000) * 10) / 10 + "k" : "0"
         }</b><small>total lbs</small></div></div><div class="legend">${rows
           .map(
             (x, i) =>
-              `<div><span style="--dot:${colors[i]}">${x.product}</span><b>${
+              `<div><span style="--dot:${(colors[i] || `hsl(${i * 137.508 % 360} 60% 55%)`)}">${escapeHtml(x.product)}</span><b>${
                 sum ? Math.round((x.weight / sum) * 100) : 0
               }%</b></div>`
           )
           .join("")}</div></div>`;
       }
+
       function palletTable(list = active()) {
         let filtered = list.filter((p) =>
           [p.id, p.product, p.section, p.position]
@@ -1170,32 +1193,39 @@
         );
         return `<div class="card table-card"><div class="table-head"><div><h3 style="margin:0">Pallet inventory</h3><div class="subtle">${
           filtered.length
-        } records · newest first</div></div><div class="filters"><input placeholder="Filter pallets..." value="${query.replaceAll(
-          '"',
-          "&quot;"
-        )}" oninput="query=this.value;render()"><select onchange="filterProduct=this.value;render()"><option value="">All products</option>${products
-          .map((p) => `<option>${p}</option>`)
+        } records · newest first</div></div><div class="filters"><input placeholder="Filter pallets..." value="${escapeHtml(query)}" oninput="query=this.value;render()"><select onchange="filterProduct=this.value;render()"><option value="">All products</option>${products
+          .map((p) => `<option>${escapeHtml(p)}</option>`)
           .join(
             ""
-          )}</select></div></div><div class="table-wrap"><table><thead><tr><th>Pallet ID</th><th>Product</th><th>Weight</th><th>Location</th><th>Position</th><th>Status</th><th>Date added</th></tr></thead><tbody>${
+          )}</select>
+            </div>
+            </div>
+            <div class="table-wrap">
+            <table>
+            <thead>
+            <tr><th>Pallet ID</th><th>Product</th><th>Weight</th><th>Location</th><th>Position</th><th>Status</th><th>Date added</th>
+            </tr>
+            </thead>
+            <tbody>${
           filtered
             .filter(
               (p) => !window.filterProduct || p.product === window.filterProduct
             )
             .map(
               (p) =>
-                `<tr><td><b>${p.id}</b></td><td>${p.product}</td><td><b>${fmt(
+                `<tr><td><b>${escapeHtml(p.id)}</b></td><td>${escapeHtml(p.product)}</td><td><b>${fmt(
                   p.weight
-                )}</b></td><td>${p.section}</td><td>${
-                  p.position || "—"
+                )}</b></td><td>${escapeHtml(p.section)}</td><td>${
+                  escapeHtml(p.position || "—")
                 }</td><td><span class="pill ${
                   p.status === "In warehouse" ? "green" : "blue"
-                }">${p.status}</span></td><td>${p.date}</td></tr>`
+                }">${escapeHtml(p.status)}</span></td><td>${escapeHtml(p.date)}</td></tr>`
             )
             .join("") ||
           `<tr><td colspan="7" class="empty">No pallets match your filters.</td></tr>`
-        }</tbody></table></div><div class="table-foot">Weights are recorded in pounds. Pallet IDs are generated automatically.</div></div>`;
+        }</tbody></table></div><div class="table-foot">Weights are recorded in pounds. Pallet IDs are entered during receiving.</div></div>`;
       }
+
       function overview() {
         return (
           pageHead(
@@ -1205,11 +1235,37 @@
             addButton()
           ) +
           stats() +
-          `<div class="grid two-col"><div class="card"><div class="card-head"><div><h3>Inventory by product</h3><p>Total weight currently stored, grouped by material</p></div><span class="pill">LIVE TOTALS</span></div>${productBars()}</div><div class="card"><div class="card-head"><div><h3>Product mix</h3><p>Share of total warehouse weight</p></div></div>${donut()}</div></div><div class="grid two-col"><div>${palletTable(
+          `<div class="grid two-col">
+            <div class="card">
+            <div class="card-head">
+            <div>
+            <h3>Inventory by product</h3>
+            <p>Total weight currently stored, grouped by material</p>
+            </div><span class="pill">LIVE TOTALS</span>
+            </div>${productBars()}</div>
+            <div class="card">
+            <div class="card-head">
+            <div>
+            <h3>Product mix</h3>
+            <p>Share of total warehouse weight</p>
+            </div>
+            </div>${donut()}</div>
+            </div>
+            <div class="grid two-col">
+            <div>${palletTable(
             active().slice(0, 5)
-          )}</div><div class="card"><div class="card-head"><div><h3>Recent activity</h3><p>Latest warehouse movements</p></div><button class="btn" onclick="go('activity')">View all</button></div>${activityList()}</div></div>`
+          )}</div>
+            <div class="card">
+            <div class="card-head">
+            <div>
+            <h3>Recent activity</h3>
+            <p>Latest warehouse movements</p>
+            </div><button class="btn" onclick="go('activity')">View all</button>
+            </div>${activityList()}</div>
+            </div>`
         );
       }
+
       function activityList() {
         return `<div class="activity">${activity
           .map(
@@ -1220,8 +1276,9 @@
                 a[2]
               }</time></div>`
           )
-          .join("")}</div>`;
+          .join("") || '<p class="subtle">Activity history is not connected yet.</p>'}</div>`;
       }
+
       function inventory() {
         return (
           pageHead(
@@ -1234,24 +1291,30 @@
           palletTable()
         );
       }
+
       function locations() {
-        let locs = sectionNames
+        let locs = inventorySections
           .map((s, i) => {
             let items = active().filter((p) => p.section === s),
               weight = items.reduce((a, p) => a + p.weight, 0);
-            return `<div class="card location-card"><div class="loc-top"><span class="loc-code">ZONE 0${
+            return `<div class="card location-card"><div class="loc-top"><span class="loc-code">LOCATION ${
               i + 1
             }</span><span class="pill ${items.length ? "green" : ""}">${
               items.length ? "In use" : "Empty"
-            }</span></div><h3>${s}</h3><p>${
-              s === "Outdoor Storage"
-                ? "External storage area"
-                : "Main warehouse storage"
+            }</span></div><h3>${escapeHtml(s)}</h3><p>${
+              sectionNames.includes(s)
+                ? "Active warehouse location"
+                : "Outside active location catalog"
             }</p><div class="loc-metrics"><div><b>${
               items.length
             }</b><small>Pallets</small></div><div><b>${fmt(
               weight
-            )}</b><small>Total weight</small></div></div><div style="margin-top:14px"><button class="btn" onclick="showLocation('${s}')">View pallets</button></div></div>`;
+            )}</b><small>Total weight</small>
+              </div>
+              </div>
+              <div style="margin-top:14px"><button class="btn" onclick="showLocation(inventorySections[${i}])">View pallets</button>
+              </div>
+              </div>`;
           })
           .join("");
         return (
@@ -1263,24 +1326,71 @@
           `<div class="grid location-grid">${locs}</div><div style="margin-top:18px">${palletTable()}</div>`
         );
       }
+
       function showLocation(s) {
-        query = s;
+        query = s.toLowerCase();
         go("inventory");
         document.getElementById("globalSearch").value = s;
       }
+
       function receiving() {
         return (
           pageHead(
             "INBOUND OPERATIONS",
             "Receiving",
-            "Log incoming reclaimed plastic as it is weighed, repackaged, and put away.",
+            "Log incoming inventory as it is weighed and put away.",
             addButton("＋ Receive pallet")
           ) +
-          `<div class="grid stats"><div class="card"><div class="stat-top">Pallets received today</div><div class="stat-value">1</div><div class="stat-foot">Based on this demo session</div></div><div class="card"><div class="stat-top">Weight received today</div><div class="stat-value">3,456 lbs</div><div class="stat-foot">Inbound material</div></div><div class="card"><div class="stat-top">Awaiting put-away</div><div class="stat-value">0</div><div class="stat-foot">All pallets assigned a location</div></div><div class="card"><div class="stat-top">Material categories</div><div class="stat-value">5</div><div class="stat-foot">Accepted product types</div></div></div><div class="card"><div class="card-head"><div><h3>Receiving workflow</h3><p>Keep the record simple and consistent at the scale.</p></div></div><div class="grid" style="grid-template-columns:repeat(3,1fr);gap:12px"><div class="card" style="background:var(--panel2);box-shadow:none"><span class="eyebrow">STEP 01</span><h3>Identify material</h3><p class="subtle">Choose A grade, C grade, fluff, powder, or chunk.</p></div><div class="card" style="background:var(--panel2);box-shadow:none"><span class="eyebrow">STEP 02</span><h3>Record weight</h3><p class="subtle">Enter the pallet's measured net weight in pounds.</p></div><div class="card" style="background:var(--panel2);box-shadow:none"><span class="eyebrow">STEP 03</span><h3>Assign location</h3><p class="subtle">Set the warehouse section and bay/position.</p></div></div></div><div style="margin-top:18px">${palletTable(
+          `<div class="grid stats">
+            <div class="card">
+            <div class="stat-top">Pallets received today</div>
+            <div class="stat-value">—</div>
+            <div class="stat-foot">Receiving history not connected</div>
+            </div>
+            <div class="card">
+            <div class="stat-top">Weight received today</div>
+            <div class="stat-value">—</div>
+            <div class="stat-foot">Receiving history not connected</div>
+            </div>
+            <div class="card">
+            <div class="stat-top">Awaiting put-away</div>
+            <div class="stat-value">—</div>
+            <div class="stat-foot">Put-away workflow not connected</div>
+            </div>
+            <div class="card">
+            <div class="stat-top">Material categories</div>
+            <div class="stat-value">${products.length}</div>
+            <div class="stat-foot">Accepted product types</div>
+            </div>
+            </div>
+            <div class="card">
+            <div class="card-head">
+            <div>
+            <h3>Receiving workflow</h3>
+            <p>Keep the record simple and consistent at the scale.</p>
+            </div>
+            </div>
+            <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:12px">
+            <div class="card" style="background:var(--panel2);box-shadow:none"><span class="eyebrow">STEP 01</span>
+            <h3>Identify material</h3>
+            <p class="subtle">Choose a product from your active catalog.</p>
+            </div>
+            <div class="card" style="background:var(--panel2);box-shadow:none"><span class="eyebrow">STEP 02</span>
+            <h3>Record weight</h3>
+            <p class="subtle">Enter gross and tare weights to calculate net weight.</p>
+            </div>
+            <div class="card" style="background:var(--panel2);box-shadow:none"><span class="eyebrow">STEP 03</span>
+            <h3>Assign location</h3>
+            <p class="subtle">Select the warehouse and destination location.</p>
+            </div>
+            </div>
+            </div>
+            <div style="margin-top:18px">${palletTable(
             active().slice(0, 6)
           )}</div>`
         );
       }
+
       function shipping() {
         let shipped = pallets.filter((p) => p.status === "Shipped");
         return (
@@ -1291,26 +1401,41 @@
           ) +
           `<div class="grid stats"><div class="card"><div class="stat-top">Pallets shipped</div><div class="stat-value">${
             shipped.length
-          }</div><div class="stat-foot">Demo records</div></div><div class="card"><div class="stat-top">Weight shipped</div><div class="stat-value">${fmt(
+          }</div><div class="stat-foot">Inventory status records</div></div><div class="card"><div class="stat-top">Weight shipped</div><div class="stat-value">${fmt(
             shipped.reduce((s, p) => s + p.weight, 0)
           )}</div><div class="stat-foot">Total dispatched weight</div></div><div class="card"><div class="stat-top">Pallets available</div><div class="stat-value">${
             active().length
           }</div><div class="stat-foot">Ready for outbound</div></div><div class="card"><div class="stat-top">Current stock weight</div><div class="stat-value">${fmt(
             total()
-          )}</div><div class="stat-foot">Excludes dispatched pallets</div></div></div><div class="card"><div class="card-head"><div><h3>Prepare a shipment</h3><p>Select a pallet from current inventory to mark it as shipped.</p></div></div><div class="filters"><select id="shipSelect" style="min-width:240px">${active()
+          )}</div>
+            <div class="stat-foot">Excludes dispatched pallets</div>
+            </div>
+            </div>
+            <div class="card">
+            <div class="card-head">
+            <div>
+            <h3>Prepare a shipment</h3>
+            <p>Select a pallet from current inventory to mark it as shipped.</p>
+            </div>
+            </div>
+            <div class="filters"><select id="shipSelect" style="min-width:240px">${active()
             .map(
               (p) =>
-                `<option value="${p.id}">${p.id} · ${p.product} · ${fmt(
+                `<option value="${escapeHtml(p.id)}">${escapeHtml(p.id)} · ${escapeHtml(p.product)} · ${fmt(
                   p.weight
                 )}</option>`
             )
             .join(
               ""
-            )}</select><input id="truck" placeholder="Truck / load reference"><button class="btn primary" onclick="shipPallet()">Mark as shipped</button></div></div><div style="margin-top:18px">${palletTable(
+            )}</select><input id="truck" placeholder="Truck / load reference"><button class="btn primary" onclick="shipPallet()">Mark as shipped</button>
+              </div>
+              </div>
+              <div style="margin-top:18px">${palletTable(
             shipped
           )}</div>`
         );
       }
+
       function analytics() {
         return (
           pageHead(
@@ -1319,13 +1444,35 @@
             "A clear view of what you have, where it is, and how your material is distributed."
           ) +
           stats() +
-          `<div class="grid two-col"><div class="card"><div class="card-head"><div><h3>Weight by product</h3><p>Current on-hand inventory</p></div></div>${productBars()}</div><div class="card"><div class="card-head"><div><h3>Warehouse product mix</h3><p>Share of total weight</p></div></div>${donut()}</div></div><div class="card"><div class="card-head"><div><h3>Weight by warehouse section</h3><p>Current stored weight, in pounds</p></div></div>${sectionNames
+          `<div class="grid two-col">
+            <div class="card">
+            <div class="card-head">
+            <div>
+            <h3>Weight by product</h3>
+            <p>Current on-hand inventory</p>
+            </div>
+            </div>${productBars()}</div>
+            <div class="card">
+            <div class="card-head">
+            <div>
+            <h3>Warehouse product mix</h3>
+            <p>Share of total weight</p>
+            </div>
+            </div>${donut()}</div>
+            </div>
+            <div class="card">
+            <div class="card-head">
+            <div>
+            <h3>Weight by warehouse section</h3>
+            <p>Current stored weight, in pounds</p>
+            </div>
+            </div>${inventorySections
             .map((s) => {
               let w = active()
                 .filter((p) => p.section === s)
                 .reduce((a, p) => a + p.weight, 0);
-              return `<div class="bar-row" style="margin:15px 0"><span>${s}</span><div class="bar-track"><div class="bar-fill" style="width:${
-                (w / (total() || 1)) * 100 * 2.5
+              return `<div class="bar-row" style="margin:15px 0"><span>${escapeHtml(s)}</span><div class="bar-track"><div class="bar-fill" style="width:${
+                (w / (total() || 1)) * 100
               }%"></div></div><span class="bar-val">${fmt(w)}</span></div>`;
             })
             .join(
@@ -1333,6 +1480,7 @@
             )}</div><p class="subtle" style="margin-top:12px">Analytics are calculated from pallets marked “In warehouse.” Shipped pallets are excluded from on-hand totals.</p>`
         );
       }
+
       function activityPage() {
         return (
           pageHead(
@@ -1340,26 +1488,40 @@
             "Activity log",
             "A running record of receiving and inventory changes."
           ) +
-          `<div class="card"><div class="card-head"><div><h3>Recent events</h3><p>Most recent first</p></div><span class="pill">SESSION LOG</span></div>${activityList()}</div>`
+          `<div class="card">
+            <div class="card-head">
+            <div>
+            <h3>Recent events</h3>
+            <p>Most recent first</p>
+            </div><span class="pill">HISTORY NOT CONNECTED</span>
+            </div>${activityList()}</div>`
         );
       }
+
       function settings() {
-        return (
-          pageHead(
-            "PREFERENCES",
-            "Settings",
-            "Configure the warehouse defaults for this inventory workspace."
-          ) +
-          `<div class="card" style="max-width:720px"><h3 style="margin-top:0">Warehouse profile</h3><div class="form-grid"><div class="field"><label>Facility name</label><input value="Mendota Warehouse"></div><div class="field"><label>Business</label><input value="Sunrise"></div><div class="field"><label>Weight unit</label><select><option>Pounds (lbs)</option><option>Kilograms (kg)</option></select></div><div class="field"><label>Default pallet ID prefix</label><input value="SUN"></div></div><hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h3>Product catalog</h3><p class="subtle">These are the five materials currently tracked in the warehouse.</p><div class="filters">${products
-            .map(
-              (p) =>
-                `<span class="pill orange" style="padding:7px 10px">${p}</span>`
-            )
-            .join(
-              ""
-            )}</div><div class="form-actions"><button class="btn primary" onclick="toast('Settings saved for this prototype')">Save settings</button></div></div>`
-        );
+        const template = document.getElementById("warehouseProfileTemplate");
+        const profile = template.content.cloneNode(true);
+
+        profile.querySelectorAll("[data-warehouse-address]").forEach((input) => {
+          const { line1, line2, city, state, postalCode, country } = input.dataset;
+          const address = [line1, line2, city, state, postalCode, country]
+            .filter((part) => part && part.trim())
+            .join(", ");
+
+          input.setAttribute("value", address || "Not configured");
+        });
+
+        const container = document.createElement("div");
+        container.append(profile);
+
+        return pageHead(
+          "PREFERENCES",
+          "Settings",
+          "View the organization and warehouse profile for this inventory workspace."
+        ) + container.innerHTML;
       }
+
+
       function render() {
         let views = {
           overview,
@@ -1373,55 +1535,75 @@
         };
         document.getElementById("content").innerHTML = views[current]();
       }
-      let nextId = 1049;
+
       function openModal() {
-        document.getElementById("modal").classList.add("show");
+        if (!canReceive || receivingPending) return;
+        el("palletForm").reset();
+        el("receiveError").textContent = "";
+        populateSelect("warehouseId", catalog.warehouses || [], "Select a warehouse", w => `${w.code} — ${w.name}`);
+        populateSelect("itemId", catalog.items || [], "Select a product", item => `${item.sku} — ${item.name}`);
+        populateSelect("packagingTypeId", catalog.packagingTypes || [], "Select packaging", p => p.name);
+        if (catalog.warehouses?.length === 1) el("warehouseId").value = String(catalog.warehouses[0].id);
+        updateLocations();
+        updateNetWeight();
+        el("modalTitle").textContent = "Receive pallet";
+        el("modal").classList.add("show");
       }
+
       function closeModal() {
-        document.getElementById("modal").classList.remove("show");
+        if (!receivingPending) el("modal").classList.remove("show");
       }
-      document.getElementById("closeModal").onclick = closeModal;
-      document.getElementById("cancelModal").onclick = closeModal;
-      document.getElementById("palletForm").onsubmit = (e) => {
-        e.preventDefault();
-        let p = {
-          id: "SUN-" + nextId++,
-          product: document.getElementById("product").value,
-          weight: Number(document.getElementById("weight").value),
-          section: document.getElementById("section").value,
-          position: document.getElementById("position").value || "—",
-          status: "In warehouse",
-          date: new Date().toISOString().slice(0, 10),
-        };
-        pallets.unshift(p);
-        activity.unshift([
-          "Pallet received",
-          `${p.id} · ${p.product} · ${fmt(p.weight)}`,
-          "Just now",
-        ]);
-        closeModal();
-        e.target.reset();
-        go("inventory");
-        toast("Pallet " + p.id + " added to inventory");
-      };
-      function shipPallet() {
-        let id = document.getElementById("shipSelect")?.value;
-        if (!id) {
-          toast("No pallets available to ship");
+
+      el("closeModal").onclick = closeModal;
+      el("cancelModal").onclick = closeModal;
+      el("palletForm").onsubmit = async (event) => {
+        event.preventDefault();
+        if (receivingPending || !canReceive) return;
+        updateNetWeight();
+        if (!el("palletForm").reportValidity()) return;
+        const request = {};
+        for (const id of ["warehouseId", "locationId", "itemId", "packagingTypeId", "grossWeight", "tareWeight", "packageCount", "quantity"]) {
+          request[id] = Number(el(id).value);
+        }
+        for (const id of ["palletNumber", "labelCode", "referenceNumber", "notes"]) {
+          request[id] = el(id).value.trim();
+        }
+        const token = document.querySelector('meta[name="_csrf"]')?.content;
+        const header = document.querySelector('meta[name="_csrf_header"]')?.content;
+        if (!token || !header) {
+          el("receiveError").textContent = "Security token missing. Refresh the page and try again.";
           return;
         }
-        let p = pallets.find((x) => x.id === id);
-        p.status = "Shipped";
-        let truck =
-          document.getElementById("truck").value || "Truck not specified";
-        activity.unshift([
-          "Shipment dispatched",
-          `${p.id} · ${fmt(p.weight)} · ${truck}`,
-          "Just now",
-        ]);
-        render();
-        toast(p.id + " marked as shipped");
+        receivingPending = true;
+        el("receiveSubmit").disabled = true;
+        el("receiveSubmit").textContent = "Saving…";
+        el("receiveError").textContent = "";
+        try {
+          const response = await fetch("/api/inventory/receive", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json", [header]: token },
+            body: JSON.stringify(request)
+          });
+          if (response.redirected || response.status === 401) throw new Error("Session may have expired. Refresh and sign in again.");
+          const result = response.headers.get("content-type")?.includes("application/json") ? await response.json() : null;
+          if (response.status !== 201 || !result?.success) {
+            throw new Error(result?.errors ? Object.values(result.errors).join("\n") : result?.message || (response.status === 403 ? "Permission denied or security token expired. Refresh the page." : "Receiving failed. Verify inventory before retrying."));
+          }
+          window.location.reload();
+        } catch (error) {
+          el("receiveError").textContent = error.message || "Unable to confirm receiving. Check inventory before retrying.";
+        } finally {
+          receivingPending = false;
+          el("receiveSubmit").disabled = false;
+          el("receiveSubmit").textContent = "Receive pallet";
+        }
+      };
+
+      function shipPallet() {
+        toast("Shipping is not connected to the database yet.");
       }
+
       function toast(msg) {
         let el = document.getElementById("toast");
         el.textContent = msg;

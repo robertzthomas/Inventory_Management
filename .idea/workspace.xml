@@ -5,7 +5,61 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="cf84faa1-cf02-40d1-b4e3-6fb041684ce1" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/config/PasswordConfig.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/config/SecurityConfig.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/dto/InventoryCatalogDto.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/dto/InventoryUnitDto.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/dto/ReceiveInventoryRequest.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/entity/InventoryBalance.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/entity/InventoryTransaction.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/entity/InventoryTransactionLine.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/entity/InventoryUnit.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/entity/Item.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/entity/Location.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/entity/Organization.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/entity/OrganizationMembership.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/entity/OrganizationRole.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/entity/PackagingType.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/entity/Warehouse.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/enums/InventoryTransactionType.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/repo/InventoryBalanceRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/repo/InventoryTransactionLineRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/repo/InventoryTransactionRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/repo/InventoryUnitRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/repo/ItemRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/repo/LocationRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/repo/OrganizationMembershipRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/repo/OrganizationRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/repo/PackagingTypeRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/repo/WarehouseRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/security/CustomUserDetailsService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/security/NorthlineUserPrincipal.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/security/OrganizationContext.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/security/OrganizationRoleType.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/security/Permission.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/security/PermissionService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/security/RolePermissions.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryCatalogService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryReceivingService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/service/ItemService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/service/LocationService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/service/OrganizationService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/service/PackagingTypeService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/service/WarehouseService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/web/controller/DashboardController.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/web/controller/InventoryReceivingController.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/web/controller/LoginController.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/web/exception/ApiExceptionHandler.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/resources/static/images/northline-compass-icon.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/resources/templates/login.html" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/pom.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/entity/User.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/entity/User.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/repo/UserRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/repo/UserRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/web/controller/UserController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/web/controller/UserController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/application.properties" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/application.properties" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/static/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/index.html" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -15,6 +69,7 @@
   <component name="FileTemplateManagerImpl">
     <option name="RECENT_TEMPLATES">
       <list>
+        <option value="Enum" />
         <option value="Class" />
       </list>
     </option>
@@ -40,7 +95,7 @@
   <component name="PropertiesComponent"><![CDATA[{
   "keyToString": {
     "RunOnceActivity.ShowReadmeOnStart": "true",
-    "git-widget-placeholder": "v7-finish",
+    "git-widget-placeholder": "main",
     "last_opened_file_path": "/Users/zac/Documents/GitHub/Inventory_Management",
     "project.structure.last.edited": "Project",
     "project.structure.proportion": "0.15",
@@ -50,6 +105,13 @@
 }]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/src/main/resources/static/images" />
+    </key>
+    <key name="MoveFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/src/main/resources/templates" />
+      <recent name="$PROJECT_DIR$/src/main/resources/static" />
+      <recent name="$PROJECT_DIR$/src/main/java/org/application/web/controller" />
+      <recent name="$PROJECT_DIR$/src/main/java/org/application/config" />
       <recent name="$PROJECT_DIR$/src/main/resources/static/images" />
     </key>
   </component>

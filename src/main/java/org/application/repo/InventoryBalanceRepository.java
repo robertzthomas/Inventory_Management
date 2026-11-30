@@ -1,0 +1,84 @@
+package org.application.repo;
+
+import jakarta.persistence.LockModeType;
+
+import org.application.entity.InventoryBalance;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface InventoryBalanceRepository
+        extends JpaRepository<InventoryBalance, Long> {
+
+    List<InventoryBalance> findAllByOrganization_Id(
+            Long organizationId
+    );
+
+    List<InventoryBalance> findAllByOrganization_IdAndWarehouse_Id(
+            Long organizationId,
+            Long warehouseId
+    );
+
+    List<InventoryBalance> findAllByOrganization_IdAndWarehouse_IdAndLocation_Id(
+            Long organizationId,
+            Long warehouseId,
+            Long locationId
+    );
+
+    List<InventoryBalance> findAllByOrganization_IdAndItem_Id(
+            Long organizationId,
+            Long itemId
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<InventoryBalance> findByOrganization_IdAndWarehouse_IdAndLocation_IdAndItem_Id(
+            Long organizationId,
+            Long warehouseId,
+            Long locationId,
+            Long itemId
+    );
+
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            INSERT INTO inventory_balances (
+                organization_id,
+                warehouse_id,
+                location_id,
+                item_id,
+                total_quantity,
+                total_weight,
+                pallet_count
+            )
+            VALUES (
+                :organizationId,
+                :warehouseId,
+                :locationId,
+                :itemId,
+                :quantity,
+                :weight,
+                :palletCount
+            ) AS incoming
+            ON DUPLICATE KEY UPDATE
+                total_quantity = inventory_balances.total_quantity + incoming.total_quantity,
+                total_weight = inventory_balances.total_weight + incoming.total_weight,
+                pallet_count = inventory_balances.pallet_count + incoming.pallet_count
+            """, nativeQuery = true)
+    void incrementBalance(
+            @Param("organizationId") Long organizationId,
+            @Param("warehouseId") Long warehouseId,
+            @Param("locationId") Long locationId,
+            @Param("itemId") Long itemId,
+            @Param("quantity") BigDecimal quantity,
+            @Param("weight") BigDecimal weight,
+            @Param("palletCount") int palletCount
+    );
+}
