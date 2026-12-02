@@ -1,15 +1,15 @@
 package org.application.service;
 
+import org.application.dto.InventoryUnitDto;
 import org.application.entity.InventoryUnit;
 import org.application.repo.InventoryUnitRepository;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-
-import org.application.dto.InventoryUnitDto;
-import java.util.Comparator;
 
 @Service
 @Transactional(readOnly = true)
@@ -19,10 +19,13 @@ public class InventoryService {
 
     public InventoryService(
             InventoryUnitRepository inventoryUnitRepository) {
+
         this.inventoryUnitRepository = inventoryUnitRepository;
     }
 
-    public List<InventoryUnit> getInventory(Long organizationId) {
+    public List<InventoryUnit> getInventory(
+            Long organizationId) {
+
         return inventoryUnitRepository
                 .findAllByOrganization_Id(organizationId);
     }
@@ -30,28 +33,39 @@ public class InventoryService {
     public List<InventoryUnit> getWarehouseInventory(
             Long organizationId,
             Long warehouseId) {
+
         return inventoryUnitRepository
                 .findAllByOrganization_IdAndWarehouse_Id(
-                        organizationId, warehouseId);
+                        organizationId,
+                        warehouseId
+                );
     }
 
     public Optional<InventoryUnit> getByPalletNumber(
             Long organizationId,
             String palletNumber) {
+
         return inventoryUnitRepository
                 .findByOrganization_IdAndPalletNumber(
-                        organizationId, palletNumber);
+                        organizationId,
+                        palletNumber
+                );
     }
 
     public Optional<InventoryUnit> getByLabelCode(
             Long organizationId,
             String labelCode) {
+
         return inventoryUnitRepository
                 .findByOrganization_IdAndLabelCode(
-                        organizationId, labelCode);
+                        organizationId,
+                        labelCode
+                );
     }
 
-    public List<InventoryUnitDto> getDashboardInventory(Long organizationId) {
+    public List<InventoryUnitDto> getDashboardInventory(
+            Long organizationId) {
+
         return inventoryUnitRepository
                 .findAllByOrganization_Id(organizationId)
                 .stream()
@@ -62,6 +76,7 @@ public class InventoryService {
     }
 
     private InventoryUnitDto toDto(InventoryUnit unit) {
+
         return new InventoryUnitDto(
                 unit.getPalletNumber(),
                 unit.getItem().getName(),
@@ -73,11 +88,17 @@ public class InventoryService {
                         ? unit.getLocation().getCode()
                         : "",
                 formatStatus(unit.getStatus()),
-                unit.getCreatedAt().toLocalDate().toString()
+                unit.getCreatedAt().toLocalDate().toString(),
+                unit.getId(),
+                unit.getWarehouse().getId(),
+                unit.getLocation() != null
+                        ? unit.getLocation().getId()
+                        : null
         );
     }
 
     private String formatStatus(String status) {
+
         return switch (status) {
             case "AVAILABLE" -> "In warehouse";
             case "SHIPPED" -> "Shipped";

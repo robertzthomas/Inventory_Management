@@ -81,4 +81,32 @@ public interface InventoryBalanceRepository
             @Param("weight") BigDecimal weight,
             @Param("palletCount") int palletCount
     );
+
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            UPDATE inventory_balances
+            SET
+                total_quantity = total_quantity - :quantity,
+                total_weight = total_weight - :weight,
+                pallet_count = pallet_count - :palletCount
+            WHERE organization_id = :organizationId
+                AND warehouse_id = :warehouseId
+                AND location_id <=> :locationId
+                AND item_id = :itemId
+                AND total_quantity >= :quantity
+                AND total_weight >= :weight
+                AND pallet_count >= :palletCount
+                AND :quantity >= 0
+                AND :weight >= 0
+                AND :palletCount > 0
+            """, nativeQuery = true)
+    int decrementBalance(
+            @Param("organizationId") Long organizationId,
+            @Param("warehouseId") Long warehouseId,
+            @Param("locationId") Long locationId,
+            @Param("itemId") Long itemId,
+            @Param("quantity") BigDecimal quantity,
+            @Param("weight") BigDecimal weight,
+            @Param("palletCount") int palletCount
+    );
 }

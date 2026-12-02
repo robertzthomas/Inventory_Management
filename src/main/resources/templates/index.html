@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <title>NORTHLINE DIGITAL</title>
-    <meta name="_csrf" th:content="${_csrf.token}" />
-    <meta name="_csrf_header" th:content="${_csrf.headerName}" />
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
     <style>
       :root {
         color-scheme: dark;
@@ -806,216 +806,254 @@
           width: 100%;
         }
       }
+
     </style>
-  </head>
-  <body>
-    <div class="app">
-      <aside class="sidebar" id="sidebar">
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar" id="sidebar">
         <div class="brand">
-          <img
-            class="logo"
-            src="/images/northline-compass-icon.png"
-            alt="Northline Digital compass"
-          />
-          <div>
-            <strong>NORTHLINE DIGITAL</strong>
-              <small>INVENTORY MANAGEMENT</small>
-          </div>
+            <img
+                    class="logo"
+                    src="/images/northline-compass-icon.png"
+                    alt="Northline Digital compass"
+            />
+            <div>
+                <strong>NORTHLINE DIGITAL</strong>
+                <small>INVENTORY MANAGEMENT</small>
+            </div>
         </div>
         <div>
-          <div class="nav-label">WORKSPACE</div>
-          <nav class="nav" id="nav">
-            <button class="active" data-page="overview">
-              <span class="ico">▦</span>Overview
-            </button>
-            <button data-page="inventory">
-              <span class="ico">▤</span>Inventory
-            </button>
-            <button data-page="locations">
-              <span class="ico">⌖</span>Warehouse locations
-            </button>
-            <button data-page="receiving">
-              <span class="ico">↓</span>Receiving
-            </button>
-            <button data-page="shipping">
-              <span class="ico">↑</span>Shipping
-            </button>
-          </nav>
+            <div class="nav-label">WORKSPACE</div>
+            <nav class="nav" id="nav">
+                <button class="active" data-page="overview">
+                    <span class="ico">▦</span>Overview
+                </button>
+                <button data-page="inventory">
+                    <span class="ico">▤</span>Inventory
+                </button>
+                <button data-page="locations">
+                    <span class="ico">⌖</span>Warehouse locations
+                </button>
+                <button data-page="receiving">
+                    <span class="ico">↓</span>Receiving
+                </button>
+                <button data-page="shipping">
+                    <span class="ico">↑</span>Shipping
+                </button>
+            </nav>
         </div>
         <div>
-          <div class="nav-label">INSIGHTS</div>
-          <nav class="nav">
-            <button data-page="analytics">
-              <span class="ico">▥</span>Analytics
-            </button>
-            <button data-page="activity">
-              <span class="ico">◷</span>Activity log
-            </button>
-          </nav>
+            <div class="nav-label">INSIGHTS</div>
+            <nav class="nav">
+                <button data-page="analytics">
+                    <span class="ico">▥</span>Analytics
+                </button>
+                <button data-page="activity">
+                    <span class="ico">◷</span>Activity log
+                </button>
+            </nav>
         </div>
         <div class="side-bottom">
-          <div class="nav-label">SYSTEM</div>
-          <nav class="nav">
-            <button data-page="settings">
-              <span class="ico">⚙</span>Settings
-            </button>
-          </nav>
-          <div class="warehouse-chip">
-            <small>WAREHOUSE SCOPE</small>
-            <strong th:text="${#lists.isEmpty(warehouses) ? 'No active warehouse' : (#lists.size(warehouses) == 1 ? warehouses[0].name : 'All active warehouses')}">Warehouse</strong>
-              <small><span class="status-dot"></span>System operational</small>
-          </div>
+            <div class="nav-label">SYSTEM</div>
+            <nav class="nav">
+                <button data-page="settings">
+                    <span class="ico">⚙</span>Settings
+                </button>
+            </nav>
+            <div class="warehouse-chip">
+                <small>WAREHOUSE SCOPE</small>
+                <strong th:text="${#lists.isEmpty(warehouses) ? 'No active warehouse' : (#lists.size(warehouses) == 1 ? warehouses[0].name : 'All active warehouses')}">Warehouse</strong>
+                <small><span class="status-dot"></span>System operational</small>
+            </div>
         </div>
-      </aside>
-      <main>
+    </aside>
+    <main>
         <header class="topbar">
-          <div style="display: flex; align-items: center; gap: 12px">
-            <button class="icon-btn mobile-menu" id="menuBtn">☰</button>
-            <div class="crumb">
-              Northline Digital <span style="padding: 0 7px">/</span>
-              <b id="crumb">Overview</b>
+            <div style="display: flex; align-items: center; gap: 12px">
+                <button class="icon-btn mobile-menu" id="menuBtn">☰</button>
+                <div class="crumb">
+                    Northline Digital <span style="padding: 0 7px">/</span>
+                    <b id="crumb">Overview</b>
+                </div>
             </div>
-          </div>
-          <div class="top-actions">
-            <div class="search">
-              <input id="globalSearch" placeholder="Search pallets..." />
+            <div class="top-actions">
+                <div class="search">
+                    <input id="globalSearch" placeholder="Search pallets..."/>
+                </div>
+                <button
+                        class="icon-btn"
+                        id="themeToggle"
+                        title="Toggle light/dark mode"
+                >
+                    ☼
+                </button>
+                <div class="avatar" title="User profile not connected">U</div>
             </div>
-            <button
-              class="icon-btn"
-              id="themeToggle"
-              title="Toggle light/dark mode"
-            >
-              ☼
-            </button>
-            <div class="avatar" title="User profile not connected">U</div>
-          </div>
         </header>
         <div class="content" id="content"></div>
-      </main>
-    </div>
-    <div class="modal-backdrop" id="modal">
-      <div class="modal">
+    </main>
+</div>
+<div class="modal-backdrop" id="modal">
+    <div class="modal">
         <div class="modal-head">
-          <h2 id="modalTitle">Add pallet</h2>
-          <button class="icon-btn" id="closeModal">×</button>
+            <h2 id="modalTitle">Manually Add pallet</h2>
+            <button class="icon-btn" id="closeModal">×</button>
         </div>
         <form id="palletForm">
-          <div class="form-grid">
-            <div class="field">
-              <label for="warehouseId">Warehouse</label>
-              <select id="warehouseId" required></select>
+            <div class="form-grid">
+                <div class="field">
+                    <label for="warehouseId">Warehouse</label>
+                    <select id="warehouseId" required></select>
+                </div>
+                <div class="field">
+                    <label for="locationId">Warehouse location</label>
+                    <select id="locationId" required></select>
+                </div>
+                <div class="field">
+                    <label for="itemId">Product</label>
+                    <select id="itemId" required></select>
+                </div>
+                <div class="field">
+                    <label for="packagingTypeId">Packaging type</label>
+                    <select id="packagingTypeId" required></select>
+                </div>
+                <div class="field">
+                    <label for="palletNumber">Pallet number</label>
+                    <input id="palletNumber" maxlength="100" required/>
+                </div>
+                <div class="field">
+                    <label for="labelCode">Label code</label>
+                    <input id="labelCode" maxlength="150" required/>
+                </div>
+                <div class="field">
+                    <label for="grossWeight">Gross weight (lbs)</label>
+                    <input id="grossWeight" type="number" min="0.001" max="999999999.999" step="0.001" required/>
+                </div>
+                <div class="field">
+                    <label for="tareWeight">Tare weight (lbs)</label>
+                    <input id="tareWeight" type="number" min="0" max="999999999.999" step="0.001" value="0" required/>
+                </div>
+                <div class="field">
+                    <label for="netWeight">Net weight (lbs)</label>
+                    <input id="netWeight" readonly/>
+                </div>
+                <div class="field">
+                    <label for="packageCount">Package count</label>
+                    <input id="packageCount" type="number" min="1" max="2147483647" step="1" value="1" required/>
+                </div>
+                <div class="field">
+                    <label for="quantity">Quantity</label>
+                    <input id="quantity" type="number" min="0.001" max="999999999.999" step="0.001" value="1" required/>
+                </div>
+                <div class="field">
+                    <label for="referenceNumber">Reference number (optional)</label>
+                    <input id="referenceNumber" maxlength="100"/>
+                </div>
+                <div class="field full">
+                    <label for="notes">Notes (optional)</label>
+                    <input id="notes" maxlength="500"/>
+                </div>
             </div>
-            <div class="field">
-              <label for="locationId">Warehouse location</label>
-              <select id="locationId" required></select>
+            <p id="receiveError" class="negative" role="alert" style="white-space: pre-line"></p>
+            <div class="form-actions">
+                <button type="button" class="btn" id="cancelModal">Cancel</button>
+                <button class="btn primary" id="receiveSubmit" type="submit">Receive pallet</button>
             </div>
-            <div class="field">
-              <label for="itemId">Product</label>
-              <select id="itemId" required></select>
-            </div>
-            <div class="field">
-              <label for="packagingTypeId">Packaging type</label>
-              <select id="packagingTypeId" required></select>
-            </div>
-            <div class="field">
-              <label for="palletNumber">Pallet number</label>
-              <input id="palletNumber" maxlength="100" required />
-            </div>
-            <div class="field">
-              <label for="labelCode">Label code</label>
-              <input id="labelCode" maxlength="150" required />
-            </div>
-            <div class="field">
-              <label for="grossWeight">Gross weight (lbs)</label>
-              <input id="grossWeight" type="number" min="0.001" max="999999999.999" step="0.001" required />
-            </div>
-            <div class="field">
-              <label for="tareWeight">Tare weight (lbs)</label>
-              <input id="tareWeight" type="number" min="0" max="999999999.999" step="0.001" value="0" required />
-            </div>
-            <div class="field">
-              <label for="netWeight">Net weight (lbs)</label>
-              <input id="netWeight" readonly />
-            </div>
-            <div class="field">
-              <label for="packageCount">Package count</label>
-              <input id="packageCount" type="number" min="1" max="2147483647" step="1" value="1" required />
-            </div>
-            <div class="field">
-              <label for="quantity">Quantity</label>
-              <input id="quantity" type="number" min="0.001" max="999999999.999" step="0.001" value="1" required />
-            </div>
-            <div class="field">
-              <label for="referenceNumber">Reference number (optional)</label>
-              <input id="referenceNumber" maxlength="100" />
-            </div>
-            <div class="field full">
-              <label for="notes">Notes (optional)</label>
-              <input id="notes" maxlength="500" />
-            </div>
-          </div>
-          <p id="receiveError" class="negative" role="alert" style="white-space: pre-line"></p>
-          <div class="form-actions">
-            <button type="button" class="btn" id="cancelModal">Cancel</button>
-              <button class="btn primary" id="receiveSubmit" type="submit">Receive pallet</button>
-          </div>
         </form>
-      </div>
     </div>
-    <div class="toast" id="toast"></div>
-    <!-- Server-rendered profile; cloned into the Settings view when opened. -->
-    <template id="warehouseProfileTemplate">
-      <div class="card" style="max-width: 720px">
+</div>
+<div class="modal-backdrop" id="moveModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="moveTitle">
+        <div class="modal-head">
+            <h2 id="moveTitle">Move pallet</h2>
+            <button type="button" class="icon-btn" id="closeMoveModal" aria-label="Close">×</button>
+        </div>
+        <form id="moveForm">
+            <div class="form-grid">
+                <div class="field full">
+                    <label for="movePallet">Pallet</label>
+                    <select id="movePallet" required></select>
+                </div>
+                <div class="field full">
+                    <label for="moveSource">Current location</label>
+                    <input id="moveSource" readonly/>
+                </div>
+                <div class="field full">
+                    <label for="moveDestination">Destination location</label>
+                    <select id="moveDestination" required></select>
+                </div>
+                <div class="field full">
+                    <label for="moveReference">Reference number (optional)</label>
+                    <input id="moveReference" maxlength="100"/>
+                </div>
+                <div class="field full">
+                    <label for="moveNotes">Notes (optional)</label>
+                    <input id="moveNotes" maxlength="500"/>
+                </div>
+            </div>
+            <p id="moveError" class="negative" role="alert" style="white-space: pre-line"></p>
+            <div class="form-actions">
+                <button type="button" class="btn" id="cancelMoveModal">Cancel</button>
+                <button type="submit" class="btn primary" id="moveSubmit">Move pallet</button>
+            </div>
+        </form>
+    </div>
+</div>
+<div class="toast" id="toast"></div>
+<!-- Server-rendered profile; cloned into the Settings view when opened. -->
+<template id="warehouseProfileTemplate">
+    <div class="card" style="max-width: 720px">
         <h3 style="margin-top: 0">Warehouse profile</h3>
         <div class="form-grid">
-          <div class="field">
-            <label>Business</label>
-            <input readonly th:value="${organization.name}" />
-          </div>
-          <div class="field">
-            <label>Active warehouses</label>
-            <input readonly th:value="${#lists.size(warehouses)}" />
-          </div>
+            <div class="field">
+                <label>Business</label>
+                <input readonly th:value="${organization.name}"/>
+            </div>
+            <div class="field">
+                <label>Active warehouses</label>
+                <input readonly th:value="${#lists.size(warehouses)}"/>
+            </div>
         </div>
         <div class="form-grid" style="margin-top: 16px"
              th:each="warehouse : ${warehouses}">
-          <div class="field">
-            <label>Facility name</label>
-            <input readonly th:value="${warehouse.name}" />
-          </div>
-          <div class="field">
-            <label>Warehouse code</label>
-            <input readonly th:value="${warehouse.code}" />
-          </div>
-          <div class="field">
-            <label>Address</label>
-            <input readonly data-warehouse-address
-                   th:attr="data-line1=${warehouse.addressLine1},
+            <div class="field">
+                <label>Facility name</label>
+                <input readonly th:value="${warehouse.name}"/>
+            </div>
+            <div class="field">
+                <label>Warehouse code</label>
+                <input readonly th:value="${warehouse.code}"/>
+            </div>
+            <div class="field">
+                <label>Address</label>
+                <input readonly data-warehouse-address
+                       th:attr="data-line1=${warehouse.addressLine1},
                             data-line2=${warehouse.addressLine2},
                             data-city=${warehouse.city},
                             data-state=${warehouse.state},
                             data-postal-code=${warehouse.postalCode},
-                            data-country=${warehouse.country}" />
-          </div>
+                            data-country=${warehouse.country}"/>
+            </div>
         </div>
         <p class="subtle">
-          Profile information is read-only. Inventory totals currently cover
-          the organization; warehouse selection and profile editing are not
-          connected yet.
+            Profile information is read-only. Inventory totals currently cover
+            the organization; warehouse selection and profile editing are not
+            connected yet.
         </p>
-        <hr style="border: 0; border-top: 1px solid var(--line); margin: 22px 0" />
+        <hr style="border: 0; border-top: 1px solid var(--line); margin: 22px 0"/>
         <h3>Product catalog</h3>
         <p class="subtle">
-          These are the active products configured for your organization.
+            These are the active products configured for your organization.
         </p>
         <div class="filters">
           <span class="pill orange" style="padding: 7px 10px"
                 th:each="product : ${products}" th:text="${product}"></span>
         </div>
-      </div>
-    </template>
+    </div>
+</template>
 
-    <script th:inline="javascript">
+<script th:inline="javascript">
       let pallets = /*[[${pallets}]]*/ [];
       const products = /*[[${products}]]*/ [];
       const inventoryProducts = [...new Set([...products, ...pallets.map(p => p.product)])];
@@ -1039,6 +1077,10 @@
       const catalog = /*[[${inventoryCatalog}]]*/ {};
       const permissions = /*[[${permissions}]]*/ [];
       const canReceive = permissions.includes("RECEIVE_INVENTORY");
+      const canMove = permissions.includes("MOVE_INVENTORY");
+      const canShip = permissions.includes("SHIP_INVENTORY");
+      let shippingPending = false;
+      let movementPending = false;
       const el = (id) => document.getElementById(id);
       let receivingPending = false;
 
@@ -1108,7 +1150,7 @@
         return `<div class="page-head"><div><div class="eyebrow">${kicker}</div><h1>${title}</h1><p>${desc}</p></div><div class="head-actions">${actions}</div></div>`;
       }
 
-      function addButton(label = "＋ Add pallet") {
+      function addButton(label = "＋ Manually Add pallet") {
         return canReceive ? `<button class="btn primary" onclick="openModal()">${label}</button>` : "";
       }
 
@@ -1285,7 +1327,7 @@
             "STOCK CONTROL",
             "Inventory",
             "Every pallet in one place. Search, review weights, and see exactly where stock is stored.",
-            addButton()
+            addButton() + (canMove ? ` <button class="btn" onclick="openMoveModal()">Move pallet</button>` : "")
           ) +
           stats() +
           palletTable()
@@ -1418,17 +1460,20 @@
             <p>Select a pallet from current inventory to mark it as shipped.</p>
             </div>
             </div>
-            <div class="filters"><select id="shipSelect" style="min-width:240px">${active()
-            .map(
-              (p) =>
-                `<option value="${escapeHtml(p.id)}">${escapeHtml(p.id)} · ${escapeHtml(p.product)} · ${fmt(
-                  p.weight
-                )}</option>`
-            )
-            .join(
-              ""
-            )}</select><input id="truck" placeholder="Truck / load reference"><button class="btn primary" onclick="shipPallet()">Mark as shipped</button>
+            ${canShip ? `<form id="shipForm" onsubmit="shipPallet(event)">
+              <div class="filters">
+                <select id="shipSelect" aria-label="Pallet to ship" required style="min-width:240px">
+                  <option value="">Select a pallet</option>
+                  ${active().filter(p => p.inventoryUnitId != null).map(p =>
+                    `<option value="${escapeHtml(p.inventoryUnitId)}">${escapeHtml(p.id)} · ${escapeHtml(p.product)} · ${fmt(p.weight)} · ${escapeHtml(p.position || "Unassigned")}</option>`
+                  ).join("")}
+                </select>
+                <input id="truck" aria-label="Truck or load reference" maxlength="100" placeholder="Truck / load reference">
+                <input id="shipNotes" aria-label="Shipping notes" maxlength="500" placeholder="Notes (optional)">
+                <button id="shipSubmit" type="submit" class="btn primary" ${shippingPending || !active().some(p => p.inventoryUnitId != null) ? "disabled" : ""}>${shippingPending ? "Shipping…" : "Mark as shipped"}</button>
               </div>
+              <p id="shipError" role="alert" style="white-space:pre-wrap"></p>
+            </form>` : `<p>You do not have permission to ship inventory.</p>`}
               </div>
               <div style="margin-top:18px">${palletTable(
             shipped
@@ -1600,8 +1645,127 @@
         }
       };
 
-      function shipPallet() {
-        toast("Shipping is not connected to the database yet.");
+      function updateMoveDestinations() {
+        const pallet = active().find(p => String(p.inventoryUnitId) === el("movePallet").value);
+        el("moveSource").value = pallet ? `${pallet.section} (${pallet.position || "Unassigned"})` : "";
+        const destinations = pallet ? (catalog.locations || []).filter(location =>
+          String(location.warehouseId) === String(pallet.warehouseId) &&
+          String(location.id) !== String(pallet.locationId)
+        ) : [];
+        populateSelect("moveDestination", destinations, "Select a destination", location => `${location.code} — ${location.name}`);
+        el("moveSubmit").disabled = !destinations.length || movementPending;
+      }
+
+      function openMoveModal() {
+        if (!canMove || movementPending || receivingPending) return;
+        el("moveForm").reset();
+        el("moveError").textContent = "";
+        populateSelect("movePallet", active().filter(p => p.inventoryUnitId != null).map(p => ({
+          ...p, id: p.inventoryUnitId, palletNumber: p.id
+        })), "Select a pallet", p => `${p.palletNumber} — ${p.product} — ${fmt(p.weight)}`);
+        updateMoveDestinations();
+        el("moveModal").classList.add("show");
+        el("movePallet").focus();
+      }
+
+      function closeMoveModal() {
+        if (!movementPending) el("moveModal").classList.remove("show");
+      }
+
+      el("movePallet").addEventListener("change", updateMoveDestinations);
+      el("closeMoveModal").onclick = closeMoveModal;
+      el("cancelMoveModal").onclick = closeMoveModal;
+      el("moveForm").onsubmit = async (event) => {
+        event.preventDefault();
+        if (!canMove || movementPending || !el("moveForm").reportValidity()) return;
+        const request = {
+          inventoryUnitId: Number(el("movePallet").value),
+          destinationLocationId: Number(el("moveDestination").value),
+          referenceNumber: el("moveReference").value.trim(),
+          notes: el("moveNotes").value.trim()
+        };
+        const token = document.querySelector('meta[name="_csrf"]')?.content;
+        const header = document.querySelector('meta[name="_csrf_header"]')?.content;
+        if (!token || !header) {
+          el("moveError").textContent = "Security token missing. Refresh the page and try again.";
+          return;
+        }
+        movementPending = true;
+        el("moveSubmit").disabled = true;
+        el("moveSubmit").textContent = "Moving…";
+        el("moveError").textContent = "";
+        try {
+          const response = await fetch("/api/inventory/move", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json", [header]: token },
+            body: JSON.stringify(request)
+          });
+          if (response.redirected || response.status === 401) throw new Error("Session may have expired. Refresh and sign in again.");
+          const result = response.headers.get("content-type")?.includes("application/json") ? await response.json() : null;
+          if (!response.ok || !result?.success) {
+            throw new Error(result?.errors ? Object.values(result.errors).join("\n") : result?.message || "Movement failed. Verify inventory before retrying.");
+          }
+          window.location.reload();
+          return;
+        } catch (error) {
+          el("moveError").textContent = error.message || "Unable to confirm movement. Check inventory before retrying.";
+          movementPending = false;
+          el("moveSubmit").disabled = !el("moveDestination").value;
+          el("moveSubmit").textContent = "Move pallet";
+        }
+      };
+
+      async function shipPallet(event) {
+        event.preventDefault();
+        if (!canShip || shippingPending || receivingPending || movementPending) return;
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+        const pallet = active().find(p => String(p.inventoryUnitId) === el("shipSelect").value);
+        if (!pallet) return;
+        const errorBox = el("shipError");
+        const submit = el("shipSubmit");
+        errorBox.textContent = "";
+        const token = document.querySelector('meta[name="_csrf"]')?.content;
+        const header = document.querySelector('meta[name="_csrf_header"]')?.content;
+        if (!token || !header) {
+          errorBox.textContent = "Security token missing. Refresh the page and try again.";
+          return;
+        }
+        if (!window.confirm(`Ship pallet ${pallet.id} (${fmt(pallet.weight)})? This will remove it from available inventory.`)) return;
+        const request = {
+          inventoryUnitId: Number(pallet.inventoryUnitId),
+          referenceNumber: el("truck").value.trim(),
+          notes: el("shipNotes").value.trim()
+        };
+        shippingPending = true;
+        submit.disabled = true;
+        submit.textContent = "Shipping…";
+        try {
+          const response = await fetch("/api/inventory/ship", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json", [header]: token },
+            body: JSON.stringify(request)
+          });
+          if (response.redirected || response.status === 401) throw new Error("Session may have expired. Refresh and sign in again.");
+          const result = response.headers.get("content-type")?.includes("application/json") ? await response.json() : null;
+          if (!response.ok || !result?.success) {
+            throw new Error(result?.errors ? Object.values(result.errors).join("\n") : result?.message || (response.status === 403 ? "Permission denied or security token expired. Refresh the page." : "Shipping failed. Verify inventory before retrying."));
+          }
+          sessionStorage.setItem("restorePage", "shipping");
+          window.location.reload();
+        } catch (error) {
+          shippingPending = false;
+          const visibleError = el("shipError");
+          const visibleSubmit = el("shipSubmit");
+          if (visibleError) visibleError.textContent = error.message || "Unable to confirm shipping. Check inventory before retrying.";
+          else toast("Unable to confirm shipping. Check inventory before retrying.");
+          if (visibleSubmit) {
+            visibleSubmit.disabled = false;
+            visibleSubmit.textContent = "Mark as shipped";
+          }
+        }
       }
 
       function toast(msg) {
@@ -1611,7 +1775,14 @@
         setTimeout(() => el.classList.remove("show"), 2600);
       }
       window.filterProduct = "";
-      render();
-    </script>
-  </body>
+      const restorePage = sessionStorage.getItem("restorePage");
+      sessionStorage.removeItem("restorePage");
+      if (restorePage === "shipping") {
+          go("shipping");
+          toast("Inventory shipped successfully");
+      } else {
+          render();
+      }
+</script>
+</body>
 </html>

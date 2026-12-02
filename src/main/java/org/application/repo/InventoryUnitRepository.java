@@ -1,8 +1,12 @@
 package org.application.repo;
 
+import jakarta.persistence.LockModeType;
+
 import org.application.entity.InventoryUnit;
+
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -44,6 +48,12 @@ public interface InventoryUnitRepository
     );
 
     Optional<InventoryUnit> findByOrganization_IdAndId(
+            Long organizationId,
+            Long inventoryUnitId
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<InventoryUnit> findLockedByOrganization_IdAndId(
             Long organizationId,
             Long inventoryUnitId
     );
