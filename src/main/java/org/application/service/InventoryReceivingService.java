@@ -89,7 +89,7 @@ public class InventoryReceivingService {
         // Organization-scoped catalog validation
 
         Warehouse warehouse = warehouseRepository
-                .findByOrganization_IdAndIdAndActiveTrue(
+                .findLockedByOrganization_IdAndIdAndActiveTrue(
                         organizationId,
                         request.warehouseId()
                 )

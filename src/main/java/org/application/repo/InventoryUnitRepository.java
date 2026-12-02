@@ -67,4 +67,12 @@ public interface InventoryUnitRepository
             Long organizationId,
             String labelCode
     );
+
+    boolean existsByOrganization_IdAndItem_Id(
+            Long organizationId,
+            Long itemId
+    );
+
+    boolean existsByOrganization_IdAndWarehouse_IdAndStatusNot(
+            Long organizationId, Long warehouseId, String status);
 }

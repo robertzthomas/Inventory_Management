@@ -30,4 +30,7 @@ public interface LocationRepository extends JpaRepository<Location, Long> {
             Long warehouseId,
             String code
     );
+
+    boolean existsByOrganization_IdAndWarehouse_IdAndActiveTrue(
+            Long organizationId, Long warehouseId);
 }

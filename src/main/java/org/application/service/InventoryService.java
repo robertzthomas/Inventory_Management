@@ -93,12 +93,15 @@ public class InventoryService {
                 unit.getWarehouse().getId(),
                 unit.getLocation() != null
                         ? unit.getLocation().getId()
-                        : null
+                        : null,
+                unit.getGrossWeight(),
+                unit.getTareWeight(),
+                unit.getPackageCount(),
+                unit.getQuantity()
         );
     }
 
     private String formatStatus(String status) {
-
         return switch (status) {
             case "AVAILABLE" -> "In warehouse";
             case "SHIPPED" -> "Shipped";

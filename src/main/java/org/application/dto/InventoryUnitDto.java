@@ -14,7 +14,12 @@ public record InventoryUnitDto(
 
         Long inventoryUnitId,
         Long warehouseId,
-        Long locationId
+        Long locationId,
+
+        BigDecimal grossWeight,
+        BigDecimal tareWeight,
+        Integer packageCount,
+        BigDecimal quantity
 
 ) {
 }
