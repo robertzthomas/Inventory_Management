@@ -3,6 +3,7 @@ package org.application.entity;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 @Entity
 @Table(
@@ -31,6 +32,12 @@ public class OrganizationMembership {
 
     @Column(name = "active", nullable = false)
     private boolean active = true;
+
+    @Column(name = "removed_at")
+    private LocalDateTime removedAt;
+
+    @Column(name = "access_version", nullable = false)
+    private long accessVersion;
 
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -81,6 +88,23 @@ public class OrganizationMembership {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public LocalDateTime getRemovedAt() {
+        return removedAt;
+    }
+
+    public void remove() {
+        active = false;
+        removedAt = LocalDateTime.now(ZoneOffset.UTC);
+    }
+
+    public long getAccessVersion() {
+        return accessVersion;
+    }
+
+    public void revokeExistingSessions() {
+        accessVersion++;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -33,6 +33,21 @@ public class InventoryTransactionLine {
     @JoinColumn(name = "to_location_id")
     private Location toLocation;
 
+    @Column(name = "item_id_snapshot")
+    private Long itemIdSnapshot;
+
+    @Column(name = "sku_snapshot")
+    private String skuSnapshot;
+
+    @Column(name = "item_name_snapshot")
+    private String itemNameSnapshot;
+
+    @Column(name = "uom_snapshot")
+    private String uomSnapshot;
+
+    @Column(name = "unit_number_snapshot")
+    private String unitNumberSnapshot;
+
     @Column(name = "quantity", nullable = false)
     private BigDecimal quantity;
 
@@ -64,6 +79,12 @@ public class InventoryTransactionLine {
         this.organization = organization;
         this.transaction = transaction;
         this.inventoryUnit = inventoryUnit;
+        Item item = inventoryUnit.getItem();
+        this.itemIdSnapshot = item.getId();
+        this.skuSnapshot = item.getSku();
+        this.itemNameSnapshot = item.getName();
+        this.uomSnapshot = item.getUnitOfMeasure();
+        this.unitNumberSnapshot = inventoryUnit.getPalletNumber();
         this.fromLocation = fromLocation;
         this.toLocation = toLocation;
         this.quantity = quantity;
@@ -92,6 +113,14 @@ public class InventoryTransactionLine {
 
     public Location getToLocation() {
         return toLocation;
+    }
+
+    public String getRecordedUnitNumber() {
+        return unitNumberSnapshot == null ? inventoryUnit.getPalletNumber() : unitNumberSnapshot;
+    }
+
+    public String getRecordedItemName() {
+        return itemNameSnapshot == null ? inventoryUnit.getItem().getName() : itemNameSnapshot;
     }
 
     public BigDecimal getQuantity() {

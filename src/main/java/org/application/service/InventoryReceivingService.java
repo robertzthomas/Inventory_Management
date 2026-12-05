@@ -13,6 +13,7 @@ import org.application.security.PermissionService;
 
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
@@ -20,7 +21,7 @@ import java.math.BigDecimal;
 
 @Service
 @Validated
-@Transactional
+@Transactional(isolation = Isolation.READ_COMMITTED)
 public class InventoryReceivingService {
 
     private final InventoryUnitRepository inventoryUnitRepository;
@@ -89,7 +90,7 @@ public class InventoryReceivingService {
         // Organization-scoped catalog validation
 
         Warehouse warehouse = warehouseRepository
-                .findByOrganization_IdAndIdAndActiveTrue(
+                .findLockedByOrganization_IdAndIdAndActiveTrue(
                         organizationId,
                         request.warehouseId()
                 )
@@ -110,7 +111,7 @@ public class InventoryReceivingService {
                 );
 
         Item item = itemRepository
-                .findByOrganization_IdAndIdAndActiveTrue(
+                .findLockedByOrganization_IdAndIdAndActiveTrue(
                         organizationId,
                         request.itemId()
                 )
@@ -119,7 +120,7 @@ public class InventoryReceivingService {
                 );
 
         PackagingType packagingType = packagingTypeRepository
-                .findByOrganization_IdAndIdAndActiveTrue(
+                .findLockedByOrganization_IdAndIdAndActiveTrue(
                         organizationId,
                         request.packagingTypeId()
                 )
@@ -147,7 +148,7 @@ public class InventoryReceivingService {
                 )) {
 
             throw new IllegalArgumentException(
-                    "Pallet number already exists"
+                    "Unit ID already exists"
             );
         }
 

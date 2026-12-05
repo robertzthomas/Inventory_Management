@@ -4,7 +4,8 @@ import org.application.security.OrganizationContext;
 import org.application.security.Permission;
 import org.application.security.PermissionService;
 
-import org.application.service.InventoryService;
+import org.application.service.AccountService;
+import org.application.service.OverviewHeaderService;
 import org.application.service.InventoryCatalogService;
 import org.application.service.ItemService;
 import org.application.service.LocationService;
@@ -18,7 +19,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class DashboardController {
 
-    private final InventoryService inventoryService;
+    private final AccountService accounts;
+    private final OverviewHeaderService headers;
     private final InventoryCatalogService inventoryCatalogService;
     private final ItemService itemService;
     private final LocationService locationService;
@@ -29,7 +31,8 @@ public class DashboardController {
     private final PermissionService permissionService;
 
     public DashboardController(
-            InventoryService inventoryService,
+            AccountService accounts,
+            OverviewHeaderService headers,
             InventoryCatalogService inventoryCatalogService,
             ItemService itemService,
             LocationService locationService,
@@ -38,7 +41,8 @@ public class DashboardController {
             OrganizationContext organizationContext,
             PermissionService permissionService) {
 
-        this.inventoryService = inventoryService;
+        this.accounts = accounts;
+        this.headers = headers;
         this.inventoryCatalogService = inventoryCatalogService;
         this.itemService = itemService;
         this.locationService = locationService;
@@ -58,13 +62,6 @@ public class DashboardController {
 
         Long organizationId =
                 organizationContext.getCurrentOrganizationId();
-
-        // Inventory data
-
-        model.addAttribute(
-                "pallets",
-                inventoryService.getDashboardInventory(organizationId)
-        );
 
         // Existing dashboard catalog data
 
@@ -104,32 +101,19 @@ public class DashboardController {
 
         // Authenticated user information
 
-        model.addAttribute(
-                "currentUserFirstName",
-                organizationContext.getCurrentUser().getFirstName()
-        );
-
-        model.addAttribute(
-                "currentUserLastName",
-                organizationContext.getCurrentUser().getLastName()
-        );
-
-        model.addAttribute(
-                "currentUserEmail",
-                organizationContext.getCurrentUser().getEmail()
-        );
-
-        model.addAttribute(
-                "currentRole",
-                organizationContext.getCurrentRoleName()
-        );
+        var account = accounts.getAccount();
+        model.addAttribute("currentUserId", organizationContext.getCurrentUserId());
+        model.addAttribute("currentUserFirstName", account.firstName());
+        model.addAttribute("currentUserLastName", account.lastName());
+        model.addAttribute("currentUserEmail", account.signIn());
+        model.addAttribute("currentRole", account.role());
 
         // User permissions
 
-        model.addAttribute(
-                "permissions",
-                permissionService.getCurrentPermissions()
-        );
+        model.addAttribute("overviewHeader", headers.getHeader());
+        var permissions = permissionService.getCurrentPermissions();
+        model.addAttribute("permissions", permissions);
+        model.addAttribute("canAdminister", permissions.contains(Permission.MANAGE_ORGANIZATION_SETTINGS));
 
         return "index";
     }

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Print inventory label | Northline Digital</title>
+  <link rel="stylesheet" href="/css/inventory-label.css" th:href="@{/css/inventory-label.css}">
+  <style id="labelPageSize">@page { size: 101.6mm 152.4mm; margin: 0; }</style>
+  <script defer src="/js/inventory-label.js" th:src="@{/js/inventory-label.js}"></script>
+</head>
+<body>
+  <main class="workspace">
+    <section class="controls" aria-labelledby="label-heading">
+      <p><a href="/" th:href="@{/}">Return to dashboard</a></p>
+      <h1 id="label-heading">Print inventory label</h1>
+      <p><strong th:text="${label.palletNumber}">Inventory unit</strong> · <span th:text="${label.product}">Product</span></p>
+      <p class="exact-code">Label code <code th:text="${label.labelCode}"></code></p>
+      <form id="labelSettings">
+        <div class="dimensions">
+          <label for="labelPrinter">Printer profile
+            <select id="labelPrinter">
+              <option value="phomemo">Phomemo D520BT</option>
+              <option value="zebra">Zebra ZT421</option>
+            </select>
+          </label>
+          <label for="labelResolution" id="labelResolutionField" hidden>Printhead resolution
+            <select id="labelResolution">
+              <option value="203">203 dpi</option>
+              <option value="300">300 dpi</option>
+            </select>
+          </label>
+        </div>
+        <label for="labelPreset">Label stock</label>
+        <select id="labelPreset">
+          <option value="101.6,152.4">4 × 6 in</option>
+          <option value="76.2,50.8">3 × 2 in</option>
+          <option value="50.8,25.4">2 × 1 in</option>
+          <option value="25.4,25.4">1 × 1 in</option>
+          <option value="152.4,101.6" hidden disabled>6 × 4 in</option>
+          <option value="152.4,203.2" hidden disabled>6 × 8 in</option>
+          <option value="custom">Custom dimensions</option>
+        </select>
+        <div class="dimensions" id="customDimensions" hidden>
+          <label>Width (mm) <input id="labelWidth" type="number" min="25.4" max="115" step="0.1" required value="101.6"></label>
+          <label>Height (mm) <input id="labelHeight" type="number" min="25.4" max="300" step="0.1" required value="152.4"></label>
+        </div>
+        <p class="hint">Select the matching printer and loaded stock in the print dialog. Use actual size (100%) with headers and footers off.</p>
+        <p id="labelError" role="alert" hidden></p>
+        <button id="printLabel" type="submit" disabled>Print label</button>
+      </form>
+    </section>
+
+    <div class="preview">
+      <article id="printableLabel" class="label" aria-label="Label preview">
+        <strong class="pallet-number" th:text="${label.palletNumber}"></strong>
+        <img id="labelQr" th:src="${label.qrImage}" th:attr="data-modules=${label.modules}" alt="Inventory label QR code">
+        <span class="label-code" th:text="${label.labelCode}"></span>
+      </article>
+    </div>
+  </main>
+</body>
+</html>

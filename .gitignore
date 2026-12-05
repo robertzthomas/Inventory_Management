@@ -36,3 +36,9 @@ build/
 
 ### Mac OS ###
 .DS_Store
+# Local project handoff
+/Northline_Codex_Handoff.zip
+/PRE_LAUNCH.md
+
+# Local database backups
+/.local-backups/

@@ -1,5 +1,6 @@
 package org.application.config;
 
+import org.application.repo.OrganizationMembershipRepository;
 import org.application.repo.UserRepository;
 import org.application.security.CustomUserDetailsService;
 import org.springframework.context.annotation.Bean;
@@ -15,9 +16,9 @@ public class SecurityConfig {
 
     @Bean
     public UserDetailsService userDetailsService(
-            UserRepository userRepository) {
+            UserRepository userRepository, OrganizationMembershipRepository membershipRepository) {
 
-        return new CustomUserDetailsService(userRepository);
+        return new CustomUserDetailsService(userRepository, membershipRepository);
     }
 
     @Bean
@@ -45,6 +46,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/login",
+                                "/accept-invitation",
+                                "/forgot-password",
+                                "/reset-password",
                                 "/error",
                                 "/images/**",
                                 "/css/**",

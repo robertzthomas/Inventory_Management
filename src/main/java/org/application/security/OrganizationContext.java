@@ -47,7 +47,7 @@ public class OrganizationContext {
         Long userId = getCurrentUserId();
 
         boolean enabled = userRepository.findById(userId)
-                .map(user -> user.isEnabled())
+                .map(getCurrentUser()::matchesCredentials)
                 .orElse(false);
 
         if (!enabled) {
@@ -72,7 +72,11 @@ public class OrganizationContext {
             );
         }
 
-        return memberships.getFirst();
+        OrganizationMembership membership = memberships.getFirst();
+        if (!getCurrentUser().matchesMembership(membership)) {
+            throw new AccessDeniedException("Organization access changed. Sign in again.");
+        }
+        return membership;
     }
 
     public Long getCurrentOrganizationId() {

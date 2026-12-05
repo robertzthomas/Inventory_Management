@@ -24,4 +24,15 @@ public interface OrganizationMembershipRepository
             Long userId,
             Long organizationId
     );
+
+    @EntityGraph(attributePaths = {"user", "role"})
+    List<OrganizationMembership> findAllByOrganization_IdOrderByUser_EmailAsc(
+            Long organizationId);
+
+    @EntityGraph(attributePaths = {"user", "role"})
+    Optional<OrganizationMembership> findByOrganization_IdAndUser_Id(
+            Long organizationId, Long userId);
+
+    boolean existsByUser_IdAndOrganization_IdNotAndActiveTrue(
+            Long userId, Long organizationId);
 }

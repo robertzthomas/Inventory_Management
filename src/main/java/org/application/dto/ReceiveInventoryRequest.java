@@ -22,10 +22,10 @@ public record ReceiveInventoryRequest(
         @Positive(message = "Invalid packaging type ID")
         Long packagingTypeId,
 
-        @NotBlank(message = "Pallet number is required")
+        @NotBlank(message = "Unit ID is required")
         @Size(
                 max = 100,
-                message = "Pallet number cannot exceed 100 characters"
+                message = "Unit ID cannot exceed 100 characters"
         )
         String palletNumber,
 

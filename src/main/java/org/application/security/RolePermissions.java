@@ -18,10 +18,7 @@ public final class RolePermissions {
                     Permission.MOVE_INVENTORY,
                     Permission.SHIP_INVENTORY,
                     Permission.ADJUST_INVENTORY,
-                    Permission.VIEW_ANALYTICS,
-                    Permission.MANAGE_ITEMS,
-                    Permission.MANAGE_PACKAGING_TYPES,
-                    Permission.MANAGE_LOCATIONS
+                    Permission.VIEW_ANALYTICS
             ),
 
             OrganizationRoleType.OPERATOR, Set.of(

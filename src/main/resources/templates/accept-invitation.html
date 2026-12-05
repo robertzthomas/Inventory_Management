@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" content="#0d1117" />
+  <title>Set up your account | Northline Digital</title>
+  <link rel="stylesheet" href="/css/sign-in.css" th:href="@{/css/sign-in.css}" />
+</head>
+<body>
+  <main class="shell">
+    <div class="brand">
+      <img src="/images/northline-compass-icon.png" alt="Northline Digital compass" />
+      <div>
+        <div class="brand-name">NORTHLINE DIGITAL</div>
+        <div class="brand-tagline">Your Digital Compass for Growth.</div>
+      </div>
+    </div>
+
+    <section class="card" aria-labelledby="invitation-heading">
+      <h1 id="invitation-heading">Set up your account</h1>
+      <p class="message error" id="invitationError" role="alert"
+         th:hidden="${invitationError == null}" th:text="${invitationError}"></p>
+      <form id="inviteAcceptanceForm" th:action="@{/accept-invitation}" method="post">
+        <input id="inviteToken" type="hidden" name="token" th:value="${invitationToken}" />
+        <div class="field">
+          <label for="firstName">First name</label>
+          <input id="firstName" name="firstName" autocomplete="given-name" maxlength="100"
+                 th:value="${inviteFirstName}" required />
+        </div>
+        <div class="field">
+          <label for="lastName">Last name</label>
+          <input id="lastName" name="lastName" autocomplete="family-name" maxlength="100"
+                 th:value="${inviteLastName}" required />
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <p class="subtitle" id="passwordRules">Use at least 12 characters, including a letter, a number, and a special character such as ! or #.</p>
+          <input id="password" name="password" aria-describedby="passwordRules" type="password" autocomplete="new-password"
+                 minlength="12" maxlength="72" required />
+        </div>
+        <div class="field">
+          <label for="confirmPassword">Confirm password</label>
+          <input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password"
+                 minlength="12" maxlength="72" required />
+        </div>
+        <button id="acceptInvite" type="submit" disabled>Create account</button>
+      </form>
+      <noscript>Enable JavaScript and reopen the invitation link to set up your account.</noscript>
+    </section>
+    <div class="footer">&copy; <span id="year"></span> Northline Digital</div>
+  </main>
+  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+  <script th:src="@{/js/password-policy.js}" src="/js/password-policy.js"></script>
+  <script th:src="@{/js/accept-invitation.js}" src="/js/accept-invitation.js"></script>
+</body>
+</html>

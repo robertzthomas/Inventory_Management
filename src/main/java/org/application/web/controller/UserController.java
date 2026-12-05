@@ -1,35 +1,57 @@
-
 package org.application.web.controller;
 
-import org.application.entity.User;
+import jakarta.validation.Valid;
+import org.application.dto.OrganizationUserDto;
+import org.application.dto.UpdateOrganizationUserRoleRequest;
 import org.application.service.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.bind.annotation.RestController;
 
-@Controller
-@RequestMapping("/api")
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/users")
 public class UserController {
 
     private final UserService userService;
 
-    @Autowired
     public UserController(UserService userService) {
         this.userService = userService;
     }
 
-    @ResponseBody
-    @GetMapping("/users/{id}")
-    public User getUser(@PathVariable Long id) {
-        return userService.getUserById(id);
+    @GetMapping
+    public List<OrganizationUserDto> getUsers() {
+        return userService.getUsers();
     }
 
-    @GetMapping("/")
-    public String index() {
-        return "index";
+    @GetMapping("/{userId}")
+    public OrganizationUserDto getUser(@PathVariable Long userId) {
+        return userService.getUser(userId);
+    }
+
+    @PatchMapping("/{userId}/role")
+    public OrganizationUserDto updateRole(
+            @PathVariable Long userId, @Valid @RequestBody UpdateOrganizationUserRoleRequest request) {
+        return userService.updateRole(userId, request);
+    }
+
+    @PatchMapping("/{userId}/activate")
+    public OrganizationUserDto activate(@PathVariable Long userId) {
+        return userService.setMembershipActive(userId, true);
+    }
+
+    @PatchMapping("/{userId}/deactivate")
+    public OrganizationUserDto deactivate(@PathVariable Long userId) {
+        return userService.setMembershipActive(userId, false);
+    }
+
+    @DeleteMapping("/{userId}")
+    public OrganizationUserDto remove(@PathVariable Long userId) {
+        return userService.removeMembership(userId);
     }
 }
