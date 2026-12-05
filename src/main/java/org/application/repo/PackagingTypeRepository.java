@@ -60,4 +60,7 @@ public interface PackagingTypeRepository
             String name,
             Long packagingTypeId
     );
+
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    Optional<PackagingType> findLockedByOrganization_IdAndIdAndActiveTrue(Long organizationId, Long id);
 }

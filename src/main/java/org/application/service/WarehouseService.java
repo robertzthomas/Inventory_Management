@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -96,6 +97,7 @@ public class WarehouseService {
         Warehouse warehouse = new Warehouse(organization, request.name().strip(), code);
         setAddress(warehouse, request.addressLine1(), request.addressLine2(), request.city(),
                 request.state(), request.postalCode(), request.country());
+        applyTimeZone(warehouse, request.timeZone());
         return saveWarehouse(warehouse);
     }
 
@@ -114,6 +116,7 @@ public class WarehouseService {
         warehouse.setCode(code);
         setAddress(warehouse, request.addressLine1(), request.addressLine2(), request.city(),
                 request.state(), request.postalCode(), request.country());
+        applyTimeZone(warehouse, request.timeZone());
         return saveWarehouse(warehouse);
     }
 
@@ -164,6 +167,17 @@ public class WarehouseService {
                 .orElseThrow(() -> new IllegalArgumentException("Warehouse not found"));
     }
 
+    private void applyTimeZone(Warehouse warehouse, String rawZone) {
+        if (rawZone == null || rawZone.isBlank()) {
+            return;
+        }
+        String zone = rawZone.strip();
+        if (!ZoneId.getAvailableZoneIds().contains(zone)) {
+            throw new IllegalArgumentException("Enter an IANA timezone such as America/Chicago or UTC");
+        }
+        warehouse.setTimeZone(zone);
+    }
+
     private String normalizeCode(String code) {
         String normalized = code.strip().toUpperCase(Locale.ROOT);
         if (normalized.codePointCount(0, normalized.length()) > 50) {
@@ -198,7 +212,7 @@ public class WarehouseService {
         return new WarehouseDto(
                 warehouse.getId(), warehouse.getName(), warehouse.getCode(),
                 warehouse.getAddressLine1(), warehouse.getAddressLine2(), warehouse.getCity(),
-                warehouse.getState(), warehouse.getPostalCode(), warehouse.getCountry(),
+                warehouse.getState(), warehouse.getPostalCode(), warehouse.getCountry(), warehouse.getTimeZone(),
                 warehouse.isActive(), warehouse.getCreatedAt(), warehouse.getUpdatedAt()
         );
     }

@@ -78,6 +78,9 @@ public class InventoryAdjustment {
     @Column(name = "reason", nullable = false, length = 500)
     private String reason;
 
+    @Column(name = "edit_details", columnDefinition = "TEXT")
+    private String editDetails;
+
     @Column(
             name = "created_at",
             nullable = false,
@@ -162,6 +165,14 @@ public class InventoryAdjustment {
 
     public Integer getNewPackageCount() {
         return newPackageCount;
+    }
+
+    public String getEditDetails() {
+        return editDetails;
+    }
+
+    public void setEditDetails(String editDetails) {
+        this.editDetails = editDetails;
     }
 
     public String getReason() {

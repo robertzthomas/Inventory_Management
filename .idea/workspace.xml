@@ -5,36 +5,52 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="cf84faa1-cf02-40d1-b4e3-6fb041684ce1" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/dto/AdjustInventoryRequest.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/dto/CreateItemRequest.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/dto/CreatePackagingTypeRequest.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/dto/CreateWarehouseRequest.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/dto/InventoryAdjustmentDto.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/dto/InventoryTransactionDto.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/dto/InventoryTransactionLineDto.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/dto/ItemDto.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/dto/PackagingTypeDto.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/dto/UpdateItemRequest.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/dto/UpdatePackagingTypeRequest.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/entity/InventoryAdjustment.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/repo/InventoryAdjustmentRepository.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryAdjustmentService.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryTransactionService.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/web/controller/InventoryAdjustmentController.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/web/controller/InventoryTransactionController.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/web/controller/ItemController.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/application/web/controller/PackagingTypeController.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/resources/db/migration/V8__inventory_adjustments.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ROADMAP.md" beforeDir="false" afterPath="$PROJECT_DIR$/ROADMAP.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/TECHNICAL_DEBT.md" beforeDir="false" afterPath="$PROJECT_DIR$/TECHNICAL_DEBT.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/pom.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/config/SecurityConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/config/SecurityConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/dto/CreateWarehouseRequest.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/dto/CreateWarehouseRequest.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/dto/InventoryAdjustmentDto.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/dto/InventoryAdjustmentDto.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/org/application/dto/InventoryUnitDto.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/dto/InventoryUnitDto.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/dto/ReceiveInventoryRequest.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/dto/ReceiveInventoryRequest.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/dto/UpdateWarehouseRequest.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/dto/UpdateWarehouseRequest.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/dto/WarehouseDto.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/dto/WarehouseDto.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/entity/InventoryAdjustment.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/entity/InventoryAdjustment.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/entity/InventoryTransaction.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/entity/InventoryTransaction.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/entity/InventoryTransactionLine.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/entity/InventoryTransactionLine.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/entity/Organization.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/entity/Organization.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/entity/OrganizationMembership.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/entity/OrganizationMembership.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/entity/User.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/entity/User.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/entity/Warehouse.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/entity/Warehouse.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/org/application/repo/InventoryBalanceRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/repo/InventoryBalanceRepository.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/org/application/repo/InventoryUnitRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/repo/InventoryUnitRepository.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/org/application/repo/ItemRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/repo/ItemRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/repo/LocationRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/repo/LocationRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/repo/OrganizationMembershipRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/repo/OrganizationMembershipRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/repo/OrganizationRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/repo/OrganizationRepository.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/org/application/repo/PackagingTypeRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/repo/PackagingTypeRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/repo/UserRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/repo/UserRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/security/CustomUserDetailsService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/security/CustomUserDetailsService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/security/NorthlineUserPrincipal.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/security/NorthlineUserPrincipal.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/security/OrganizationContext.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/security/OrganizationContext.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/security/RolePermissions.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/security/RolePermissions.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryMovementService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryMovementService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryReceivingService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryReceivingService.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryTransactionService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryTransactionService.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/org/application/service/ItemService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/service/ItemService.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/service/PackagingTypeService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/service/PackagingTypeService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/service/LocationService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/service/LocationService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/service/UserService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/service/UserService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/service/WarehouseService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/service/WarehouseService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/web/controller/DashboardController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/web/controller/DashboardController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/web/controller/UserController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/web/controller/UserController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/application.properties" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/application.properties" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/resources/templates/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/index.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/login.html" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/login.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/test/java/org/application/ApplicationTests.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/java/org/application/ApplicationTests.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />

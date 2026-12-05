@@ -2,7 +2,10 @@ package org.application.entity;
 
 import jakarta.persistence.*;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 
 @Entity
 @Table(name = "inventory_transactions")
@@ -36,6 +39,9 @@ public class InventoryTransaction {
     @Column(name = "transaction_date", nullable = false)
     private LocalDateTime transactionDate;
 
+    @Column(name = "transaction_utc")
+    private LocalDateTime transactionUtc;
+
     @Column(
             name = "created_at",
             insertable = false,
@@ -56,7 +62,9 @@ public class InventoryTransaction {
         this.warehouse = warehouse;
         this.transactionType = transactionType;
         this.performedBy = performedBy;
-        this.transactionDate = LocalDateTime.now();
+        Instant now = Instant.now();
+        this.transactionUtc = LocalDateTime.ofInstant(now, ZoneOffset.UTC);
+        this.transactionDate = LocalDateTime.ofInstant(now, ZoneId.of(warehouse.getTimeZone()));
     }
 
     public Long getId() {

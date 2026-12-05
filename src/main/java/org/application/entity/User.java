@@ -26,6 +26,9 @@ public class User {
     @Column(name = "enabled", nullable = false)
     private boolean enabled = true;
 
+    @Column(name = "credential_version", nullable = false)
+    private long credentialVersion;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -88,6 +91,15 @@ public class User {
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
+    }
+
+    public long getCredentialVersion() {
+        return credentialVersion;
+    }
+
+    public void replacePassword(String hash) {
+        this.passwordHash = hash;
+        credentialVersion++;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -20,6 +20,7 @@ import org.application.security.Permission;
 import org.application.security.PermissionService;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
@@ -172,7 +173,7 @@ public class ItemService {
 
     // Update product
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ItemDto updateItem(
             Long itemId,
             @NotNull @Valid UpdateItemRequest request) {

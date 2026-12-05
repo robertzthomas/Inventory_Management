@@ -19,7 +19,10 @@ public record InventoryUnitDto(
         BigDecimal grossWeight,
         BigDecimal tareWeight,
         Integer packageCount,
-        BigDecimal quantity
+        BigDecimal quantity,
+        Long itemId,
+        String sku,
+        String warehouse
 
 ) {
 }

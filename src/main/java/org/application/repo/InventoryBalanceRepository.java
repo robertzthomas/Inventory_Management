@@ -2,7 +2,11 @@ package org.application.repo;
 
 import jakarta.persistence.LockModeType;
 
+import org.application.dto.OnHandRow;
 import org.application.entity.InventoryBalance;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -144,4 +148,46 @@ public interface InventoryBalanceRepository
     int hasNonzeroBalance(
             @Param("organizationId") Long organizationId,
             @Param("warehouseId") Long warehouseId);
+
+    @Query(value = """
+            SELECT EXISTS (
+                SELECT 1 FROM inventory_balances
+                WHERE organization_id = :organizationId
+                    AND warehouse_id = :warehouseId
+                    AND location_id = :locationId
+                    AND (total_quantity <> 0 OR total_weight <> 0 OR pallet_count <> 0)
+            )
+            """, nativeQuery = true)
+    int hasNonzeroLocationBalance(
+            @Param("organizationId") Long organizationId,
+            @Param("warehouseId") Long warehouseId,
+            @Param("locationId") Long locationId);
+
+    String ON_HAND_FILTERS = """
+            FROM InventoryBalance balance
+            JOIN balance.warehouse warehouse
+            LEFT JOIN balance.location location
+            JOIN balance.item item
+            WHERE balance.organization.id = :organizationId
+              AND (balance.palletCount > 0 OR balance.totalQuantity > 0 OR balance.totalWeight > 0)
+              AND (:warehouseId IS NULL OR warehouse.id = :warehouseId)
+              AND (:locationId IS NULL OR COALESCE(location.id, 0) = :locationId)
+              AND (:product IS NULL OR LOCATE(:product, LOWER(item.name)) > 0
+                  OR LOCATE(:product, LOWER(item.sku)) > 0)
+            """;
+
+    @Query(value = """
+            SELECT new org.application.dto.OnHandRow(
+                warehouse.code, warehouse.name, location.code, location.name,
+                item.sku, item.name, item.unitOfMeasure,
+                balance.totalQuantity, balance.totalWeight, balance.palletCount)
+            """ + ON_HAND_FILTERS + """
+            ORDER BY warehouse.code, location.code, item.sku, balance.id
+            """, countQuery = "SELECT COUNT(balance.id) " + ON_HAND_FILTERS)
+    Page<OnHandRow> findOnHand(
+            @Param("organizationId") Long organizationId,
+            @Param("warehouseId") Long warehouseId,
+            @Param("locationId") Long locationId,
+            @Param("product") String product,
+            Pageable pageable);
 }

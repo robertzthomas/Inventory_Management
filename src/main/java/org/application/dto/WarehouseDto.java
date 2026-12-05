@@ -12,6 +12,7 @@ public record WarehouseDto(
         String state,
         String postalCode,
         String country,
+        String timeZone,
         boolean active,
         LocalDateTime createdAt,
         LocalDateTime updatedAt

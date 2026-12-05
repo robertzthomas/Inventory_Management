@@ -234,6 +234,50 @@
         font-weight: 800;
         color: var(--accent);
       }
+      .edit-dialog {
+        width: min(680px, calc(100% - 24px));
+        max-height: calc(100% - 24px);
+        margin: auto;
+        padding: 20px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        color: var(--text);
+        background: var(--panel);
+      }
+      .edit-dialog::backdrop { background: rgba(0, 0, 0, .6); }
+      .edit-dialog fieldset { border: 0; padding: 0; margin: 16px 0 0; min-width: 0; }
+      .overview-warning { border-inline-start: 4px solid var(--red, #d63340); padding-inline-start: 14px; }
+      .page-head .overview-warning h1,
+      .page-head .overview-warning p,
+      .page-head .overview-warning .eyebrow { color: var(--red, #d63340); }
+      .account-control { position: relative; }
+      .avatar { cursor: pointer; }
+      .account-tooltip {
+        position: absolute;
+        right: 0;
+        top: calc(100% + 8px);
+        z-index: 15;
+        padding: 7px 10px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--panel);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 650;
+        white-space: nowrap;
+        visibility: hidden;
+        opacity: 0;
+        transition: opacity .12s ease;
+      }
+      .account-control:hover .account-tooltip,
+      .account-control:focus-within .account-tooltip { visibility: visible; opacity: 1; }
+      .avatar:hover, .avatar[aria-current="page"] { border-color: var(--accent); }
+      .avatar:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .account-grid[hidden] { display: none; }
+      .account-grid fieldset { min-width: 0; border: 0; margin: 0; padding: 0; }
+      .account-identity { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; margin: 18px 0; }
+      .account-identity dt { color: var(--muted); }
+      .account-identity dd { margin: 0; overflow-wrap: anywhere; }
       .content {
         padding: 30px 34px 42px;
         max-width: 1600px;
@@ -500,6 +544,102 @@
         color: var(--blue);
         background: color-mix(in srgb, var(--blue) 12%, transparent);
       }
+      a.btn {
+        display: inline-block;
+        text-decoration: none;
+      }
+      .nav button[hidden], #scanActions[hidden], #scanActions button[hidden] {
+        display: none;
+      }
+      .flow-report [hidden], .flow-report[hidden] { display: none; }
+      .flow-report .card-head { flex-wrap: wrap; }
+      .flow-mix { margin-top: 18px; }
+      .flow-controls { flex-wrap: wrap; margin: 14px 0; }
+      .flow-controls label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
+      .flow-products { margin: 16px 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+      .flow-products summary { cursor: pointer; font-weight: 650; }
+      .flow-product-list { display: flex; flex-wrap: wrap; gap: 7px 18px; max-height: 10rem; overflow: auto; }
+      .flow-product-list label { display: flex; align-items: center; gap: 7px; font-size: 12px; }
+      .flow-swatch { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 9px; }
+      .flow-line { overflow-x: auto; }
+      .flow-line svg { display: block; width: 100%; min-width: 640px; }
+      .flow-line text { fill: var(--muted); font-size: 11px; }
+      .flow-grid { stroke: var(--line); }
+      .flow-period-band { fill: var(--panel2); opacity: .45; }
+      .flow-period-highlight { fill: var(--accent); opacity: .1; }
+      .flow-guide { stroke: var(--muted); stroke-dasharray: 3 4; }
+      .flow-marker { stroke: var(--panel); stroke-width: 1.5; }
+      .flow-date rect { fill: var(--panel2); stroke: var(--line); }
+      .flow-date text { fill: var(--text); font-size: 12px; font-weight: 650; }
+      .flow-values { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px 14px; }
+      .flow-values > div { display: grid; gap: 3px; padding: 5px 8px; border-inline-start: 3px solid var(--series-color); font-size: 12px; }
+      .flow-mix .legend b { text-align: right; }
+      .overview-product-grid { align-items: start; }
+      .overview-product-grid > .card { min-width: 0; }
+      .overview-product-mix { container-type: inline-size; }
+      .overview-product-mix .donut-wrap {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+        align-items: center;
+        gap: 18px;
+        min-height: 0;
+      }
+      .overview-product-mix .legend { width: 100%; min-width: 0; }
+      .overview-product-mix .legend > div {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: start;
+      }
+      .overview-product-mix .legend span { overflow-wrap: anywhere; }
+      .overview-product-mix .legend b { white-space: nowrap; }
+      .overview-product-mix .donut-center { inset: 20px; overflow-wrap: anywhere; }
+      .overview-product-mix .donut-center b { font-size: 16px; }
+      @container (min-width: 410px) {
+        .overview-product-mix .donut-wrap { grid-template-columns: auto minmax(0, 1fr); }
+      }
+      .inventory-view-switcher { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+      .inventory-view-switcher [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+      .inventory-view[hidden] { display: none; }
+      .inventory-location-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 14px; }
+      .inventory-location-card { display: grid; align-content: start; gap: 12px; min-width: 0; }
+      .inventory-location-card h3 { margin: 0; overflow-wrap: anywhere; }
+      .inventory-location-card p { margin: 0; }
+      .inventory-location-card .btn { justify-self: start; }
+      .inventory-location-metrics { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+      .inventory-heading, .inventory-filters, .inventory-row-actions { flex-wrap: wrap; }
+      .inventory-scope, .inventory-selection { margin-bottom: 16px; }
+      .inventory-review [hidden], [data-bulk-actions][hidden] { display: none; }
+      .inventory-review [data-description] { overflow-wrap: anywhere; }
+      .inventory-unit-link { font-weight: 650; }
+      .inventory-filters label { display: grid; gap: 5px; font-size: 12px; color: var(--muted); }
+      .inventory-metrics, .inventory-pages, .inventory-row-actions { display: flex; align-items: center; gap: 8px; }
+      .inventory-metrics { gap: 18px; margin-top: 14px; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
+      .inventory-metrics strong { color: var(--text); font-size: 16px; }
+      .inventory-pages { justify-content: flex-end; }
+      .inventory-row-actions { min-width: 115px; }
+      .inventory-row-actions .btn { padding: 5px 8px; }
+      .catalog-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+      .catalog-editor {
+        margin-bottom: 16px;
+      }
+      .catalog-editor h3 {
+        margin: 0 0 14px;
+      }
+      .catalog-editor .field span {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .catalog-error {
+        white-space: pre-line;
+      }
       .filters {
         display: flex;
         gap: 8px;
@@ -524,47 +664,6 @@
         color: var(--muted);
         font-size: 11px;
         border-top: 1px solid var(--line);
-      }
-      .location-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-      }
-      .location-card {
-        padding: 18px;
-      }
-      .loc-top {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-      }
-      .loc-code {
-        font-size: 10px;
-        color: var(--accent);
-        font-weight: 800;
-        letter-spacing: 1px;
-      }
-      .location-card h3 {
-        margin: 8px 0 3px;
-        font-size: 16px;
-      }
-      .location-card p {
-        margin: 0;
-        color: var(--muted);
-        font-size: 11px;
-      }
-      .loc-metrics {
-        display: flex;
-        justify-content: space-between;
-        margin-top: 20px;
-        padding-top: 14px;
-        border-top: 1px solid var(--line);
-      }
-      .loc-metrics b {
-        display: block;
-        font-size: 17px;
-      }
-      .loc-metrics small {
-        color: var(--muted);
-        font-size: 10px;
       }
       .chart {
         height: 185px;
@@ -730,9 +829,6 @@
         .two-col {
           grid-template-columns: 1fr;
         }
-        .location-grid {
-          grid-template-columns: repeat(2, 1fr);
-        }
       }
       @media (max-width: 760px) {
         .app {
@@ -771,9 +867,6 @@
         }
         .card {
           padding: 14px;
-        }
-        .location-grid {
-          grid-template-columns: 1fr;
         }
         .donut-wrap {
           gap: 15px;
@@ -842,9 +935,6 @@
                 <button data-page="inventory">
                     <span class="ico">▤</span>Inventory
                 </button>
-                <button data-page="locations">
-                    <span class="ico">⌖</span>Warehouse locations
-                </button>
                 <button data-page="receiving">
                     <span class="ico">↓</span>Receiving
                 </button>
@@ -856,7 +946,7 @@
         <div>
             <div class="nav-label">INSIGHTS</div>
             <nav class="nav">
-                <button data-page="analytics">
+                <button data-page="analytics" hidden>
                     <span class="ico">▥</span>Analytics
                 </button>
                 <button data-page="activity">
@@ -864,16 +954,24 @@
                 </button>
             </nav>
         </div>
+        <div th:if="${canAdminister}">
+                <div class="nav-label">ADMIN</div>
+                <nav class="nav" aria-label="Admin tools">
+                    <button data-page="catalog">
+                        <span class="ico">▧</span>Catalog
+                    </button>
+                    <button data-page="users">
+                        <span class="ico">♙</span>Users
+                    </button>
+                    <button data-page="settings">
+                        <span class="ico">⚙</span>Settings
+                    </button>
+                </nav>
+        </div>
         <div class="side-bottom">
-            <div class="nav-label">SYSTEM</div>
-            <nav class="nav">
-                <button data-page="settings">
-                    <span class="ico">⚙</span>Settings
-                </button>
-            </nav>
             <div class="warehouse-chip">
                 <small>WAREHOUSE SCOPE</small>
-                <strong th:text="${#lists.isEmpty(warehouses) ? 'No active warehouse' : (#lists.size(warehouses) == 1 ? warehouses[0].name : 'All active warehouses')}">Warehouse</strong>
+                <strong id="warehouseScope" th:text="${#lists.isEmpty(warehouses) ? 'No active warehouse' : (#lists.size(warehouses) == 1 ? warehouses[0].name : 'All active warehouses')}">Warehouse</strong>
                 <small><span class="status-dot"></span>System operational</small>
             </div>
         </div>
@@ -889,7 +987,7 @@
             </div>
             <div class="top-actions">
                 <div class="search">
-                    <input id="globalSearch" placeholder="Search pallets..."/>
+                    <input id="globalSearch" placeholder="Search inventory..."/>
                 </div>
                 <button
                         class="icon-btn"
@@ -898,16 +996,64 @@
                 >
                     ☼
                 </button>
-                <div class="avatar" title="User profile not connected">U</div>
+                <div class="account-control">
+                    <button type="button" class="avatar" id="accountButton" data-page="account"
+                            aria-label="Account" aria-describedby="accountTooltip"
+                            th:attr="data-first-name=${currentUserFirstName},data-last-name=${currentUserLastName}">U</button>
+                    <span id="accountTooltip" class="account-tooltip" role="tooltip">View or edit your account</span>
+                </div>
             </div>
         </header>
         <div class="content" id="content"></div>
     </main>
 </div>
+<dialog class="edit-dialog" id="overviewHeaderDialog" aria-labelledby="overviewEditTitle" th:if="${canAdminister}">
+    <div class="modal-head"><h2 id="overviewEditTitle">Edit overview header</h2>
+        <button class="icon-btn" type="button" id="closeOverviewEdit" aria-label="Close">×</button></div>
+    <form id="overviewHeaderForm">
+        <div class="form-grid">
+            <div class="field full"><label for="overviewTitle">Heading</label>
+                <input id="overviewTitle" name="title" maxlength="100" required></div>
+            <div class="field full"><label for="overviewMessage">Message</label>
+                <textarea id="overviewMessage" name="message" maxlength="400" rows="3" required></textarea></div>
+            <div class="field"><label for="overviewMessageType">Display as</label>
+                <select id="overviewMessageType" name="type"><option value="regular">Regular message</option><option value="warning">Page warning</option></select></div>
+        </div>
+        <p class="negative" role="alert"></p>
+        <div class="form-actions"><button type="submit" class="btn primary">Save header</button></div>
+    </form>
+</dialog>
+<dialog class="edit-dialog" id="inventoryEditDialog" aria-labelledby="inventoryEditTitle">
+    <div class="modal-head"><h2 id="inventoryEditTitle">Manually edit inventory</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Close">×</button></div>
+    <form>
+        <div class="field"><label for="editUnitSearch">Find an available unit</label>
+            <input id="editUnitSearch" name="unitSearch" type="search" maxlength="150" placeholder="Unit ID, product, or label"></div>
+        <div class="field"><label for="editUnitSelect">Inventory unit</label>
+            <select id="editUnitSelect" name="unitId"></select></div>
+        <fieldset disabled>
+            <div class="form-grid">
+                <div class="field"><label for="editUnitNumber">Unit ID</label><input id="editUnitNumber" name="unitNumber" maxlength="100" required></div>
+                <div class="field"><label for="editLabelCode">Label code</label><input id="editLabelCode" name="labelCode" maxlength="150" required></div>
+                <div class="field"><label for="editWarehouse">Warehouse</label><input id="editWarehouse" name="warehouse" readonly></div>
+                <div class="field"><label for="editLocation">Location</label><select id="editLocation" name="locationId"></select></div>
+                <div class="field"><label for="editProduct">Product</label><select id="editProduct" name="itemId" required></select></div>
+                <div class="field"><label for="editPackaging">Packaging</label><select id="editPackaging" name="packagingTypeId" required></select></div>
+                <div class="field"><label for="editGrossWeight">Gross weight (lb)</label><input id="editGrossWeight" name="grossWeight" type="number" min="0.001" max="999999999.999" step="0.001" required></div>
+                <div class="field"><label for="editTareWeight">Tare weight (lb)</label><input id="editTareWeight" name="tareWeight" type="number" min="0" max="999999999.999" step="0.001" required></div>
+                <div class="field"><label for="editQuantity">Quantity</label><input id="editQuantity" name="quantity" type="number" min="0.001" max="999999999.999" step="0.001" required></div>
+                <div class="field"><label for="editPackageCount">Package count</label><input id="editPackageCount" name="packageCount" type="number" min="1" max="2147483647" required></div>
+                <div class="field full"><label for="editReason">Reason for change</label><textarea id="editReason" name="reason" maxlength="500" rows="3" required></textarea></div>
+            </div>
+            <div class="form-actions"><button type="submit" class="btn primary">Save changes</button></div>
+        </fieldset>
+        <p class="negative" role="alert"></p>
+    </form>
+</dialog>
 <div class="modal-backdrop" id="modal">
     <div class="modal">
         <div class="modal-head">
-            <h2 id="modalTitle">Manually Add pallet</h2>
+            <h2 id="modalTitle">Receive inventory</h2>
             <button class="icon-btn" id="closeModal">×</button>
         </div>
         <form id="palletForm">
@@ -929,12 +1075,13 @@
                     <select id="packagingTypeId" required></select>
                 </div>
                 <div class="field">
-                    <label for="palletNumber">Pallet number</label>
+                    <label for="palletNumber">Unit ID</label>
                     <input id="palletNumber" maxlength="100" required/>
                 </div>
                 <div class="field">
-                    <label for="labelCode">Label code</label>
-                    <input id="labelCode" maxlength="150" required/>
+                    <label for="labelCode">Scan or type label code</label>
+                    <input id="labelCode" maxlength="150" autocomplete="off" required/>
+                    <button type="button" class="btn" id="generateLabelCode">Generate code</button>
                 </div>
                 <div class="field">
                     <label for="grossWeight">Gross weight (lbs)</label>
@@ -968,104 +1115,36 @@
             <p id="receiveError" class="negative" role="alert" style="white-space: pre-line"></p>
             <div class="form-actions">
                 <button type="button" class="btn" id="cancelModal">Cancel</button>
-                <button class="btn primary" id="receiveSubmit" type="submit">Receive pallet</button>
+                <button class="btn primary" id="receiveSubmit" type="submit">Receive unit</button>
+                <button class="btn" id="receivePrint" type="submit">Receive and view label</button>
             </div>
         </form>
     </div>
 </div>
-<div class="modal-backdrop" id="moveModal">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="moveTitle">
+<div class="modal-backdrop" id="scanModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="scanTitle">
         <div class="modal-head">
-            <h2 id="moveTitle">Move pallet</h2>
-            <button type="button" class="icon-btn" id="closeMoveModal" aria-label="Close">×</button>
+            <h2 id="scanTitle">Find inventory by label</h2>
+            <button type="button" class="icon-btn" id="closeScanModal" aria-label="Close">×</button>
         </div>
-        <form id="moveForm">
-            <div class="form-grid">
-                <div class="field full">
-                    <label for="movePallet">Pallet</label>
-                    <select id="movePallet" required></select>
-                </div>
-                <div class="field full">
-                    <label for="moveSource">Current location</label>
-                    <input id="moveSource" readonly/>
-                </div>
-                <div class="field full">
-                    <label for="moveDestination">Destination location</label>
-                    <select id="moveDestination" required></select>
-                </div>
-                <div class="field full">
-                    <label for="moveReference">Reference number (optional)</label>
-                    <input id="moveReference" maxlength="100"/>
-                </div>
-                <div class="field full">
-                    <label for="moveNotes">Notes (optional)</label>
-                    <input id="moveNotes" maxlength="500"/>
-                </div>
+        <form id="scanForm">
+            <div class="field">
+                <label for="scanLabel">Scan a label or enter its code</label>
+                <input id="scanLabel" maxlength="150" autocomplete="off" required />
             </div>
-            <p id="moveError" class="negative" role="alert" style="white-space: pre-line"></p>
+            <p id="scanStatus" role="status"></p>
+            <p id="scanError" class="negative" role="alert"></p>
             <div class="form-actions">
-                <button type="button" class="btn" id="cancelMoveModal">Cancel</button>
-                <button type="submit" class="btn primary" id="moveSubmit">Move pallet</button>
+                <button type="submit" class="btn primary" id="scanSubmit">Find unit</button>
             </div>
         </form>
-    </div>
-</div>
-<div class="modal-backdrop" id="adjustModal">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="adjustTitle">
-        <div class="modal-head">
-            <h2 id="adjustTitle">Adjust inventory</h2>
-            <button type="button" class="icon-btn" id="closeAdjustModal" aria-label="Close">×</button>
+        <div class="form-actions" id="scanActions" hidden>
+            <button type="button" class="btn" id="scanOpen">Open inventory unit</button>
+            <a class="btn" id="scanPrint" target="_blank" rel="noopener">Print label</a>
         </div>
-        <form id="adjustForm">
-            <div class="form-grid">
-                <div class="field full">
-                    <label for="adjustPallet">Pallet</label>
-                    <input id="adjustPallet" readonly/>
-                </div>
-                <div class="field">
-                    <label for="adjustGross">Gross weight (lbs)</label>
-                    <input id="adjustGross" type="number" min="0.001" max="999999999.999" step="0.001" required/>
-                </div>
-                <div class="field">
-                    <label for="adjustTare">Tare weight (lbs)</label>
-                    <input id="adjustTare" type="number" min="0" max="999999999.999" step="0.001" required/>
-                </div>
-                <div class="field">
-                    <label for="adjustNet">Corrected net weight (lbs)</label>
-                    <input id="adjustNet" readonly/>
-                </div>
-                <div class="field">
-                    <label for="adjustDelta">Net weight change (lbs)</label>
-                    <input id="adjustDelta" readonly/>
-                </div>
-                <div class="field">
-                    <label for="adjustPackages">Package count</label>
-                    <input id="adjustPackages" type="number" min="1" max="2147483647" step="1" required/>
-                </div>
-                <div class="field">
-                    <label for="adjustQuantity">Quantity</label>
-                    <input id="adjustQuantity" type="number" min="0.001" max="999999999.999" step="0.001" required/>
-                </div>
-                <div class="field full">
-                    <label for="adjustReference">Reference number (optional)</label>
-                    <input id="adjustReference" maxlength="100"/>
-                </div>
-                <div class="field full">
-                    <label for="adjustReason">Adjustment reason (required)</label>
-                    <textarea id="adjustReason" maxlength="500" rows="3" required></textarea>
-                </div>
-            </div>
-            <p id="adjustError" class="negative" role="alert" style="white-space: pre-line"></p>
-            <div class="form-actions">
-                <button type="button" class="btn" id="cancelAdjustModal">Cancel</button>
-                <button type="submit" class="btn primary" id="adjustSubmit">Save adjustment</button>
-            </div>
-        </form>
     </div>
 </div>
-<div class="toast" id="toast"></div>
-<!-- Server-rendered profile; cloned into the Settings view when opened. -->
-<template id="warehouseProfileTemplate">
+<template id="warehouseProfileTemplate" th:if="${canAdminister}">
     <div class="card" style="max-width: 720px">
         <h3 style="margin-top: 0">Warehouse profile</h3>
         <div class="form-grid">
@@ -1100,9 +1179,7 @@
             </div>
         </div>
         <p class="subtle">
-            Profile information is read-only. Inventory totals currently cover
-            the organization; warehouse selection and profile editing are not
-            connected yet.
+            Manage warehouse details and locations in Catalog.
         </p>
         <hr style="border: 0; border-top: 1px solid var(--line); margin: 22px 0"/>
         <h3>Product catalog</h3>
@@ -1116,38 +1193,51 @@
     </div>
 </template>
 
+<script src="/js/catalog-management.js" th:src="@{/js/catalog-management.js}"></script>
+<script src="/js/user-management.js" th:src="@{/js/user-management.js}"></script>
+<script src="/js/activity-report.js" th:src="@{/js/activity-report.js}"></script>
+<script src="/js/inventory-workspace.js" th:src="@{/js/inventory-workspace.js}"></script>
+<script src="/js/password-policy.js" th:src="@{/js/password-policy.js}"></script>
+<script src="/js/account.js" th:src="@{/js/account.js}"></script>
+<script src="/js/inventory-edit.js" th:src="@{/js/inventory-edit.js}"></script>
 <script th:inline="javascript">
-      let pallets = /*[[${pallets}]]*/ [];
-      const products = /*[[${products}]]*/ [];
-      const inventoryProducts = [...new Set([...products, ...pallets.map(p => p.product)])];
-      let current = "overview",
-        query = "";
+      let overviewHeader = /*[[${overviewHeader}]]*/ {};
+      let current = "overview";
+      let overviewData = null;
+      let overviewError = "";
+      let overviewWarehouse = "";
+      const todayByWarehouse = new Map();
       const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
-      const fmt = (n) => Math.round(n).toLocaleString() + " lbs";
-      const active = () => pallets.filter((p) => p.status === "In warehouse");
-      const total = () => active().reduce((s, p) => s + p.weight, 0);
-      const countByProduct = () =>
-        inventoryProducts.map((product) => ({
-          product,
-          items: active().filter((p) => p.product === product),
-          weight: active()
-            .filter((p) => p.product === product)
-            .reduce((s, p) => s + p.weight, 0),
-        }));
-      const sectionNames = /*[[${locations}]]*/ [];
-      const inventorySections = [...new Set([...sectionNames, ...active().map(p => p.section)])];
-      const catalog = /*[[${inventoryCatalog}]]*/ {};
+      const fmt = (n) => new Intl.NumberFormat(undefined, {maximumFractionDigits: 3}).format(n) + " lb";
+
+      let catalog = /*[[${inventoryCatalog}]]*/ {};
+      const currentUserId = /*[[${currentUserId}]]*/ null;
       const permissions = /*[[${permissions}]]*/ [];
       const canReceive = permissions.includes("RECEIVE_INVENTORY");
       const canMove = permissions.includes("MOVE_INVENTORY");
       const canShip = permissions.includes("SHIP_INVENTORY");
-      const canAdjust = permissions.includes("ADJUST_INVENTORY");
-      let adjustmentPending = false;
-      let adjustmentPallet = null;
-      let shippingPending = false;
-      let movementPending = false;
+      const canViewAnalytics = permissions.includes("VIEW_ANALYTICS");
+      document.querySelector('[data-page="analytics"]').hidden = !canViewAnalytics;
       const el = (id) => document.getElementById(id);
       let receivingPending = false;
+
+      const catalogManagement = createCatalogManagement({
+        permissions,
+        getCatalog: () => catalog,
+        async refreshCatalog() {
+          catalog = await catalogManagement.request("/api/inventory/catalog");
+
+          const warehouses = catalog.warehouses;
+          el("warehouseScope").textContent = warehouses.length > 1 ? "All active warehouses"
+            : warehouses[0]?.name || "No active warehouse";
+        },
+        notify: toast
+      });
+      const canAdminister = permissions.includes("MANAGE_ORGANIZATION_SETTINGS");
+      const adminPages = new Set(["catalog", "users", "settings"]);
+      const usersPage = createUserManagement({
+        request: catalogManagement.request, currentUserId, notify: toast
+      });
 
       function populateSelect(id, options, placeholder, label) {
         const select = el(id);
@@ -1175,7 +1265,10 @@
       el("tareWeight").addEventListener("input", updateNetWeight);
 
       function go(page) {
+        if (adminPages.has(page) && !canAdminister) return;
         current = page;
+        if (page === "account") el("accountButton").setAttribute("aria-current", "page");
+        else el("accountButton").removeAttribute("aria-current");
         document
           .querySelectorAll("[data-page]")
           .forEach((b) =>
@@ -1184,16 +1277,23 @@
         document.getElementById("crumb").textContent = {
           overview: "Overview",
           inventory: "Inventory",
-          locations: "Warehouse locations",
           receiving: "Receiving",
           shipping: "Shipping",
           analytics: "Analytics",
           activity: "Activity log",
           settings: "Settings",
+          account: "Account",
+          catalog: "Catalog",
+          users: "Users",
         }[page];
         document.getElementById("sidebar").classList.remove("open");
         render();
         if (page === "activity") loadHistory(0);
+        if (page === "overview") {
+          todayByWarehouse.clear();
+          loadOverview();
+          loadRecentActivity();
+        }
       }
       document
         .querySelectorAll("[data-page]")
@@ -1207,172 +1307,102 @@
       document.getElementById("menuBtn").onclick = () =>
         document.getElementById("sidebar").classList.toggle("open");
       document.getElementById("globalSearch").addEventListener("input", (e) => {
-        query = e.target.value.toLowerCase();
-        if (query && current !== "inventory") go("inventory");
-        else render();
+        inventoryWorkspace.setSearch(e.target.value);
+        if (e.target.value && current !== "inventory") go("inventory");
       });
 
       function pageHead(kicker, title, desc, actions = "") {
         return `<div class="page-head"><div><div class="eyebrow">${kicker}</div><h1>${title}</h1><p>${desc}</p></div><div class="head-actions">${actions}</div></div>`;
       }
 
-      function addButton(label = "＋ Manually Add pallet") {
+      function addButton(label = "＋ Receive inventory") {
         return canReceive ? `<button class="btn primary" onclick="openModal()">${label}</button>` : "";
       }
 
-      function stats() {
-        return `<div class="grid stats">
-<div class="card"><div class="stat-top"><span>Total warehouse weight</span><span class="stat-icon">⚖</span></div><div class="stat-value">${fmt(
-          total()
-        )}</div><div class="stat-foot"><span class="positive">● Live inventory</span> · all sections</div></div>
-<div class="card"><div class="stat-top"><span>Pallets in warehouse</span><span class="stat-icon">▤</span></div><div class="stat-value">${
-          active().length
-        }</div><div class="stat-foot">Across ${
-          sectionNames.length
-        } storage areas</div></div>
-<div class="card">
-  <div class="stat-top"><span>Product categories</span><span class="stat-icon">◈</span>
-  </div>
-  <div class="stat-value">${products.length}</div>
-  <div class="stat-foot">Active product categories</div>
-  </div>
-<div class="card"><div class="stat-top"><span>Storage sections used</span><span class="stat-icon">⌖</span></div><div class="stat-value">${
-          sectionNames.filter((s) => active().some((p) => p.section === s))
-            .length
-        }<span style="font-size:14px;color:var(--muted)"> / ${sectionNames.length}</span></div><div class="stat-foot">Sections with active inventory</div></div></div>`;
-      }
-
-      function productBars() {
-        let rows = countByProduct(),
-          max = Math.max(...rows.map((x) => x.weight), 1);
-        return `<div class="bar-list">${rows
-          .map(
-            (x) =>
-              `<div class="bar-row"><span>${
-                escapeHtml(x.product)
-              }</span><div class="bar-track"><div class="bar-fill" style="width:${
-                (x.weight / max) * 100
-              }%"></div></div><span class="bar-val">${fmt(
-                x.weight
-              )}</span></div>`
-          )
-          .join("")}</div>`;
-      }
-
-      function donut() {
-        let rows = countByProduct(),
-          colors = [
-            "var(--accent)",
-            "var(--blue)",
-            "var(--green)",
-            "#a78be8",
-            "#d9829b",
-          ];
-        let sum = total(),
-          start = 0,
-          stops = rows
-            .map((x, i) => {
-              let end = start + (sum ? (x.weight / sum) * 100 : 0);
-              let s = `${(colors[i] || `hsl(${i * 137.508 % 360} 60% 55%)`)} ${start}% ${end}%`;
-              start = end;
-              return s;
-            })
-            .join(",");
-        return `<div class="donut-wrap"><div class="donut" style="background:conic-gradient(${
-          sum && stops ? stops : "var(--panel2) 0 100%"
-        })"><div class="donut-center"><b>${
-          sum ? Math.round((sum / 1000) * 10) / 10 + "k" : "0"
-        }</b><small>total lbs</small></div></div><div class="legend">${rows
-          .map(
-            (x, i) =>
-              `<div><span style="--dot:${(colors[i] || `hsl(${i * 137.508 % 360} 60% 55%)`)}">${escapeHtml(x.product)}</span><b>${
-                sum ? Math.round((x.weight / sum) * 100) : 0
-              }%</b></div>`
-          )
-          .join("")}</div></div>`;
-      }
-
-      function palletTable(list = active()) {
-        const showAdjust = current === "inventory" && canAdjust;
-        let filtered = list.filter((p) =>
-          [p.id, p.product, p.section, p.position]
-            .join(" ")
-            .toLowerCase()
-            .includes(query)
-        );
-        return `<div class="card table-card"><div class="table-head"><div><h3 style="margin:0">Pallet inventory</h3><div class="subtle">${
-          filtered.length
-        } records · newest first</div></div><div class="filters"><input placeholder="Filter pallets..." value="${escapeHtml(query)}" oninput="query=this.value;render()"><select onchange="filterProduct=this.value;render()"><option value="">All products</option>${products
-          .map((p) => `<option>${escapeHtml(p)}</option>`)
-          .join(
-            ""
-          )}</select>
-            </div>
-            </div>
-            <div class="table-wrap">
-            <table>
-            <thead>
-            <tr><th>Pallet ID</th><th>Product</th><th>Weight</th><th>Location</th><th>Position</th><th>Status</th><th>Date added</th>${showAdjust ? "<th>Actions</th>" : ""}
-            </tr>
-            </thead>
-            <tbody>${
-          filtered
-            .filter(
-              (p) => !window.filterProduct || p.product === window.filterProduct
-            )
-            .map(
-              (p) =>
-                `<tr><td><b>${escapeHtml(p.id)}</b></td><td>${escapeHtml(p.product)}</td><td><b>${fmt(
-                  p.weight
-                )}</b></td><td>${escapeHtml(p.section)}</td><td>${
-                  escapeHtml(p.position || "—")
-                }</td><td><span class="pill ${
-                  p.status === "In warehouse" ? "green" : "blue"
-                }">${escapeHtml(p.status)}</span></td><td>${escapeHtml(p.date)}</td>${showAdjust ? `<td>${p.status === "In warehouse" && p.inventoryUnitId != null ? `<button type="button" class="btn" data-adjust-id="${escapeHtml(p.inventoryUnitId)}">Adjust</button>` : "—"}</td>` : ""}</tr>`
-            )
-            .join("") ||
-          `<tr><td colspan="${showAdjust ? 8 : 7}" class="empty">No pallets match your filters.</td></tr>`
-        }</tbody></table></div><div class="table-foot">Weights are recorded in pounds. Pallet IDs are entered during receiving.</div></div>`;
+      async function loadOverview() {
+        try {
+          overviewData = await catalogManagement.request("/api/inventory/overview");
+          overviewError = "";
+        } catch (error) {
+          overviewError = error.message;
+        }
+        if (current === "overview") render();
       }
 
       function overview() {
-        return (
-          pageHead(
-            "WAREHOUSE SNAPSHOT",
-            "Good morning, team",
-            "Here’s what’s happening across your warehouse today.",
-            addButton()
-          ) +
-          stats() +
-          `<div class="grid two-col">
-            <div class="card">
-            <div class="card-head">
-            <div>
-            <h3>Inventory by product</h3>
-            <p>Total weight currently stored, grouped by material</p>
-            </div><span class="pill">LIVE TOTALS</span>
-            </div>${productBars()}</div>
-            <div class="card">
-            <div class="card-head">
-            <div>
-            <h3>Product mix</h3>
-            <p>Share of total warehouse weight</p>
-            </div>
-            </div>${donut()}</div>
-            </div>
-            <div class="grid two-col">
-            <div>${palletTable(
-            active().slice(0, 5)
-          )}</div>
-            <div class="card">
-            <div class="card-head">
-            <div>
-            <h3>Recent activity</h3>
-            <p>Latest warehouse movements</p>
-            </div><button class="btn" onclick="go('activity')">View all</button>
-            </div>${activityList()}</div>
-            </div>`
-        );
+        const header = `<div class="page-head"><div class="${overviewHeader.warning ? "overview-warning" : ""}">
+          <div class="eyebrow">${overviewHeader.warning ? "Page warning" : "Overview"}</div>
+          <h1>${escapeHtml(overviewHeader.title)}</h1><p>${escapeHtml(overviewHeader.message)}</p>
+          </div><div class="head-actions">${canAdminister
+            ? '<button type="button" class="btn" id="editOverviewHeader">Edit header</button>' : ""}</div></div>`;
+        const stock = overviewData?.stock;
+        const metrics = stock ? `<div class="grid stats">
+          <div class="card"><div class="stat-top">On hand</div><div class="stat-value">${stock.onHand}</div><div class="stat-foot">Physically in stock</div></div>
+          <div class="card"><div class="stat-top">Available</div><div class="stat-value">${stock.available}</div><div class="stat-foot">Ready to move or ship</div></div>
+          <div class="card"><div class="stat-top">On-hand weight</div><div class="stat-value">${fmt(stock.weight)}</div></div>
+          <div class="card"><div class="stat-top">Products on hand</div><div class="stat-value">${stock.products}</div></div>
+          </div>` : `<p role="status">${escapeHtml(overviewError || "Loading stock totals…")}</p>`;
+        const rows = overviewData?.products || [];
+        let cursor = 0;
+        const shownWeight = rows.reduce((sum, row) => sum + row.weight, 0);
+        const otherWeight = stock ? Math.max(0, stock.weight - shownWeight) : 0;
+        const mix = otherWeight ? [...rows, {product: "Other", weight: otherWeight}] : rows;
+        const segments = mix.map((row, index) => {
+          const color = `hsl(${Math.round(index * 137.508 % 360)} 65% 52%)`;
+          const start = cursor;
+          cursor += stock?.weight ? row.weight / stock.weight * 100 : 0;
+          return {row, color, stop: `${color} ${start}% ${cursor}%`};
+        });
+        const breakdown = mix.length ? `<div class="donut-wrap">
+          <div class="donut" style="background:conic-gradient(${segments.map(item => item.stop).join(",")})">
+            <div class="donut-center"><b>${fmt(stock.weight)}</b><small>on hand</small></div></div>
+          <div class="legend">${segments.map(({row, color}) => `<div><span style="--dot:${color}">${escapeHtml(row.product)}</span><b>${fmt(row.weight)}</b></div>`).join("")}</div>
+          </div>` : '<p class="subtle">No inventory weight to display.</p>';
+        return header + metrics + `<div class="grid two-col">
+          <section class="card"><div class="card-head"><h3>Today’s activity</h3>
+            <div class="filters"><select id="overviewWarehouse" aria-label="Warehouse for today’s activity"></select></div></div>
+            <p id="overviewToday" role="status"></p></section>
+          <section class="card"><div class="card-head"><h3>Needs attention</h3></div>
+            ${stock ? (overviewData.unassigned
+              ? `<p>${overviewData.unassigned} on-hand units have no location.</p><button class="btn" id="showUnassigned">Open unassigned inventory</button>`
+              : '<p class="subtle">All on-hand units have a location.</p>') : ""}</section>
+          </div><div class="grid two-col overview-product-grid">
+          <section class="card overview-product-mix"><div class="card-head"><h3>On-hand product mix</h3></div>${breakdown}</section>
+          <section class="card"><div class="card-head"><h3>Recent activity</h3></div>${activityList()}</section>
+          </div>`;
+      }
+
+      function mountOverviewToday() {
+        const warehouse = el("overviewWarehouse");
+        const target = el("overviewToday");
+        if (el("showUnassigned")) el("showUnassigned").onclick = () => {
+          inventoryWorkspace.showUnassigned();
+          el("globalSearch").value = "";
+          go("inventory");
+        };
+        for (const option of catalog.warehouses) warehouse.add(new Option(option.name, String(option.id)));
+        if ([...warehouse.options].some(option => option.value === overviewWarehouse)) warehouse.value = overviewWarehouse;
+        async function refresh() {
+          const id = warehouse.value;
+          overviewWarehouse = id;
+          if (!id) {
+            target.textContent = "No active warehouse is available.";
+            return;
+          }
+          target.textContent = "Loading today’s activity…";
+          if (!todayByWarehouse.has(id)) {
+            const pending = catalogManagement.request("/api/inventory/receiving/today?warehouseId=" + encodeURIComponent(id));
+            todayByWarehouse.set(id, pending);
+            pending.catch(() => { if (todayByWarehouse.get(id) === pending) todayByWarehouse.delete(id); });
+          }
+          try {
+            const day = await todayByWarehouse.get(id);
+            if (warehouse.value === id) target.textContent =
+              `${day.units} received · ${day.shipped} shipped · ${day.moved} moved · ${day.adjusted} adjusted (${day.timeZone})`;
+          } catch (error) { if (warehouse.value === id) target.textContent = error.message; }
+        }
+        warehouse.onchange = refresh;
+        refresh();
       }
 
       const transactionLabels = { RECEIVE: "Receiving", MOVE: "Movement", SHIP: "Shipping", ADJUST: "Adjustment" };
@@ -1442,13 +1472,14 @@
         return `<div class="table-wrap"><table><thead><tr><th>Measurement</th><th>Previous</th><th>Corrected</th><th>Change</th></tr></thead><tbody>${rows.map(([label, before, after, delta]) => {
           const change = delta ?? Math.round((Number(after) - Number(before))*1000)/1000;
           return `<tr><td>${label}</td><td>${historyNumber(before)}</td><td>${historyNumber(after)}</td><td>${change > 0 ? "+" : ""}${historyNumber(change)}</td></tr>`;
-        }).join("")}</tbody></table></div><p>Reason: ${escapeHtml(a.reason)}</p>`;
+        }).join("")}</tbody></table></div><p>Reason: ${escapeHtml(a.reason)}</p>${a.editDetails
+          ? `<p style="white-space:pre-line">${escapeHtml(a.editDetails)}</p>` : ""}`;
       }
       async function loadTransactionDetails(details) {
         if (!details.open || details.dataset.loaded || details.dataset.loading) return;
         details.dataset.loading = "true";
         const target = details.querySelector(".transaction-details");
-        target.textContent = "Loading pallet details…";
+        target.textContent = "Loading unit details…";
         try {
           const id = encodeURIComponent(details.dataset.transactionId);
           const [transaction, lines] = await Promise.all([historyFetch("/" + id), historyFetch("/" + id + "/lines")]);
@@ -1463,215 +1494,63 @@
               <p>Weight: ${historyNumber(line.weight)} lbs · Quantity: ${historyNumber(line.quantity)}</p>
               ${line.notes ? `<p>${escapeHtml(line.notes)}</p>` : ""}${audit}</div>`;
           }));
-          target.innerHTML = blocks.join("") || '<p>No pallet lines found.</p>';
+          target.innerHTML = blocks.join("") || '<p>No inventory lines found.</p>';
           details.dataset.loaded = "true";
         } catch (error) { target.textContent = error.message + " Close and reopen to retry."; }
         finally { delete details.dataset.loading; }
       }
 
-      function inventory() {
-        return (
-          pageHead(
-            "STOCK CONTROL",
-            "Inventory",
-            "Every pallet in one place. Search, review weights, and see exactly where stock is stored.",
-            addButton() + (canMove ? ` <button class="btn" onclick="openMoveModal()">Move pallet</button>` : "")
-          ) +
-          stats() +
-          palletTable()
-        );
-      }
-
-      function locations() {
-        let locs = inventorySections
-          .map((s, i) => {
-            let items = active().filter((p) => p.section === s),
-              weight = items.reduce((a, p) => a + p.weight, 0);
-            return `<div class="card location-card"><div class="loc-top"><span class="loc-code">LOCATION ${
-              i + 1
-            }</span><span class="pill ${items.length ? "green" : ""}">${
-              items.length ? "In use" : "Empty"
-            }</span></div><h3>${escapeHtml(s)}</h3><p>${
-              sectionNames.includes(s)
-                ? "Active warehouse location"
-                : "Outside active location catalog"
-            }</p><div class="loc-metrics"><div><b>${
-              items.length
-            }</b><small>Pallets</small></div><div><b>${fmt(
-              weight
-            )}</b><small>Total weight</small>
-              </div>
-              </div>
-              <div style="margin-top:14px"><button class="btn" onclick="showLocation(inventorySections[${i}])">View pallets</button>
-              </div>
-              </div>`;
-          })
-          .join("");
-        return (
-          pageHead(
-            "WAREHOUSE MAP",
-            "Storage locations",
-            "Understand how inventory is distributed across warehouse sections."
-          ) +
-          `<div class="grid location-grid">${locs}</div><div style="margin-top:18px">${palletTable()}</div>`
-        );
-      }
-
-      function showLocation(s) {
-        query = s.toLowerCase();
-        go("inventory");
-        document.getElementById("globalSearch").value = s;
-      }
-
       function receiving() {
-        return (
-          pageHead(
-            "INBOUND OPERATIONS",
-            "Receiving",
-            "Log incoming inventory as it is weighed and put away.",
-            addButton("＋ Receive pallet")
-          ) +
-          `<div class="grid stats">
-            <div class="card">
-            <div class="stat-top">Pallets received today</div>
-            <div class="stat-value">—</div>
-            <div class="stat-foot">Receiving history not connected</div>
-            </div>
-            <div class="card">
-            <div class="stat-top">Weight received today</div>
-            <div class="stat-value">—</div>
-            <div class="stat-foot">Receiving history not connected</div>
-            </div>
-            <div class="card">
-            <div class="stat-top">Awaiting put-away</div>
-            <div class="stat-value">—</div>
-            <div class="stat-foot">Put-away workflow not connected</div>
-            </div>
-            <div class="card">
-            <div class="stat-top">Material categories</div>
-            <div class="stat-value">${products.length}</div>
-            <div class="stat-foot">Accepted product types</div>
-            </div>
-            </div>
-            <div class="card">
-            <div class="card-head">
-            <div>
-            <h3>Receiving workflow</h3>
-            <p>Keep the record simple and consistent at the scale.</p>
-            </div>
-            </div>
-            <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:12px">
-            <div class="card" style="background:var(--panel2);box-shadow:none"><span class="eyebrow">STEP 01</span>
-            <h3>Identify material</h3>
-            <p class="subtle">Choose a product from your active catalog.</p>
-            </div>
-            <div class="card" style="background:var(--panel2);box-shadow:none"><span class="eyebrow">STEP 02</span>
-            <h3>Record weight</h3>
-            <p class="subtle">Enter gross and tare weights to calculate net weight.</p>
-            </div>
-            <div class="card" style="background:var(--panel2);box-shadow:none"><span class="eyebrow">STEP 03</span>
-            <h3>Assign location</h3>
-            <p class="subtle">Select the warehouse and destination location.</p>
-            </div>
-            </div>
-            </div>
-            <div style="margin-top:18px">${palletTable(
-            active().slice(0, 6)
-          )}</div>`
-        );
+        return pageHead("INBOUND OPERATIONS", "Receiving", "Receive inventory and review today’s intake.", addButton("Receive inventory"))
+          + `<section class="card"><div class="card-head"><h3>Received today</h3>
+            <div class="filters"><select id="receivingWarehouse" aria-label="Warehouse"></select></div></div>
+            <p id="receivingToday" role="status"></p></section>`;
+      }
+
+      function mountReceiving() {
+        const warehouse = el("receivingWarehouse");
+        const status = el("receivingToday");
+        let seq = 0;
+        for (const option of catalog.warehouses) warehouse.add(new Option(option.name, String(option.id)));
+        async function refresh() {
+          const id = ++seq;
+          if (!warehouse.value) {
+            status.textContent = "No active warehouse is available.";
+            return;
+          }
+          status.textContent = "Loading today’s receipts…";
+          try {
+            const report = await catalogManagement.request("/api/inventory/receiving/today?warehouseId=" + encodeURIComponent(warehouse.value));
+            if (id === seq) status.textContent = `${report.units} received · ${fmt(report.weight)} · ${report.date} (${report.timeZone})`;
+          } catch (error) {
+            if (id === seq) status.textContent = error.message;
+          }
+        }
+        warehouse.onchange = refresh;
+        refresh();
+        return refresh;
       }
 
       function shipping() {
-        let shipped = pallets.filter((p) => p.status === "Shipped");
-        return (
-          pageHead(
-            "OUTBOUND OPERATIONS",
-            "Shipping",
-            "Record pallets leaving the warehouse and keep on-hand inventory accurate."
-          ) +
-          `<div class="grid stats"><div class="card"><div class="stat-top">Pallets shipped</div><div class="stat-value">${
-            shipped.length
-          }</div><div class="stat-foot">Inventory status records</div></div><div class="card"><div class="stat-top">Weight shipped</div><div class="stat-value">${fmt(
-            shipped.reduce((s, p) => s + p.weight, 0)
-          )}</div><div class="stat-foot">Total dispatched weight</div></div><div class="card"><div class="stat-top">Pallets available</div><div class="stat-value">${
-            active().length
-          }</div><div class="stat-foot">Ready for outbound</div></div><div class="card"><div class="stat-top">Current stock weight</div><div class="stat-value">${fmt(
-            total()
-          )}</div>
-            <div class="stat-foot">Excludes dispatched pallets</div>
-            </div>
-            </div>
-            <div class="card">
-            <div class="card-head">
-            <div>
-            <h3>Prepare a shipment</h3>
-            <p>Select a pallet from current inventory to mark it as shipped.</p>
-            </div>
-            </div>
-            ${canShip ? `<form id="shipForm" onsubmit="shipPallet(event)">
-              <div class="filters">
-                <select id="shipSelect" aria-label="Pallet to ship" required style="min-width:240px">
-                  <option value="">Select a pallet</option>
-                  ${active().filter(p => p.inventoryUnitId != null).map(p =>
-                    `<option value="${escapeHtml(p.inventoryUnitId)}">${escapeHtml(p.id)} · ${escapeHtml(p.product)} · ${fmt(p.weight)} · ${escapeHtml(p.position || "Unassigned")}</option>`
-                  ).join("")}
-                </select>
-                <input id="truck" aria-label="Truck or load reference" maxlength="100" placeholder="Truck / load reference">
-                <input id="shipNotes" aria-label="Shipping notes" maxlength="500" placeholder="Notes (optional)">
-                <button id="shipSubmit" type="submit" class="btn primary" ${shippingPending || !active().some(p => p.inventoryUnitId != null) ? "disabled" : ""}>${shippingPending ? "Shipping…" : "Mark as shipped"}</button>
-              </div>
-              <p id="shipError" role="alert" style="white-space:pre-wrap"></p>
-            </form>` : `<p>You do not have permission to ship inventory.</p>`}
-              </div>
-              <div style="margin-top:18px">${palletTable(
-            shipped
-          )}</div>`
-        );
+        const actions = canShip ? '<button type="button" class="btn primary" id="chooseShipment">Find available inventory</button>' : "";
+        return pageHead("OUTBOUND OPERATIONS", "Shipping", "Open an available unit to ship it, or select several in Inventory.", actions)
+          + '<section class="card"><div class="card-head"><h3>Recent shipments</h3></div><div id="recentShipments" role="status">Loading shipments…</div></section>';
+      }
+
+      function mountShipping() {
+        if (canShip) el("chooseShipment").onclick = () => {
+          inventoryWorkspace.setStatus("AVAILABLE");
+          go("inventory");
+        };
+        const target = el("recentShipments");
+        historyFetch("?type=SHIP&page=0&size=6").then(report => {
+          target.innerHTML = activityList(report.content);
+        }).catch(error => { target.textContent = error.message; });
       }
 
       function analytics() {
-        return (
-          pageHead(
-            "WAREHOUSE INTELLIGENCE",
-            "Analytics",
-            "A clear view of what you have, where it is, and how your material is distributed."
-          ) +
-          stats() +
-          `<div class="grid two-col">
-            <div class="card">
-            <div class="card-head">
-            <div>
-            <h3>Weight by product</h3>
-            <p>Current on-hand inventory</p>
-            </div>
-            </div>${productBars()}</div>
-            <div class="card">
-            <div class="card-head">
-            <div>
-            <h3>Warehouse product mix</h3>
-            <p>Share of total weight</p>
-            </div>
-            </div>${donut()}</div>
-            </div>
-            <div class="card">
-            <div class="card-head">
-            <div>
-            <h3>Weight by warehouse section</h3>
-            <p>Current stored weight, in pounds</p>
-            </div>
-            </div>${inventorySections
-            .map((s) => {
-              let w = active()
-                .filter((p) => p.section === s)
-                .reduce((a, p) => a + p.weight, 0);
-              return `<div class="bar-row" style="margin:15px 0"><span>${escapeHtml(s)}</span><div class="bar-track"><div class="bar-fill" style="width:${
-                (w / (total() || 1)) * 100
-              }%"></div></div><span class="bar-val">${fmt(w)}</span></div>`;
-            })
-            .join(
-              ""
-            )}</div><p class="subtle" style="margin-top:12px">Analytics are calculated from pallets marked “In warehouse.” Shipped pallets are excluded from on-hand totals.</p>`
-        );
+        return pageHead("WAREHOUSE INTELLIGENCE", "Analytics", "")
+          + '<div id="warehouseActivity"></div>';
       }
 
       function activityPage() {
@@ -1709,21 +1588,108 @@
       }
 
 
+      function setAvatar(profile) {
+        const initials = [profile.firstName, profile.lastName]
+          .map(name => Array.from((name || "").trim())[0] || "").join("").toUpperCase();
+        el("accountButton").textContent = initials || "U";
+      }
+
+      let refreshReceiving = null;
       function render() {
+        if (current === "account") {
+          const container = document.createElement("div");
+          el("content").replaceChildren(container);
+          mountAccount(container, {request: catalogManagement.request, onProfileSaved: setAvatar});
+          return;
+        }
+        if (current === "inventory") {
+          const container = document.createElement("div");
+          el("content").replaceChildren(container);
+          inventoryWorkspace.mount(container);
+          return;
+        }
+        if (current === "users") {
+          const container = document.createElement("div");
+          el("content").replaceChildren(container);
+          usersPage(container);
+          return;
+        }
+        if (current === "catalog") {
+          const container = document.createElement("div");
+          el("content").replaceChildren(container);
+          catalogManagement.mount(container);
+          return;
+        }
         let views = {
           overview,
-          inventory,
-          locations,
           receiving,
           shipping,
           analytics,
           activity: activityPage,
           settings,
         };
-        document.getElementById("content").innerHTML = views[current]();
+        el("content").innerHTML = views[current]();
+        if (current === "overview") {
+          mountOverviewToday();
+          if (canAdminister) el("editOverviewHeader").onclick = openOverviewEditor;
+        }
+        if (current === "receiving") refreshReceiving = mountReceiving();
+        if (current === "shipping") mountShipping();
+        if (current === "analytics" && canViewAnalytics) {
+          mountActivityReport(el("warehouseActivity"), catalog, catalogManagement.request);
+        }
       }
 
-      function openModal() {
+      function openOverviewEditor() {
+        const dialog = el("overviewHeaderDialog");
+        const form = el("overviewHeaderForm");
+        const errorBox = form.querySelector("[role=alert]");
+        const save = form.querySelector('[type="submit"]');
+        errorBox.textContent = "";
+        form.elements.title.value = overviewHeader.title;
+        form.elements.message.value = overviewHeader.message;
+        form.elements.type.value = overviewHeader.warning ? "warning" : "regular";
+        form.onsubmit = async event => {
+          event.preventDefault();
+          if (save.disabled) return;
+          save.disabled = true;
+          errorBox.textContent = "";
+          try {
+            overviewHeader = await catalogManagement.request("/api/overview/header", "PUT", {
+              title: form.elements.title.value.trim(), message: form.elements.message.value.trim(),
+              warning: form.elements.type.value === "warning"
+            });
+            dialog.close();
+            if (current === "overview") {
+              render();
+              el("editOverviewHeader").focus();
+            }
+            toast("Overview header saved.");
+          } catch (error) {
+            errorBox.textContent = error.message;
+          } finally {
+            save.disabled = false;
+          }
+        };
+        el("closeOverviewEdit").onclick = () => { if (!save.disabled) dialog.close(); };
+        dialog.oncancel = event => { if (save.disabled) event.preventDefault(); };
+        dialog.showModal();
+      }
+
+      function labelUrl(id) {
+        return "/inventory/labels/" + encodeURIComponent(id);
+      }
+
+      el("generateLabelCode").onclick = () => {
+        if (receivingPending) return;
+        const input = el("labelCode");
+        if (input.value.trim() && !window.confirm("Replace the current label code?")) return;
+        const bytes = crypto.getRandomValues(new Uint8Array(8));
+        input.value = "NL-" + Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
+        input.focus();
+      };
+
+      function openModal(warehouseId, locationId) {
         if (!canReceive || receivingPending) return;
         el("palletForm").reset();
         el("receiveError").textContent = "";
@@ -1731,9 +1697,16 @@
         populateSelect("itemId", catalog.items || [], "Select a product", item => `${item.sku} — ${item.name}`);
         populateSelect("packagingTypeId", catalog.packagingTypes || [], "Select packaging", p => p.name);
         if (catalog.warehouses?.length === 1) el("warehouseId").value = String(catalog.warehouses[0].id);
+        if (catalog.warehouses?.some(warehouse => String(warehouse.id) === warehouseId)) {
+          el("warehouseId").value = warehouseId;
+        }
         updateLocations();
+        if (catalog.locations?.some(location => String(location.id) === locationId
+            && String(location.warehouseId) === el("warehouseId").value)) {
+          el("locationId").value = locationId;
+        }
         updateNetWeight();
-        el("modalTitle").textContent = "Receive pallet";
+        el("modalTitle").textContent = "Receive unit";
         el("modal").classList.add("show");
       }
 
@@ -1743,6 +1716,10 @@
 
       el("closeModal").onclick = closeModal;
       el("cancelModal").onclick = closeModal;
+      el("labelCode").addEventListener("keydown", event => {
+        if (event.key === "Enter") event.preventDefault();
+      });
+
       el("palletForm").onsubmit = async (event) => {
         event.preventDefault();
         if (receivingPending || !canReceive) return;
@@ -1761,7 +1738,9 @@
           el("receiveError").textContent = "Security token missing. Refresh the page and try again.";
           return;
         }
+        const viewLabel = event.submitter === el("receivePrint");
         receivingPending = true;
+        el("receivePrint").disabled = true;
         el("receiveSubmit").disabled = true;
         el("receiveSubmit").textContent = "Saving…";
         el("receiveError").textContent = "";
@@ -1777,241 +1756,102 @@
           if (response.status !== 201 || !result?.success) {
             throw new Error(result?.errors ? Object.values(result.errors).join("\n") : result?.message || (response.status === 403 ? "Permission denied or security token expired. Refresh the page." : "Receiving failed. Verify inventory before retrying."));
           }
-          window.location.reload();
+          if (viewLabel && result.inventoryUnitId != null) {
+            window.location.assign(labelUrl(result.inventoryUnitId));
+          } else {
+            el("modal").classList.remove("show");
+            if (current === "inventory") inventoryWorkspace.refresh();
+            if (current === "receiving") refreshReceiving?.();
+            toast("Inventory received.");
+          }
         } catch (error) {
           el("receiveError").textContent = error.message || "Unable to confirm receiving. Check inventory before retrying.";
         } finally {
           receivingPending = false;
+          el("receivePrint").disabled = false;
           el("receiveSubmit").disabled = false;
-          el("receiveSubmit").textContent = "Receive pallet";
+          el("receiveSubmit").textContent = "Receive unit";
         }
       };
 
-      function updateMoveDestinations() {
-        const pallet = active().find(p => String(p.inventoryUnitId) === el("movePallet").value);
-        el("moveSource").value = pallet ? `${pallet.section} (${pallet.position || "Unassigned"})` : "";
-        const destinations = pallet ? (catalog.locations || []).filter(location =>
-          String(location.warehouseId) === String(pallet.warehouseId) &&
-          String(location.id) !== String(pallet.locationId)
-        ) : [];
-        populateSelect("moveDestination", destinations, "Select a destination", location => `${location.code} — ${location.name}`);
-        el("moveSubmit").disabled = !destinations.length || movementPending;
+      let scanRequest = null;
+      let scannedPallet = null;
+      let scanTrigger = null;
+
+      function clearScanResult() {
+        scannedPallet = null;
+        el("scanStatus").textContent = "";
+        el("scanError").textContent = "";
+        el("scanActions").hidden = true;
       }
 
-      function openMoveModal() {
-        if (!canMove || movementPending || receivingPending) return;
-        el("moveForm").reset();
-        el("moveError").textContent = "";
-        populateSelect("movePallet", active().filter(p => p.inventoryUnitId != null).map(p => ({
-          ...p, id: p.inventoryUnitId, palletNumber: p.id
-        })), "Select a pallet", p => `${p.palletNumber} — ${p.product} — ${fmt(p.weight)}`);
-        updateMoveDestinations();
-        el("moveModal").classList.add("show");
-        el("movePallet").focus();
+      function openScanModal(trigger) {
+        scanTrigger = trigger;
+        el("scanForm").reset();
+        clearScanResult();
+        el("scanModal").classList.add("show");
+        el("scanLabel").focus();
       }
 
-      function closeMoveModal() {
-        if (!movementPending) el("moveModal").classList.remove("show");
+      function closeScanModal() {
+        scanRequest?.abort();
+        scanRequest = null;
+        el("scanSubmit").disabled = false;
+        el("scanModal").classList.remove("show");
+        scanTrigger?.focus();
       }
 
-      el("movePallet").addEventListener("change", updateMoveDestinations);
-      el("closeMoveModal").onclick = closeMoveModal;
-      el("cancelMoveModal").onclick = closeMoveModal;
-      el("moveForm").onsubmit = async (event) => {
-        event.preventDefault();
-        if (!canMove || movementPending || !el("moveForm").reportValidity()) return;
-        const request = {
-          inventoryUnitId: Number(el("movePallet").value),
-          destinationLocationId: Number(el("moveDestination").value),
-          referenceNumber: el("moveReference").value.trim(),
-          notes: el("moveNotes").value.trim()
-        };
-        const token = document.querySelector('meta[name="_csrf"]')?.content;
-        const header = document.querySelector('meta[name="_csrf_header"]')?.content;
-        if (!token || !header) {
-          el("moveError").textContent = "Security token missing. Refresh the page and try again.";
-          return;
-        }
-        movementPending = true;
-        el("moveSubmit").disabled = true;
-        el("moveSubmit").textContent = "Moving…";
-        el("moveError").textContent = "";
-        try {
-          const response = await fetch("/api/inventory/move", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/json", [header]: token },
-            body: JSON.stringify(request)
-          });
-          if (response.redirected || response.status === 401) throw new Error("Session may have expired. Refresh and sign in again.");
-          const result = response.headers.get("content-type")?.includes("application/json") ? await response.json() : null;
-          if (!response.ok || !result?.success) {
-            throw new Error(result?.errors ? Object.values(result.errors).join("\n") : result?.message || "Movement failed. Verify inventory before retrying.");
-          }
-          window.location.reload();
-          return;
-        } catch (error) {
-          el("moveError").textContent = error.message || "Unable to confirm movement. Check inventory before retrying.";
-          movementPending = false;
-          el("moveSubmit").disabled = !el("moveDestination").value;
-          el("moveSubmit").textContent = "Move pallet";
-        }
-      };
-
-      async function shipPallet(event) {
-        event.preventDefault();
-        if (!canShip || shippingPending || receivingPending || movementPending) return;
-        const form = event.currentTarget;
-        if (!form.reportValidity()) return;
-        const pallet = active().find(p => String(p.inventoryUnitId) === el("shipSelect").value);
-        if (!pallet) return;
-        const errorBox = el("shipError");
-        const submit = el("shipSubmit");
-        errorBox.textContent = "";
-        const token = document.querySelector('meta[name="_csrf"]')?.content;
-        const header = document.querySelector('meta[name="_csrf_header"]')?.content;
-        if (!token || !header) {
-          errorBox.textContent = "Security token missing. Refresh the page and try again.";
-          return;
-        }
-        if (!window.confirm(`Ship pallet ${pallet.id} (${fmt(pallet.weight)})? This will remove it from available inventory.`)) return;
-        const request = {
-          inventoryUnitId: Number(pallet.inventoryUnitId),
-          referenceNumber: el("truck").value.trim(),
-          notes: el("shipNotes").value.trim()
-        };
-        shippingPending = true;
-        submit.disabled = true;
-        submit.textContent = "Shipping…";
-        try {
-          const response = await fetch("/api/inventory/ship", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/json", [header]: token },
-            body: JSON.stringify(request)
-          });
-          if (response.redirected || response.status === 401) throw new Error("Session may have expired. Refresh and sign in again.");
-          const result = response.headers.get("content-type")?.includes("application/json") ? await response.json() : null;
-          if (!response.ok || !result?.success) {
-            throw new Error(result?.errors ? Object.values(result.errors).join("\n") : result?.message || (response.status === 403 ? "Permission denied or security token expired. Refresh the page." : "Shipping failed. Verify inventory before retrying."));
-          }
-          sessionStorage.setItem("restorePage", "shipping");
-          window.location.reload();
-        } catch (error) {
-          shippingPending = false;
-          const visibleError = el("shipError");
-          const visibleSubmit = el("shipSubmit");
-          if (visibleError) visibleError.textContent = error.message || "Unable to confirm shipping. Check inventory before retrying.";
-          else toast("Unable to confirm shipping. Check inventory before retrying.");
-          if (visibleSubmit) {
-            visibleSubmit.disabled = false;
-            visibleSubmit.textContent = "Mark as shipped";
-          }
-        }
-      }
-
-      function updateAdjustmentWeight() {
-        const gross = el("adjustGross").valueAsNumber;
-        const tare = el("adjustTare").valueAsNumber;
-        const valid = Number.isFinite(gross) && Number.isFinite(tare);
-        const net = valid ? Math.round(gross * 1000) - Math.round(tare * 1000) : 0;
-        el("adjustGross").setCustomValidity(valid && gross <= tare
-          ? "Gross weight must be greater than tare weight" : "");
-        el("adjustNet").value = valid ? (net / 1000).toFixed(3) : "";
-        const delta = adjustmentPallet ? net - Math.round(Number(adjustmentPallet.weight) * 1000) : 0;
-        el("adjustDelta").value = valid && adjustmentPallet
-          ? `${delta > 0 ? "+" : ""}${(delta / 1000).toFixed(3)}` : "";
-      }
-
-      function openAdjustModal(id) {
-        if (!canAdjust || adjustmentPending || receivingPending || movementPending || shippingPending) return;
-        const pallet = active().find(p => String(p.inventoryUnitId) === String(id));
-        if (!pallet) return;
-        if ([pallet.grossWeight, pallet.tareWeight, pallet.packageCount, pallet.quantity, pallet.weight]
-          .some(value => value == null || !Number.isFinite(Number(value)))) {
-          toast("Pallet measurements unavailable. Refresh the page and try again.");
-          return;
-        }
-        adjustmentPallet = pallet;
-        el("adjustForm").reset();
-        el("adjustError").textContent = "";
-        el("adjustReason").setCustomValidity("");
-        el("adjustPallet").value = `${pallet.id} — ${pallet.product} — ${pallet.position || "Unassigned"}`;
-        el("adjustGross").value = pallet.grossWeight;
-        el("adjustTare").value = pallet.tareWeight;
-        el("adjustPackages").value = pallet.packageCount;
-        el("adjustQuantity").value = pallet.quantity;
-        updateAdjustmentWeight();
-        el("adjustModal").classList.add("show");
-        el("adjustGross").focus();
-      }
-
-      function closeAdjustModal() {
-        if (adjustmentPending) return;
-        el("adjustModal").classList.remove("show");
-        adjustmentPallet = null;
-      }
-
-      el("content").addEventListener("click", event => {
-        const button = event.target.closest("[data-adjust-id]");
-        if (button) openAdjustModal(button.dataset.adjustId);
+      el("closeScanModal").onclick = closeScanModal;
+      el("scanModal").addEventListener("keydown", event => {
+        if (event.key === "Escape") closeScanModal();
       });
-      el("adjustGross").addEventListener("input", updateAdjustmentWeight);
-      el("adjustTare").addEventListener("input", updateAdjustmentWeight);
-      el("adjustReason").addEventListener("input", () => el("adjustReason").setCustomValidity(""));
-      el("closeAdjustModal").onclick = closeAdjustModal;
-      el("cancelAdjustModal").onclick = closeAdjustModal;
-      el("adjustForm").onsubmit = async event => {
+      el("scanLabel").addEventListener("input", () => {
+        scanRequest?.abort();
+        scanRequest = null;
+        el("scanSubmit").disabled = false;
+        clearScanResult();
+      });
+      el("scanForm").onsubmit = async event => {
         event.preventDefault();
-        if (!canAdjust || adjustmentPending || !adjustmentPallet || receivingPending || movementPending || shippingPending) return;
-        updateAdjustmentWeight();
-        const reason = el("adjustReason").value.trim();
-        el("adjustReason").setCustomValidity(reason ? "" : "An adjustment reason is required");
-        if (!el("adjustForm").reportValidity()) return;
-        const request = {
-          inventoryUnitId: Number(adjustmentPallet.inventoryUnitId),
-          grossWeight: el("adjustGross").valueAsNumber,
-          tareWeight: el("adjustTare").valueAsNumber,
-          packageCount: el("adjustPackages").valueAsNumber,
-          quantity: el("adjustQuantity").valueAsNumber,
-          referenceNumber: el("adjustReference").value.trim(),
-          reason
-        };
-        const errorBox = el("adjustError");
-        errorBox.textContent = "";
-        if (["grossWeight", "tareWeight", "packageCount", "quantity"].every(key => request[key] === Number(adjustmentPallet[key]))) {
-          errorBox.textContent = "No inventory changes were detected.";
-          return;
-        }
-        const token = document.querySelector('meta[name="_csrf"]')?.content;
-        const header = document.querySelector('meta[name="_csrf_header"]')?.content;
-        if (!token || !header) {
-          errorBox.textContent = "Security token missing. Refresh the page and try again.";
-          return;
-        }
-        adjustmentPending = true;
-        el("adjustSubmit").disabled = true;
-        el("adjustSubmit").textContent = "Saving…";
+        const labelCode = el("scanLabel").value.trim();
+        if (scanRequest || !labelCode) return;
+        clearScanResult();
+        const lookup = new AbortController();
+        scanRequest = lookup;
+        el("scanSubmit").disabled = true;
         try {
-          const response = await fetch("/api/inventory/adjust", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/json", [header]: token },
-            body: JSON.stringify(request)
-          });
-          if (response.redirected || response.status === 401) throw new Error("Session may have expired. Refresh and sign in again.");
-          const result = response.headers.get("content-type")?.includes("application/json") ? await response.json() : null;
-          if (!response.ok || !result?.success) {
-            throw new Error(result?.errors ? Object.values(result.errors).join("\n") : result?.message || (response.status === 403 ? "Permission denied or security token expired. Refresh the page." : "Adjustment failed. Verify inventory before retrying."));
+          const response = await fetch("/api/inventory/lookup?" + new URLSearchParams({labelCode}),
+            {headers: {Accept: "application/json"}, signal: lookup.signal, cache: "no-store"});
+          if (response.redirected || response.status === 401) {
+            throw new Error("Your session has expired. Sign in again.");
           }
-          sessionStorage.setItem("restorePage", "inventory-adjusted");
-          window.location.reload();
+          if (response.status === 404) {
+            throw new Error("No inventory unit with this label was found in your organization.");
+          }
+          if (!response.ok) throw new Error("Unable to look up this label.");
+          const pallet = await response.json();
+          if (scanRequest !== lookup) return;
+          scannedPallet = pallet;
+          el("scanStatus").textContent =
+            `${pallet.id} · ${pallet.product} · ${fmt(pallet.weight)} · ${pallet.position || pallet.section} · ${pallet.status}`;
+          el("scanPrint").href = labelUrl(pallet.inventoryUnitId);
+          el("scanActions").hidden = false;
+          el("scanLabel").select();
         } catch (error) {
-          errorBox.textContent = error.message || "Unable to confirm adjustment. Check inventory before retrying.";
-          adjustmentPending = false;
-          el("adjustSubmit").disabled = false;
-          el("adjustSubmit").textContent = "Save adjustment";
+          if (scanRequest === lookup) el("scanError").textContent = error.message;
+        } finally {
+          if (scanRequest === lookup) {
+            scanRequest = null;
+            el("scanSubmit").disabled = false;
+          }
         }
+      };
+
+      el("scanOpen").onclick = () => {
+        if (!scannedPallet) return;
+        closeScanModal();
+        if (current !== "inventory") go("inventory");
+        inventoryWorkspace.open(scannedPallet);
       };
 
       function toast(msg) {
@@ -2020,19 +1860,29 @@
         el.classList.add("show");
         setTimeout(() => el.classList.remove("show"), 2600);
       }
-      window.filterProduct = "";
-      const restorePage = sessionStorage.getItem("restorePage");
-      sessionStorage.removeItem("restorePage");
-      if (restorePage === "shipping") {
-          go("shipping");
-          toast("Inventory shipped successfully");
-      } else if (restorePage === "inventory-adjusted") {
-        go("inventory");
-        toast("Inventory adjusted successfully");
-      } else {
-          render();
-      }
-      loadRecentActivity();
+      const inventoryEditor = createInventoryEditor({
+        dialog: el("inventoryEditDialog"),
+        getCatalog: () => catalog,
+        canMove,
+        request: catalogManagement.request,
+        onSaved: () => {
+          inventoryWorkspace.refresh();
+          toast("Inventory unit updated.");
+        }
+      });
+      const inventoryWorkspace = createInventoryWorkspace({
+        getCatalog: () => catalog,
+        permissions,
+        request: catalogManagement.request,
+        escapeHtml,
+        labelUrl,
+        receive: openModal,
+        edit: inventoryEditor.open,
+        scan: openScanModal,
+        notify: toast
+      });
+      go("overview");
+
 </script>
 </body>
 </html>

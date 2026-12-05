@@ -13,6 +13,7 @@ import org.application.security.PermissionService;
 
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
@@ -20,7 +21,7 @@ import java.math.BigDecimal;
 
 @Service
 @Validated
-@Transactional
+@Transactional(isolation = Isolation.READ_COMMITTED)
 public class InventoryMovementService {
 
     private final InventoryUnitRepository inventoryUnitRepository;
@@ -28,6 +29,7 @@ public class InventoryMovementService {
     private final InventoryTransactionRepository inventoryTransactionRepository;
     private final InventoryTransactionLineRepository inventoryTransactionLineRepository;
 
+    private final WarehouseRepository warehouseRepository;
     private final LocationRepository locationRepository;
     private final UserRepository userRepository;
 
@@ -39,6 +41,7 @@ public class InventoryMovementService {
             InventoryBalanceRepository inventoryBalanceRepository,
             InventoryTransactionRepository inventoryTransactionRepository,
             InventoryTransactionLineRepository inventoryTransactionLineRepository,
+            WarehouseRepository warehouseRepository,
             LocationRepository locationRepository,
             UserRepository userRepository,
             OrganizationContext organizationContext,
@@ -49,6 +52,7 @@ public class InventoryMovementService {
         this.inventoryTransactionRepository = inventoryTransactionRepository;
         this.inventoryTransactionLineRepository = inventoryTransactionLineRepository;
 
+        this.warehouseRepository = warehouseRepository;
         this.locationRepository = locationRepository;
         this.userRepository = userRepository;
 
@@ -77,6 +81,16 @@ public class InventoryMovementService {
                         new AccessDeniedException("User is not active")
                 );
 
+        // Take the warehouse lock first so a location cannot be disabled
+        // while a pallet is moving into it.
+        Long warehouseId = inventoryUnitRepository
+                .findWarehouseId(organizationId, request.inventoryUnitId())
+                .orElseThrow(() -> new IllegalArgumentException("Invalid inventory unit"));
+        Warehouse warehouse = warehouseRepository
+                .findLockedByOrganization_IdAndIdAndActiveTrue(organizationId, warehouseId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Inventory belongs to an inactive warehouse"));
+
         // Retrieve and lock the inventory unit
 
         InventoryUnit inventoryUnit = inventoryUnitRepository
@@ -98,15 +112,7 @@ public class InventoryMovementService {
         }
 
         Organization organization = inventoryUnit.getOrganization();
-        Warehouse warehouse = inventoryUnit.getWarehouse();
         Item item = inventoryUnit.getItem();
-
-        if (!warehouse.isActive()) {
-
-            throw new IllegalArgumentException(
-                    "Inventory belongs to an inactive warehouse"
-            );
-        }
 
         // Retrieve the current location
 

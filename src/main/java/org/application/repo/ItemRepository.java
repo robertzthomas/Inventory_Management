@@ -56,4 +56,7 @@ public interface ItemRepository extends JpaRepository<Item, Long> {
             String sku,
             Long itemId
     );
+
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    Optional<Item> findLockedByOrganization_IdAndIdAndActiveTrue(Long organizationId, Long id);
 }

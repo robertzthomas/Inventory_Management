@@ -198,8 +198,8 @@ public class InventoryTransactionService {
                 line.getTransaction().getId(),
 
                 line.getInventoryUnit().getId(),
-                line.getInventoryUnit().getPalletNumber(),
-                line.getInventoryUnit().getItem().getName(),
+                line.getRecordedUnitNumber(),
+                line.getRecordedItemName(),
 
                 fromLocation != null
                         ? fromLocation.getId()
@@ -260,6 +260,7 @@ public class InventoryTransactionService {
                 adjustment.getPackageCountChange(),
 
                 adjustment.getReason(),
+                adjustment.getEditDetails(),
 
                 adjustment.getCreatedAt()
         );

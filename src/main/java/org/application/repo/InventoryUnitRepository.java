@@ -3,10 +3,17 @@ package org.application.repo;
 import jakarta.persistence.LockModeType;
 
 import org.application.entity.InventoryUnit;
+import org.application.dto.InventoryScopeDto;
+import org.application.dto.InventoryOverviewDto.ProductWeight;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -75,4 +82,54 @@ public interface InventoryUnitRepository
 
     boolean existsByOrganization_IdAndWarehouse_IdAndStatusNot(
             Long organizationId, Long warehouseId, String status);
+
+    boolean existsByOrganization_IdAndWarehouse_IdAndLocation_IdAndStatusNot(
+            Long organizationId, Long warehouseId, Long locationId, String status);
+
+    @Query("""
+            select unit.warehouse.id from InventoryUnit unit
+            where unit.organization.id = :organizationId and unit.id = :inventoryUnitId
+            """)
+    Optional<Long> findWarehouseId(
+            @Param("organizationId") Long organizationId,
+            @Param("inventoryUnitId") Long inventoryUnitId);
+
+    String SCOPE_FILTERS = """
+            from InventoryUnit unit join unit.item item left join unit.location location
+            where unit.organization.id = :organizationId
+              and (:warehouseId is null or unit.warehouse.id = :warehouseId)
+              and (:locationId is null or coalesce(location.id, 0) = :locationId)
+              and (:itemId is null or item.id = :itemId)
+              and (:status is null or unit.status = :status
+                   or (:status = 'ON_HAND' and unit.status in ('AVAILABLE', 'STAGED')))
+              and (:search is null or locate(:search, lower(unit.palletNumber)) > 0
+                   or locate(:search, lower(item.name)) > 0 or locate(:search, lower(item.sku)) > 0
+                   or locate(:search, lower(location.code)) > 0 or locate(:search, lower(location.name)) > 0
+                   or locate(:search, lower(unit.labelCode)) > 0)
+            """;
+
+    @EntityGraph(attributePaths = {"location", "item"})
+    @Query(value = "select unit " + SCOPE_FILTERS + " order by unit.createdAt desc, unit.id desc",
+            countQuery = "select count(unit.id) " + SCOPE_FILTERS)
+    Page<InventoryUnit> pageUnits(Long organizationId, Long warehouseId, Long locationId,
+            Long itemId, String status, String search, Pageable pageable);
+
+    @Query("""
+            select new org.application.dto.InventoryScopeDto(
+                count(unit.id),
+                coalesce(sum(case when unit.status = 'AVAILABLE' then 1L else 0L end), 0L),
+                coalesce(sum(unit.netWeight), 0BD), count(distinct item.id), count(distinct location.id))
+            """ + SCOPE_FILTERS + " and unit.status in ('AVAILABLE', 'STAGED')")
+    InventoryScopeDto stockTotals(Long organizationId, Long warehouseId, Long locationId,
+            Long itemId, String status, String search);
+
+    @Query("""
+            select new org.application.dto.InventoryOverviewDto$ProductWeight(
+                item.name, sum(unit.netWeight))
+            from InventoryUnit unit join unit.item item
+            where unit.organization.id = :organizationId and unit.status in ('AVAILABLE', 'STAGED')
+            group by item.id, item.name
+            order by sum(unit.netWeight) desc, item.id
+            """)
+    List<ProductWeight> productWeights(Long organizationId, Pageable pageable);
 }

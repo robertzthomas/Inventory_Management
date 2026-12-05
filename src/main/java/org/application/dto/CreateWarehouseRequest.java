@@ -35,7 +35,10 @@ public record CreateWarehouseRequest(
         String postalCode,
 
         @Size(max = 100)
-        String country
+        String country,
+
+        @Size(max = 64)
+        String timeZone
 
 ) {
 }

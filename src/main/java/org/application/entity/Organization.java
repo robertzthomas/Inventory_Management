@@ -20,6 +20,15 @@ public class Organization {
     @Column(nullable = false)
     private boolean active = true;
 
+    @Column(name = "overview_title", nullable = false, length = 100)
+    private String overviewTitle = "Good morning, team";
+
+    @Column(name = "overview_message", nullable = false, length = 400)
+    private String overviewMessage = "Here is what is happening across your inventory today.";
+
+    @Column(name = "overview_warning", nullable = false)
+    private boolean overviewWarning;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -60,6 +69,24 @@ public class Organization {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public String getOverviewTitle() {
+        return overviewTitle;
+    }
+
+    public String getOverviewMessage() {
+        return overviewMessage;
+    }
+
+    public boolean isOverviewWarning() {
+        return overviewWarning;
+    }
+
+    public void setOverviewHeader(String title, String message, boolean warning) {
+        overviewTitle = title;
+        overviewMessage = message;
+        overviewWarning = warning;
     }
 
     public LocalDateTime getCreatedAt() {

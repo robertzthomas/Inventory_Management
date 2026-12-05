@@ -1,0 +1,54 @@
+package org.application.web.controller;
+
+import org.application.dto.DailyReceivingDto;
+import org.application.dto.InventoryOverviewDto;
+import org.application.dto.InventoryFilterOptions;
+import org.application.dto.InventoryLocationStock;
+import org.application.dto.InventoryPageDto;
+import org.application.service.InventoryService;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+public class InventoryWorkspaceController {
+    private final InventoryService inventory;
+
+    public InventoryWorkspaceController(InventoryService inventory) {
+        this.inventory = inventory;
+    }
+
+    @GetMapping("/api/inventory/units")
+    public InventoryPageDto list(
+            @RequestParam(required = false) Long warehouseId,
+            @RequestParam(required = false) Long locationId,
+            @RequestParam(required = false) Long itemId,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size) {
+        return inventory.listUnits(warehouseId, locationId, itemId, status, search, page, size);
+    }
+
+    @GetMapping("/api/inventory/locations/stock")
+    public List<InventoryLocationStock> stockByLocation() {
+        return inventory.stockByLocation();
+    }
+
+    @GetMapping("/api/inventory/filters")
+    public InventoryFilterOptions filters() {
+        return inventory.filterOptions();
+    }
+
+    @GetMapping("/api/inventory/overview")
+    public InventoryOverviewDto overview() {
+        return inventory.overview();
+    }
+
+    @GetMapping("/api/inventory/receiving/today")
+    public DailyReceivingDto receivingToday(@RequestParam long warehouseId) {
+        return inventory.receivingToday(warehouseId);
+    }
+}

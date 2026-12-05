@@ -27,6 +27,7 @@ public record InventoryAdjustmentDto(
         Integer packageCountChange,
 
         String reason,
+        String editDetails,
 
         LocalDateTime createdAt
 
