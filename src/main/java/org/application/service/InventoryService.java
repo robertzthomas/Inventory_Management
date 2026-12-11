@@ -99,6 +99,7 @@ public class InventoryService {
             throw new IllegalArgumentException("Enter a label code of up to 150 characters");
         }
         return getByLabelCode(organizationContext.getCurrentOrganizationId(), normalized)
+                .filter(unit -> !"VOIDED".equals(unit.getStatus()))
                 .filter(unit -> warehouseId == null || warehouseId.equals(unit.getWarehouse().getId()))
                 .map(this::toDto);
     }
@@ -188,7 +189,9 @@ public class InventoryService {
                 FROM inventory_transactions tx
                 JOIN inventory_transaction_lines line
                     ON tx.organization_id = line.organization_id AND tx.id = line.transaction_id
+                LEFT JOIN inventory_units u ON u.organization_id = line.organization_id AND u.id = line.inventory_unit_id
                 WHERE tx.organization_id = ? AND tx.warehouse_id = ?
+                    AND (tx.transaction_type <> 'RECEIVE' OR u.status IS NULL OR u.status <> 'VOIDED')
                     AND ((tx.transaction_utc >= ? AND tx.transaction_utc <= ?)
                          OR (tx.transaction_utc IS NULL AND tx.transaction_date >= ? AND tx.transaction_date <= ?))
                 """, (row, index) -> new DailyReceivingDto(day, zone.getId(),
@@ -214,7 +217,9 @@ public class InventoryService {
                 JOIN warehouses w ON w.organization_id = tx.organization_id AND w.id = tx.warehouse_id
                 JOIN inventory_transaction_lines line
                     ON tx.organization_id = line.organization_id AND tx.id = line.transaction_id
+                LEFT JOIN inventory_units u ON u.organization_id = line.organization_id AND u.id = line.inventory_unit_id
                 WHERE tx.organization_id = ?
+                    AND (tx.transaction_type <> 'RECEIVE' OR u.status IS NULL OR u.status <> 'VOIDED')
                     AND (tx.transaction_utc BETWEEN ? AND ?
                          OR (tx.transaction_utc IS NULL AND tx.transaction_date BETWEEN ? AND ?))
                 GROUP BY tx.id, tx.transaction_type, tx.transaction_utc, tx.transaction_date, w.time_zone

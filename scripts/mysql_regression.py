@@ -76,7 +76,7 @@ class Suite:
     def client():
         return build_opener(HTTPCookieProcessor(CookieJar()))
 
-    def http(self, agent, path, fields=None, method=None, csrf=None, binary=False):
+    def http(self, agent, path, fields=None, method=None, csrf=None, binary=False, warehouse_scope=None):
         headers = {}
         data = None
         if fields is not None:
@@ -85,6 +85,10 @@ class Suite:
             data = (json.dumps(fields) if api else urlencode(fields)).encode()
         if csrf:
             headers["X-CSRF-TOKEN"] = csrf
+        scope = getattr(agent, "warehouse_scope", None) if warehouse_scope is None else warehouse_scope
+        if path.startswith("/api/") and (method in {"POST", "PUT", "PATCH", "DELETE"} or fields is not None):
+            if scope is not None:
+                headers["X-Warehouse-Scope"] = str(scope)
         try:
             response = agent.open(Request(self.base + path, data=data, method=method, headers=headers), timeout=15)
         except HTTPError as error:
@@ -102,6 +106,7 @@ class Suite:
             "username": username, "password": self.password, "_csrf": csrf
         })
         assert code == 200 and url == self.base + "/"
+        agent.warehouse_scope = json.loads(self.http(agent, "/api/inventory/catalog")[2])["homeWarehouseId"]
         return agent, re.search(r'name="_csrf"\s+content="([^"]+)"', page).group(1)
 
     def seed(self):
@@ -167,7 +172,7 @@ class Suite:
         catalog = json.loads(self.http(agent, "/api/inventory/catalog")[2])
         warehouses = {warehouse["name"]: warehouse["id"] for warehouse in catalog["warehouses"]}
         home, sample = warehouses["spring_valley"], warehouses["sample_warehouse"]
-        assert catalog["adminHomeWarehouseId"] == home
+        assert catalog["homeWarehouseId"] == home
         code, _, body = self.http(agent, f"/api/inventory/units?warehouseId={sample}")
         assert code == 200, body
         stock = json.loads(body)
@@ -190,6 +195,9 @@ class Suite:
             assert sum(product["weight"] for product in overview["products"]) == weight
             receiving = scoped("/api/inventory/receiving/today")
             assert receiving["units"] == inbound, (warehouse, receiving, inbound)
+            receipts = scoped("/api/inventory/receiving/receipts")["rows"]
+            assert len(receipts) == inbound
+            assert sum(row["weight"] for row in receipts) == weight
             locations = scoped("/api/inventory/locations/stock")
             assert sum(location["onHand"] for location in locations) == inbound
             expected_warehouses = {home, sample} if warehouse is None else {warehouse}
@@ -214,12 +222,40 @@ class Suite:
         assert self.http(agent, "/api/inventory/scanner/loads",
                          {"locationId": lane, "name": "Blocked load"}, csrf=csrf)[0] == 403
         home_unit = int(self.sql(f"SELECT MIN(id) FROM inventory_units WHERE warehouse_id={home}"))
+        for scope in ("", str(sample)):
+            assert self.http(agent, "/api/inventory/ship", {"inventoryUnitId": home_unit},
+                             csrf=csrf, warehouse_scope=scope)[0] == 403
+            assert self.http(agent, "/api/overview/header",
+                             {"title": "Blocked", "message": "Blocked", "warning": False},
+                             method="PUT", csrf=csrf, warehouse_scope=scope)[0] == 403
         assert self.http(agent, "/api/inventory/bulk",
                          {"action": "SHIP", "inventoryUnitIds": [home_unit]}, csrf=csrf)[0] == 200
         for query, expected in [("", {home}), (f"?warehouseId={home}", {home}), (f"?warehouseId={sample}", set())]:
             code, _, body = self.http(agent, "/api/inventory/shipments" + query)
             assert code == 200, body
             assert {row["warehouseId"] for row in json.loads(body)} == expected
+
+        receipts_path = "/api/inventory/receiving/receipts"
+        home_rows = json.loads(self.http(agent, f"{receipts_path}?warehouseId={home}")[2])["rows"]
+        sample_rows = json.loads(self.http(agent, f"{receipts_path}?warehouseId={sample}")[2])["rows"]
+        shipped = next(row for row in home_rows if row["unitId"] == home_unit)
+        available = next(row for row in home_rows if row["status"] == "AVAILABLE")
+
+        def delete_receipt(row, **kwargs):
+            return self.http(agent, f"{receipts_path}/{row['id']}", method="DELETE", csrf=csrf, **kwargs)[0]
+
+        assert delete_receipt(sample_rows[0]) == 403
+        assert delete_receipt(available, warehouse_scope="") == 403
+        assert delete_receipt(shipped) == 400
+        assert delete_receipt(available) == 204
+        assert delete_receipt(available) == 204
+        refreshed = json.loads(self.http(agent, f"{receipts_path}?warehouseId={home}")[2])["rows"]
+        assert len(refreshed) == 2 and available["id"] not in {row["id"] for row in refreshed}
+        today = json.loads(self.http(agent, f"/api/inventory/receiving/today?warehouseId={home}")[2])
+        assert today["units"] == 2
+        assert self.sql(f"SELECT SUM(pallet_count) FROM inventory_balances WHERE warehouse_id={home}") == "1"
+        audit = json.loads(self.http(agent, f"/api/inventory/transactions?warehouseId={home}&type=VOID_RECEIPT")[2])
+        assert audit["totalElements"] == 1
 
     def receive_vs_deactivation(self, admin, token, warehouse, location, item, packaging):
         payload = {"warehouseId": warehouse, "locationId": location, "itemId": item,

@@ -5,6 +5,7 @@ public enum InventoryTransactionType {
     RECEIVE,
     MOVE,
     SHIP,
-    ADJUST
+    ADJUST,
+    VOID_RECEIPT
 
 }

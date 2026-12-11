@@ -23,7 +23,7 @@ function createInventoryWorkspace({getCatalog, getWarehouseScope, canWriteInScop
       <div class="inventory-view-switcher" role="group" aria-label="Inventory view">
         <button type="button" class="btn" data-units-view aria-pressed="true">Units</button>
         <button type="button" class="btn" data-locations-view aria-pressed="false">Locations</button>
-        ${manageLocations ? '<button type="button" class="btn" data-manage-locations>Manage locations</button>' : ""}
+        ${canWrite && manageLocations ? '<button type="button" class="btn" data-manage-locations>Manage locations</button>' : ""}
       </div>
       <div class="inventory-view" data-units-panel>
       <section class="card inventory-scope" aria-label="Inventory filters">
@@ -145,7 +145,7 @@ function createInventoryWorkspace({getCatalog, getWarehouseScope, canWriteInScop
     };
     if (get("edit")) get("edit").onclick = () => edit();
     if (get("scanner")) get("scanner").onclick = scanner;
-    if (manageLocations) get("manage-locations").onclick = manageLocations;
+    if (get("manage-locations")) get("manage-locations").onclick = manageLocations;
     get("scan").onclick = event => scan(event.currentTarget);
     if (get("bulk")) get("bulk").onclick = () => {
       if (view === "locations") switchView("units");
@@ -297,8 +297,8 @@ function createInventoryWorkspace({getCatalog, getWarehouseScope, canWriteInScop
     }
 
     function writable(unit) {
-      const home = getCatalog().adminHomeWarehouseId;
-      return home == null || unit.warehouseId === home;
+      const home = getCatalog().homeWarehouseId;
+      return canWrite && unit.warehouseId === home;
     }
 
     function canSelect(unit) {

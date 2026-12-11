@@ -144,6 +144,7 @@ public class InventoryAnalyticsService {
                   ON item.organization_id = unit.organization_id AND item.id = unit.item_id
                 """ + ACTIVITY_WINDOW + """
                   AND tx.transaction_type IN ('RECEIVE', 'SHIP')
+                  AND (tx.transaction_type <> 'RECEIVE' OR unit.status <> 'VOIDED')
                 """, row -> {
             Instant occurred = transactionInstant(row);
             LocalDate date = occurred.atZone(zone).toLocalDate();

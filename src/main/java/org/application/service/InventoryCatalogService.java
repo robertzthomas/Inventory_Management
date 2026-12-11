@@ -108,12 +108,14 @@ public class InventoryCatalogService {
                         )
                         .toList();
 
+        var home = permissionService.getHomeWarehouse().orElse(null);
         return new InventoryCatalogDto(
                 warehouses,
                 locations,
                 items,
                 packagingTypes,
-                permissionService.getAdminHomeWarehouseId()
+                home == null ? null : home.getId(),
+                home == null ? null : home.getName()
         );
     }
 }

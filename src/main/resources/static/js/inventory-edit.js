@@ -40,7 +40,7 @@ function createInventoryEditor({dialog, getCatalog, getWarehouseScope, canMove, 
     const params = new URLSearchParams({
       status: "AVAILABLE", size: "25", search: form.elements.unitSearch.value.trim()
     });
-    const warehouseId = getWarehouseScope() || getCatalog().adminHomeWarehouseId;
+    const warehouseId = getWarehouseScope() || getCatalog().homeWarehouseId;
     if (warehouseId) params.set("warehouseId", String(warehouseId));
     try {
       const result = await request("/api/inventory/units?" + params);

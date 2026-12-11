@@ -1,4 +1,4 @@
-function mountAccount(root, {request, onProfileSaved}) {
+function mountAccount(root, {request, writable, onProfileSaved}) {
   root.innerHTML = `
     <div class="page-head"><div><h1>Account</h1></div>
       <form method="post" action="/logout" data-sign-out>
@@ -13,10 +13,10 @@ function mountAccount(root, {request, onProfileSaved}) {
           <fieldset>
             <div class="form-grid">
               <div class="field"><label for="accountFirstName">First name</label>
-                <input id="accountFirstName" name="firstName" maxlength="100" autocomplete="given-name" required>
+                <input id="accountFirstName" name="firstName" maxlength="100" autocomplete="given-name" required ${writable ? "" : "readonly"}>
               </div>
               <div class="field"><label for="accountLastName">Last name</label>
-                <input id="accountLastName" name="lastName" maxlength="100" autocomplete="family-name" required>
+                <input id="accountLastName" name="lastName" maxlength="100" autocomplete="family-name" required ${writable ? "" : "readonly"}>
               </div>
             </div>
             <dl class="account-identity">
@@ -26,11 +26,11 @@ function mountAccount(root, {request, onProfileSaved}) {
             </dl>
             <p class="negative catalog-error" data-profile-error role="alert" hidden></p>
             <p class="subtle" data-profile-status role="status" hidden></p>
-            <div class="form-actions"><button class="btn primary" type="submit">Save profile</button></div>
+            ${writable ? '<div class="form-actions"><button class="btn primary" type="submit">Save profile</button></div>' : ""}
           </fieldset>
         </form>
       </section>
-      <section class="card" aria-labelledby="password-heading">
+      <section class="card" aria-labelledby="password-heading" ${writable ? "" : "hidden"}>
         <div class="card-head"><h2 id="password-heading">Change password</h2></div>
         <form data-password>
           <fieldset>

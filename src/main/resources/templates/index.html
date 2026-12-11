@@ -130,9 +130,6 @@
         text-align: center;
         font-size: 16px;
       }
-      .side-bottom {
-        margin-top: auto;
-      }
       .warehouse-chip {
         background: var(--panel2);
         border: 1px solid var(--line);
@@ -145,15 +142,16 @@
       .warehouse-chip select {
         display: block;
         width: 100%;
-        margin: 5px 0;
+        margin: 6px 0;
+        cursor: pointer;
+        text-overflow: ellipsis;
       }
-      .status-dot {
-        display: inline-block;
-        width: 7px;
-        height: 7px;
-        background: var(--green);
-        border-radius: 50%;
-        margin-right: 6px;
+      .warehouse-chip select:hover {
+        border-color: var(--muted);
+      }
+      .warehouse-chip select:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
       }
       main {
         min-width: 0;
@@ -264,6 +262,16 @@
       .page-head .overview-warning h1,
       .page-head .overview-warning p,
       .page-head .overview-warning .eyebrow { color: var(--red, #d63340); }
+      .help-link {
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      .help-link:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
       .account-control { position: relative; }
       .avatar { cursor: pointer; }
       .account-tooltip {
@@ -664,7 +672,8 @@
       .filters input,
       .filters select,
       .field input,
-      .field select {
+      .field select,
+      .warehouse-chip select {
         background: var(--panel2);
         border: 1px solid var(--line);
         color: var(--text);
@@ -987,12 +996,10 @@
                     </button>
                 </nav>
         </div>
-        <div class="side-bottom">
-            <div class="warehouse-chip">
-                <label for="warehouseScope"><small>WAREHOUSE SCOPE</small></label>
-                <select id="warehouseScope"></select>
-                <small><span class="status-dot"></span>System operational</small>
-            </div>
+        <div class="warehouse-chip">
+            <label for="warehouseScope"><small>WAREHOUSE SCOPE</small></label>
+            <select id="warehouseScope"></select>
+            <small id="warehouseReadOnly" hidden>Read only</small>
         </div>
     </aside>
     <main>
@@ -1022,6 +1029,8 @@
                         <path d="M3 5h12v7H3zM7 12l-2 7h5l3-7M18 6l3-2m-3 5h4m-4 3 3 2"/>
                     </svg>
                 </button>
+                <a class="icon-btn help-link" href="/help" th:href="@{/help}"
+                   aria-label="Help and user guide" title="Help and user guide">?</a>
                 <div class="account-control">
                     <button type="button" class="avatar" id="accountButton" data-page="account"
                             aria-label="Account" aria-describedby="accountTooltip"
@@ -1200,6 +1209,7 @@
         </div>
     </div>
 </div>
+<div class="toast" id="toast" role="status" aria-atomic="true"></div>
 <template id="warehouseProfileTemplate" th:if="${canAdminister}">
     <div class="card" style="max-width: 720px">
         <h3 style="margin-top: 0">Warehouse profile</h3>
@@ -1253,14 +1263,17 @@
       const permissions = /*[[${permissions}]]*/ [];
       const canReceive = permissions.includes("RECEIVE_INVENTORY");
       function warehouseIsWritable(id) {
-        return catalog.adminHomeWarehouseId == null || String(id) === String(catalog.adminHomeWarehouseId);
+        return catalog.homeWarehouseId != null && String(id) === String(catalog.homeWarehouseId);
       }
       const warehouseScope = document.getElementById("warehouseScope");
       const scopeKey = "northline.warehouse." + currentUserId;
       function refreshWarehouseScope(preferred) {
-        const warehouses = catalog.warehouses;
+        const home = String(catalog.homeWarehouseId ?? "");
+        const warehouses = [...catalog.warehouses];
+        if (home && !warehouses.some(warehouse => String(warehouse.id) === home)) {
+          warehouses.push({id: catalog.homeWarehouseId, name: catalog.homeWarehouseName + " (inactive)"});
+        }
         const hasWarehouse = id => warehouses.some(warehouse => String(warehouse.id) === id);
-        const home = String(catalog.adminHomeWarehouseId ?? "");
         warehouseScope.replaceChildren(
           ...warehouses.map(warehouse => new Option(warehouse.name, String(warehouse.id))),
           new Option("Company-wide", "")
@@ -1270,6 +1283,7 @@
         );
         warehouseScope.value = preferred === "" || hasWarehouse(preferred) ? preferred
           : hasWarehouse(home) ? home : String(defaultWarehouse?.id ?? "");
+        updateWarehouseAccessLabel();
       }
       refreshWarehouseScope(sessionStorage.getItem(scopeKey));
 
@@ -1282,14 +1296,21 @@
       }
       function scopedCatalog(writable = false) {
         const warehouses = catalog.warehouses.filter(warehouse =>
-          inWarehouseScope(warehouse.id) && (!writable || warehouseIsWritable(warehouse.id)));
+          inWarehouseScope(warehouse.id) && (!writable || canWriteInScope()));
         const ids = new Set(warehouses.map(warehouse => warehouse.id));
         return {...catalog, warehouses, locations: catalog.locations.filter(location => ids.has(location.warehouseId))};
       }
       function canWriteInScope() {
+        return warehouseIsWritable(warehouseScope.value);
+      }
+      function canOperateInScope() {
         return scopedCatalog(true).warehouses.length > 0;
       }
+      function updateWarehouseAccessLabel() {
+        document.getElementById("warehouseReadOnly").hidden = canWriteInScope();
+      }
       warehouseScope.onchange = () => {
+        updateWarehouseAccessLabel();
         sessionStorage.setItem(scopeKey, warehouseScope.value);
         inventoryWorkspace.setWarehouseScope();
         go(current);
@@ -1305,6 +1326,7 @@
         permissions,
         getCatalog: () => catalog,
         getWarehouseScope: () => warehouseScope.value,
+        canWriteInScope,
         async refreshCatalog() {
           const previous = warehouseScope.value;
           catalog = await catalogManagement.request("/api/inventory/catalog");
@@ -1316,7 +1338,7 @@
       const canAdminister = permissions.includes("MANAGE_ORGANIZATION_SETTINGS");
       const adminPages = new Set(["catalog", "users", "settings"]);
       const usersPage = createUserManagement({
-        request: catalogManagement.request, currentUserId, notify: toast
+        request: catalogManagement.request, currentUserId, canWriteInScope, notify: toast
       });
 
       function populateSelect(id, options, placeholder, label) {
@@ -1435,7 +1457,7 @@
       }
 
       function addButton(label = "＋ Receive inventory") {
-        return canReceive && canWriteInScope() ? `<button class="btn primary" onclick="openModal()">${label}</button>` : "";
+        return canReceive && canOperateInScope() ? `<button class="btn primary" onclick="openModal()">${label}</button>` : "";
       }
 
       async function loadOverview() {
@@ -1456,7 +1478,7 @@
         const header = `<div class="page-head"><div class="${overviewHeader.warning ? "overview-warning" : ""}">
           <div class="eyebrow">${overviewHeader.warning ? "Page warning" : "Overview"}</div>
           <h1>${escapeHtml(overviewHeader.title)}</h1><p>${escapeHtml(overviewHeader.message)}</p>
-          </div><div class="head-actions">${canAdminister
+          </div><div class="head-actions">${canAdminister && canWriteInScope()
             ? '<button type="button" class="btn" id="editOverviewHeader">Edit header</button>' : ""}</div></div>`;
         const stock = overviewData?.stock;
         const metrics = stock ? `<div class="grid stats">
@@ -1508,8 +1530,8 @@
         }).catch(error => { target.textContent = error.message; });
       }
 
-      const transactionLabels = { RECEIVE: "Receiving", MOVE: "Movement", SHIP: "Shipping", ADJUST: "Adjustment" };
-      const transactionIcons = { RECEIVE: "↓", MOVE: "⌖", SHIP: "↑", ADJUST: "±" };
+      const transactionLabels = { RECEIVE: "Receiving", MOVE: "Movement", SHIP: "Shipping", ADJUST: "Adjustment", VOID_RECEIPT: "Receipt deleted" };
+      const transactionIcons = { RECEIVE: "↓", MOVE: "⌖", SHIP: "↑", ADJUST: "±", VOID_RECEIPT: "×" };
       let historyPage = 0, historyType = "", historyData = null, historyError = "", historyLoading = false, historyRequest = 0;
       let recentData = null, recentError = "";
       const historyDate = value => value ? new Date(value).toLocaleString() : "—";
@@ -1612,31 +1634,93 @@
       }
 
       function receiving() {
-        return pageHead("INBOUND OPERATIONS", "Receiving", "Receive inventory and review today’s intake.", addButton("Receive inventory"))
-          + `<section class="card"><div class="card-head"><h3>Received today</h3></div>
-            <p id="receivingToday" role="status"></p></section>`;
+        return pageHead("INBOUND OPERATIONS", "Receiving", "Review receipts and correct available inventory.", addButton("Receive inventory"))
+          + `<section class="card">
+            <div class="card-head"><h3>Received today</h3></div>
+            <p id="receivingToday" role="status"></p>
+            <p class="negative" id="receivingError" role="alert"></p>
+            <div class="table-wrap" id="receiptTable"></div>
+          </section>`;
       }
 
       function mountReceiving() {
         const status = el("receivingToday");
-        const url = warehouseUrl("/api/inventory/receiving/today");
+        const errorBox = el("receivingError");
+        const table = el("receiptTable");
+        const url = warehouseUrl("/api/inventory/receiving/receipts");
+        const writable = canOperateInScope() && permissions.includes("ADJUST_INVENTORY");
+        let rows = [];
         let sequence = 0;
+        let deleting = false;
+
         async function refresh() {
           const attempt = ++sequence;
           status.textContent = "Loading today’s receipts…";
+          errorBox.textContent = "";
           try {
             const report = await catalogManagement.request(url);
-            if (attempt === sequence) status.textContent = `${report.units} received · ${fmt(report.weight)} · ${report.date} (${report.timeZone})`;
+            if (attempt !== sequence || !table.isConnected) return;
+            rows = report.rows;
+            const time = new Intl.DateTimeFormat(undefined, {
+              hour: "numeric", minute: "2-digit", timeZone: report.timeZone
+            });
+            status.textContent = `${report.date} · ${report.timeZone}`;
+            table.innerHTML = rows.length ? `<table aria-label="Today's receipts"><thead><tr>
+              <th scope="col">Time</th><th scope="col">Pallet ID</th><th scope="col">Product</th>
+              <th scope="col">Warehouse</th><th scope="col">Current location</th><th scope="col">Net weight</th>
+              <th scope="col">Status</th><th scope="col">Actions</th>
+            </tr></thead><tbody>${rows.map(row => `<tr>
+              <td>${escapeHtml(time.format(new Date(row.receivedAt)))}</td>
+              <td>${escapeHtml(row.palletNumber)}</td><td>${escapeHtml(row.product)}</td>
+              <td>${escapeHtml(row.warehouse)}</td>
+              <td>${escapeHtml(row.location || (row.status === "SHIPPED" ? "—" : "Unassigned"))}</td>
+              <td>${fmt(row.weight)}</td>
+              <td>${escapeHtml(row.status === "AVAILABLE" ? "Available" : row.status === "STAGED" ? "Staged" : "Shipped")}</td>
+              <td>${writable && row.status === "AVAILABLE" ? `<div class="head-actions">
+                <button class="btn" type="button" data-receipt-edit="${row.id}">Edit</button>
+                <button class="btn negative" type="button" data-receipt-delete="${row.id}">Delete</button>
+              </div>` : "—"}</td>
+            </tr>`).join("")}</tbody></table>` : "<p>No inventory received today.</p>";
           } catch (error) {
-            if (attempt === sequence) status.textContent = error.message;
+            if (attempt === sequence && table.isConnected) {
+              status.textContent = "";
+              errorBox.textContent = error.message;
+            }
           }
         }
+
+        table.onclick = async event => {
+          const button = event.target.closest("button[data-receipt-edit], button[data-receipt-delete]");
+          if (!button || !writable || deleting) return;
+          const id = Number(button.dataset.receiptEdit || button.dataset.receiptDelete);
+          const row = rows.find(receipt => receipt.id === id);
+          if (!row || row.status !== "AVAILABLE") return;
+          if (button.dataset.receiptEdit) {
+            inventoryEditor.open(row.unitId);
+            return;
+          }
+          if (!window.confirm(`Delete the receipt for pallet ${row.palletNumber}? This removes the pallet from on-hand inventory.`)) return;
+          deleting = true;
+          button.disabled = true;
+          errorBox.textContent = "";
+          try {
+            await catalogManagement.request(`/api/inventory/receiving/receipts/${id}`, "DELETE");
+            await refresh();
+            toast("Receipt deleted.");
+          } catch (error) {
+            errorBox.textContent = error.message;
+          } finally {
+            deleting = false;
+            button.disabled = false;
+          }
+        };
+
         refresh();
         return refresh;
       }
 
       function shipping() {
-        const actions = canShip && canWriteInScope()
+        const actions = canShip && canOperateInScope()
           ? '<button type="button" class="btn" id="chooseShipment">Find available inventory</button>'
             + (canMove ? '<button type="button" class="btn primary" id="manageShipmentLoads">Manage outbound loads</button>' : "")
           : "";
@@ -1768,7 +1852,7 @@
         if (current === "account") {
           const container = document.createElement("div");
           el("content").replaceChildren(container);
-          mountAccount(container, {request: catalogManagement.request, onProfileSaved: setAvatar});
+          mountAccount(container, {request: catalogManagement.request, writable: canWriteInScope(), onProfileSaved: setAvatar});
           return;
         }
         if (current === "connect") {
@@ -1785,7 +1869,7 @@
         if (current === "scanner") {
           const container = document.createElement("div");
           el("content").replaceChildren(container);
-          if (canWriteInScope()) {
+          if (canOperateInScope()) {
             scannerStation = mountScannerWorkflow(container, {
               catalog: scopedCatalog(true), canShip, request: catalogManagement.request, back: () => go("inventory")
             });
@@ -1823,7 +1907,7 @@
         el("content").innerHTML = views[current]();
         if (current === "overview") {
           mountOverviewToday();
-          if (canAdminister) el("editOverviewHeader").onclick = openOverviewEditor;
+          if (el("editOverviewHeader")) el("editOverviewHeader").onclick = openOverviewEditor;
         }
         if (current === "receiving") refreshReceiving = mountReceiving();
         if (current === "shipping") mountShipping();
@@ -1883,7 +1967,7 @@
       };
 
       function openModal(warehouseId, locationId) {
-        if (!canReceive || receivingPending || !canWriteInScope()) return;
+        if (!canReceive || receivingPending || !canOperateInScope()) return;
         el("palletForm").reset();
         el("receiveError").textContent = "";
         const warehouses = scopedCatalog(true).warehouses;
@@ -1946,7 +2030,7 @@
           const response = await fetch("/api/inventory/receive" + (supersacks ? "/supersacks" : ""), {
             method: "POST",
             credentials: "same-origin",
-            headers: { "Content-Type": "application/json", [header]: token },
+            headers: { "Content-Type": "application/json", [header]: token, "X-Warehouse-Scope": warehouseScope.value },
             body: JSON.stringify(request)
           });
           if (response.redirected || response.status === 401) throw new Error("Session may have expired. Refresh and sign in again.");
@@ -2053,11 +2137,13 @@
         inventoryWorkspace.open(scannedPallet);
       };
 
-      function toast(msg) {
-        let el = document.getElementById("toast");
-        el.textContent = msg;
-        el.classList.add("show");
-        setTimeout(() => el.classList.remove("show"), 2600);
+      let toastTimer;
+      function toast(message) {
+        const notification = el("toast");
+        clearTimeout(toastTimer);
+        notification.classList.add("show");
+        notification.textContent = message;
+        toastTimer = setTimeout(() => notification.classList.remove("show"), 2600);
       }
       const inventoryEditor = createInventoryEditor({
         dialog: el("inventoryEditDialog"),
@@ -2067,13 +2153,14 @@
         request: catalogManagement.request,
         onSaved: () => {
           inventoryWorkspace.refresh();
+          if (current === "receiving") refreshReceiving?.();
           toast("Inventory unit updated.");
         }
       });
       const inventoryWorkspace = createInventoryWorkspace({
         getCatalog: () => catalog,
         getWarehouseScope: () => warehouseScope.value,
-        canWriteInScope,
+        canWriteInScope: canOperateInScope,
         permissions,
         request: catalogManagement.request,
         escapeHtml,
@@ -2102,7 +2189,7 @@
           void scannerStation?.submitScan(code);
         }, {
           canShip,
-          paused: () => current === "scanner" || !!document.querySelector("dialog[open], .modal-backdrop.show")
+          paused: () => !canOperateInScope() || current === "scanner" || !!document.querySelector("dialog[open], .modal-backdrop.show")
         });
       }
       go("overview");

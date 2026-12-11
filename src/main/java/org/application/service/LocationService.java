@@ -136,8 +136,8 @@ public class LocationService {
             throw new IllegalArgumentException("The type of a scanner staging location cannot be changed");
         }
         if (!outbound && "OUTBOUND_SCAN".equals(type)
-                && inventoryUnitRepository.existsByOrganization_IdAndWarehouse_IdAndLocation_IdAndStatusNot(
-                        organizationId, warehouse.getId(), locationId, "SHIPPED")) {
+                && inventoryUnitRepository.existsByOrganization_IdAndWarehouse_IdAndLocation_IdAndStatusNotIn(
+                        organizationId, warehouse.getId(), locationId, List.of("SHIPPED", "VOIDED"))) {
             throw new IllegalArgumentException("Empty the location before making it a scanner staging location");
         }
         location.setName(request.name().strip());
@@ -173,8 +173,8 @@ public class LocationService {
         if (hasActiveDescendants(organizationId, warehouse.getId(), locationId)) {
             throw new IllegalArgumentException("Deactivate all descendant locations first");
         }
-        if (inventoryUnitRepository.existsByOrganization_IdAndWarehouse_IdAndLocation_IdAndStatusNot(
-                organizationId, warehouse.getId(), locationId, "SHIPPED")) {
+        if (inventoryUnitRepository.existsByOrganization_IdAndWarehouse_IdAndLocation_IdAndStatusNotIn(
+                organizationId, warehouse.getId(), locationId, List.of("SHIPPED", "VOIDED"))) {
             throw new IllegalArgumentException("Location still contains non-shipped inventory");
         }
         if (inventoryBalanceRepository.hasNonzeroLocationBalance(

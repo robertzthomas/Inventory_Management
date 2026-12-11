@@ -1,4 +1,4 @@
-function createCatalogManagement({ permissions, getCatalog, getWarehouseScope, refreshCatalog, notify }) {
+function createCatalogManagement({ permissions, getCatalog, getWarehouseScope, canWriteInScope, refreshCatalog, notify }) {
   const catalogs = {
     items: {
       label: "Products", singular: "product", permission: "MANAGE_ITEMS",
@@ -46,6 +46,8 @@ function createCatalogManagement({ permissions, getCatalog, getWarehouseScope, r
   async function request(path, method = "GET", body) {
     const headers = { Accept: "application/json" };
     if (method !== "GET") {
+      if (!canWriteInScope()) throw new Error("Select your home warehouse to make changes.");
+      headers["X-Warehouse-Scope"] = getWarehouseScope();
       const token = document.querySelector('meta[name="_csrf"]')?.content;
       const header = document.querySelector('meta[name="_csrf_header"]')?.content;
       if (!token || !header) throw new Error("Reload the dashboard before making changes.");
@@ -59,6 +61,7 @@ function createCatalogManagement({ permissions, getCatalog, getWarehouseScope, r
     if (response.redirected || response.status === 401) {
       throw new Error("Your session has expired. Reload the dashboard to sign in.");
     }
+    if (response.status === 204) return;
     const result = await response.json().catch(() => null);
     if (!response.ok) {
       const details = Object.values(result?.errors || {});
@@ -102,6 +105,7 @@ function createCatalogManagement({ permissions, getCatalog, getWarehouseScope, r
     const endpoint = "/api/" + key;
     const isLocation = key === "locations";
     const recordWarehouse = record => isLocation ? record.warehouseId : key === "warehouses" ? record.id : null;
+    const writable = canWriteInScope();
     const inScope = id => !getWarehouseScope() || String(id) === getWarehouseScope();
     let records = [];
     let ready = false;
@@ -127,8 +131,7 @@ function createCatalogManagement({ permissions, getCatalog, getWarehouseScope, r
     const list = panel.querySelector("[data-records]");
     const add = panel.querySelector("[data-new]");
     const refresh = panel.querySelector("[data-refresh]");
-    add.hidden = isLocation && !getCatalog().warehouses.some(warehouse =>
-      inScope(warehouse.id) && (getCatalog().adminHomeWarehouseId == null || warehouse.id === getCatalog().adminHomeWarehouseId));
+    add.hidden = !writable || (isLocation && !getCatalog().warehouses.some(warehouse => inScope(warehouse.id)));
 
     status.value = filters.get(key) || "all";
     status.addEventListener("change", () => {
@@ -188,10 +191,10 @@ function createCatalogManagement({ permissions, getCatalog, getWarehouseScope, r
         return;
       }
       const byId = new Map(records.map(record => [record.id, record]));
-      const home = getCatalog().adminHomeWarehouseId;
+      const home = getCatalog().homeWarehouseId;
       const rows = visible.map(record => {
         const warehouseId = recordWarehouse(record);
-        const readOnly = home != null && warehouseId != null && warehouseId !== home;
+        const readOnly = !writable || (warehouseId != null && warehouseId !== home);
         const cells = config.columns.map(([field]) => {
           const value = field === "parentLocationId"
             ? byId.get(record.parentLocationId)?.code : record[field];
@@ -300,7 +303,7 @@ function createCatalogManagement({ permissions, getCatalog, getWarehouseScope, r
         : `<label class="field"><span>Warehouse</span><select name="warehouseId" required>
             <option value="">Select a warehouse</option>
             ${getCatalog().warehouses.filter(option =>
-              inScope(option.id) && (getCatalog().adminHomeWarehouseId == null || option.id === getCatalog().adminHomeWarehouseId)
+              inScope(option.id) && option.id === getCatalog().homeWarehouseId
             ).map(option =>
               `<option value="${escape(option.id)}">${escape(option.code)} — ${escape(option.name)}</option>`).join("")}
           </select></label>`;

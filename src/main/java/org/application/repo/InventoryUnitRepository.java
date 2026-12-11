@@ -16,6 +16,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -80,11 +81,11 @@ public interface InventoryUnitRepository
             Long itemId
     );
 
-    boolean existsByOrganization_IdAndWarehouse_IdAndStatusNot(
-            Long organizationId, Long warehouseId, String status);
+    boolean existsByOrganization_IdAndWarehouse_IdAndStatusNotIn(
+            Long organizationId, Long warehouseId, Collection<String> statuses);
 
-    boolean existsByOrganization_IdAndWarehouse_IdAndLocation_IdAndStatusNot(
-            Long organizationId, Long warehouseId, Long locationId, String status);
+    boolean existsByOrganization_IdAndWarehouse_IdAndLocation_IdAndStatusNotIn(
+            Long organizationId, Long warehouseId, Long locationId, Collection<String> statuses);
 
     @Query("""
             select unit.warehouse.id from InventoryUnit unit
@@ -97,6 +98,7 @@ public interface InventoryUnitRepository
     String SCOPE_FILTERS = """
             from InventoryUnit unit join unit.item item left join unit.location location
             where unit.organization.id = :organizationId
+              and unit.status <> 'VOIDED'
               and (:warehouseId is null or unit.warehouse.id = :warehouseId)
               and (:locationId is null or coalesce(location.id, 0) = :locationId)
               and (:itemId is null or item.id = :itemId)

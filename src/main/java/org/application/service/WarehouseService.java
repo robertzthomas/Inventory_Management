@@ -147,8 +147,8 @@ public class WarehouseService {
                 organizationId, warehouseId)) {
             throw new IllegalArgumentException("Deactivate all warehouse locations first");
         }
-        if (inventoryUnitRepository.existsByOrganization_IdAndWarehouse_IdAndStatusNot(
-                organizationId, warehouseId, "SHIPPED")) {
+        if (inventoryUnitRepository.existsByOrganization_IdAndWarehouse_IdAndStatusNotIn(
+                organizationId, warehouseId, List.of("SHIPPED", "VOIDED"))) {
             throw new IllegalArgumentException("Warehouse still contains non-shipped inventory");
         }
         if (inventoryBalanceRepository.hasNonzeroBalance(organizationId, warehouseId) != 0) {

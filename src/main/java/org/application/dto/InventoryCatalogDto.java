@@ -8,7 +8,8 @@ public record InventoryCatalogDto(
         List<LocationOption> locations,
         List<ItemOption> items,
         List<PackagingTypeOption> packagingTypes,
-        Long adminHomeWarehouseId
+        Long homeWarehouseId,
+        String homeWarehouseName
 
 ) {
 
