@@ -69,10 +69,12 @@ public class WarehouseService {
                         organizationId, warehouseId);
     }
 
-    public List<WarehouseDto> getWarehouses() {
+    public List<WarehouseDto> getWarehouses(Long warehouseId) {
         Long organizationId = requireWarehouseManagement();
-        return warehouseRepository.findAllByOrganization_IdOrderByNameAscIdAsc(organizationId)
-                .stream()
+        var warehouses = warehouseId == null
+                ? warehouseRepository.findAllByOrganization_IdOrderByNameAscIdAsc(organizationId)
+                : warehouseRepository.findByOrganization_IdAndId(organizationId, warehouseId).stream().toList();
+        return warehouses.stream()
                 .map(this::toDto)
                 .toList();
     }
@@ -163,8 +165,10 @@ public class WarehouseService {
     }
 
     private Warehouse findLockedWarehouse(Long organizationId, Long warehouseId) {
-        return warehouseRepository.findLockedByOrganization_IdAndId(organizationId, warehouseId)
+        Warehouse warehouse = warehouseRepository.findLockedByOrganization_IdAndId(organizationId, warehouseId)
                 .orElseThrow(() -> new IllegalArgumentException("Warehouse not found"));
+        permissionService.requireWarehouseWrite(warehouse.getId());
+        return warehouse;
     }
 
     private void applyTimeZone(Warehouse warehouse, String rawZone) {

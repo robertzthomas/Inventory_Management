@@ -3,9 +3,12 @@ package org.application.web.controller;
 import org.application.dto.OnHandReport;
 import org.application.dto.WarehouseActivityReport;
 import org.application.service.InventoryAnalyticsService;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDate;
 
 @RestController
 public class InventoryAnalyticsController {
@@ -27,7 +30,8 @@ public class InventoryAnalyticsController {
     }
 
     @GetMapping("/api/inventory/analytics/activity")
-    public WarehouseActivityReport activity(@RequestParam long warehouseId) {
-        return analytics.activity(warehouseId);
+    public WarehouseActivityReport activity(@RequestParam(required = false) Long warehouseId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate weekOf) {
+        return analytics.activity(warehouseId, weekOf);
     }
 }

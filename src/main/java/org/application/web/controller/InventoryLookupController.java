@@ -17,7 +17,7 @@ public class InventoryLookupController {
     }
 
     @GetMapping("/api/inventory/lookup")
-    public ResponseEntity<InventoryUnitDto> lookup(@RequestParam String labelCode) {
-        return ResponseEntity.of(inventory.lookupLabel(labelCode));
+    public ResponseEntity<InventoryUnitDto> lookup(@RequestParam String labelCode, @RequestParam(required = false) Long warehouseId) {
+        return ResponseEntity.of(inventory.lookupLabel(labelCode, warehouseId));
     }
 }

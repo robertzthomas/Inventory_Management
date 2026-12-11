@@ -87,6 +87,7 @@ public class InventoryAdjustmentService {
                 .orElseThrow(() ->
                         new IllegalArgumentException("Invalid inventory unit")
                 );
+        permissionService.requireWarehouseWrite(inventoryUnit.getWarehouse().getId());
 
         // Validate inventory status
 

@@ -7,14 +7,16 @@ public record InventoryCatalogDto(
         List<WarehouseOption> warehouses,
         List<LocationOption> locations,
         List<ItemOption> items,
-        List<PackagingTypeOption> packagingTypes
+        List<PackagingTypeOption> packagingTypes,
+        Long adminHomeWarehouseId
 
 ) {
 
     public record WarehouseOption(
             Long id,
             String name,
-            String code
+            String code,
+            boolean supersackReceiving
     ) {
     }
 

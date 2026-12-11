@@ -1,4 +1,4 @@
-function createInventoryEditor({dialog, getCatalog, canMove, request, onSaved}) {
+function createInventoryEditor({dialog, getCatalog, getWarehouseScope, canMove, request, onSaved}) {
   const form = dialog.querySelector("form");
   const select = form.elements.unitId;
   const fields = form.querySelector("fieldset");
@@ -40,6 +40,8 @@ function createInventoryEditor({dialog, getCatalog, canMove, request, onSaved}) 
     const params = new URLSearchParams({
       status: "AVAILABLE", size: "25", search: form.elements.unitSearch.value.trim()
     });
+    const warehouseId = getWarehouseScope() || getCatalog().adminHomeWarehouseId;
+    if (warehouseId) params.set("warehouseId", String(warehouseId));
     try {
       const result = await request("/api/inventory/units?" + params);
       if (seq !== searchId || !dialog.open) return;
@@ -74,7 +76,7 @@ function createInventoryEditor({dialog, getCatalog, canMove, request, onSaved}) 
       setOptions(form.elements.packagingTypeId, choice(catalog.packagingTypes, unit.packagingTypeId, unit.packagingType),
         option => option.name, unit.packagingTypeId);
       setOptions(form.elements.locationId, [{id: "", name: "Unassigned"},
-        ...choice(catalog.locations.filter(location => location.warehouseId === unit.warehouseId),
+        ...choice(catalog.locations.filter(location => location.warehouseId === unit.warehouseId && location.locationType !== "OUTBOUND_SCAN"),
           unit.locationId, unit.location).filter(location => location.id != null)],
       option => option.code ? `${option.code} — ${option.name}` : option.name, unit.locationId);
       for (const name of ["unitNumber", "labelCode", "warehouse", "grossWeight", "tareWeight", "quantity", "packageCount"]) {

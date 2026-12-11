@@ -3,6 +3,7 @@ package org.application.web.controller;
 import jakarta.validation.Valid;
 
 import org.application.dto.ReceiveInventoryRequest;
+import org.application.dto.SupersackReceipt;
 import org.application.service.InventoryReceivingService;
 
 import org.springframework.http.HttpStatus;
@@ -30,9 +31,15 @@ public class InventoryReceivingController {
     public ResponseEntity<Map<String, Object>> receiveInventory(
             @Valid @RequestBody ReceiveInventoryRequest request) {
 
-        Long inventoryUnitId =
-                inventoryReceivingService.receiveInventory(request);
+        return received(inventoryReceivingService.receiveInventory(request));
+    }
 
+    @PostMapping("/receive/supersacks")
+    public ResponseEntity<Map<String, Object>> receiveSupersacks(@Valid @RequestBody SupersackReceipt request) {
+        return received(inventoryReceivingService.receiveSupersacks(request));
+    }
+
+    private ResponseEntity<Map<String, Object>> received(Long inventoryUnitId) {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(Map.of(

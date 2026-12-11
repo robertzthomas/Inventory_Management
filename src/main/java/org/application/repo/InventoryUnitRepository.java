@@ -128,8 +128,9 @@ public interface InventoryUnitRepository
                 item.name, sum(unit.netWeight))
             from InventoryUnit unit join unit.item item
             where unit.organization.id = :organizationId and unit.status in ('AVAILABLE', 'STAGED')
+                and (:warehouseId is null or unit.warehouse.id = :warehouseId)
             group by item.id, item.name
             order by sum(unit.netWeight) desc, item.id
             """)
-    List<ProductWeight> productWeights(Long organizationId, Pageable pageable);
+    List<ProductWeight> productWeights(Long organizationId, Long warehouseId, Pageable pageable);
 }

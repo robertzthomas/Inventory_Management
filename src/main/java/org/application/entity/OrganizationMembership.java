@@ -30,6 +30,9 @@ public class OrganizationMembership {
     @JoinColumn(name = "role_id", nullable = false)
     private OrganizationRole role;
 
+    @Column(name = "home_warehouse_id")
+    private Long homeWarehouseId;
+
     @Column(name = "active", nullable = false)
     private boolean active = true;
 
@@ -52,6 +55,10 @@ public class OrganizationMembership {
         this.organization = organization;
         this.user = user;
         this.role = role;
+    }
+
+    public Long getHomeWarehouseId() {
+        return homeWarehouseId;
     }
 
     public Long getId() {

@@ -1,29 +1,33 @@
-function createInventoryWorkspace({getCatalog, permissions, request, escapeHtml, labelUrl, edit, receive, scan, notify}) {
+function createInventoryWorkspace({getCatalog, getWarehouseScope, canWriteInScope, permissions, request, escapeHtml, labelUrl, edit, receive, scan, scanner, manageLocations, notify}) {
   const allowed = permission => permissions.includes(permission);
   const canMove = allowed("MOVE_INVENTORY");
   const canShip = allowed("SHIP_INVENTORY");
   const canAdjust = allowed("ADJUST_INVENTORY");
   const format = new Intl.NumberFormat(undefined, {maximumFractionDigits: 3});
-  const filters = {warehouseId: "", locationId: "", itemId: "", status: "ON_HAND", search: ""};
+  const filters = {locationId: "", itemId: "", status: "ON_HAND", search: ""};
   let api;
+  let unassignedWarehouse = "";
 
   function mount(root) {
+    const warehouseId = getWarehouseScope();
+    const canWrite = canWriteInScope();
     root.innerHTML = `
       <div class="page-head inventory-heading">
         <div><h1>Inventory</h1></div><div class="head-actions">
-        ${allowed("RECEIVE_INVENTORY") ? '<button class="btn primary" data-receive>Receive inventory</button>' : ""}
-        ${canAdjust ? '<button class="btn" data-edit>Manually edit</button>' : ""}
-        ${canMove || canShip ? '<button class="btn" data-bulk aria-pressed="false">Bulk edit inventory</button>' : ""}
+        ${canWrite && allowed("RECEIVE_INVENTORY") ? '<button class="btn primary" data-receive>Receive inventory</button>' : ""}
+        ${canWrite && canAdjust ? '<button class="btn" data-edit>Manually edit</button>' : ""}
+        ${canWrite && (canMove || canShip) ? '<button class="btn" data-bulk aria-pressed="false">Bulk edit inventory</button>' : ""}
+        ${canWrite && canMove ? '<button class="btn" data-scanner>Scanner mode</button>' : ""}
         <button class="btn" data-scan>Find by label</button></div>
       </div>
       <div class="inventory-view-switcher" role="group" aria-label="Inventory view">
         <button type="button" class="btn" data-units-view aria-pressed="true">Units</button>
         <button type="button" class="btn" data-locations-view aria-pressed="false">Locations</button>
+        ${manageLocations ? '<button type="button" class="btn" data-manage-locations>Manage locations</button>' : ""}
       </div>
       <div class="inventory-view" data-units-panel>
       <section class="card inventory-scope" aria-label="Inventory filters">
         <div class="filters inventory-filters">
-          <label>Warehouse<select name="warehouseId"></select></label>
           <label>Location<select name="locationId"></select></label>
           <label>Product<select name="itemId"></select></label>
           <label>Status<select name="status"><option value="ON_HAND">On hand</option><option value="AVAILABLE">Available</option>
@@ -45,9 +49,7 @@ function createInventoryWorkspace({getCatalog, permissions, request, escapeHtml,
       </section>
       </div>
       <section class="inventory-view" aria-label="Inventory locations" data-locations-panel hidden>
-        <div class="card-head"><h2>Locations</h2>
-          <div class="filters"><select aria-label="Warehouse for locations" data-location-warehouse></select></div>
-        </div>
+        <div class="card-head"><h2>Locations</h2></div>
         <p class="subtle" data-location-status role="status"></p>
         <div class="inventory-location-grid" data-location-cards></div>
       </section>
@@ -85,20 +87,17 @@ function createInventoryWorkspace({getCatalog, permissions, request, escapeHtml,
     let reviewUnits = [];
     let view = "units";
     let locationGeneration = 0;
-    const locationWarehouse = get("location-warehouse");
 
     function options(field, choices, placeholder, label = item => item.name) {
       field.replaceChildren(new Option(placeholder, ""), ...choices.map(item => new Option(label(item), String(item.id))));
     }
     function locationOptions() {
-      const locations = filterOptions.locations.filter(location => !filters.warehouseId || String(location.warehouseId) === filters.warehouseId);
+      const locations = filterOptions.locations.filter(location => !warehouseId || String(location.warehouseId) === warehouseId);
       options(control("locationId"), [{id: 0, name: "Unassigned"}, ...locations], "All locations",
         item => [item.code, item.name].filter(Boolean).join(" — "));
       control("locationId").value = filters.locationId;
     }
     function populateFilters() {
-      options(control("warehouseId"), filterOptions.warehouses, "All warehouses");
-      control("warehouseId").value = filters.warehouseId;
       options(control("itemId"), filterOptions.items, "All products", item => `${item.sku} — ${item.name}`);
       control("itemId").value = filters.itemId;
       locationOptions();
@@ -115,10 +114,7 @@ function createInventoryWorkspace({getCatalog, permissions, request, escapeHtml,
       field.value = filters[key];
       field.addEventListener(key === "search" ? "input" : "change", () => {
         filters[key] = field.value;
-        if (key === "warehouseId") {
-          filters.locationId = "";
-          locationOptions();
-        }
+        if (key === "locationId") unassignedWarehouse = "";
         selected.clear();
         page = 0;
         clearTimeout(searchTimer);
@@ -129,11 +125,11 @@ function createInventoryWorkspace({getCatalog, permissions, request, escapeHtml,
 
     get("units-view").onclick = () => switchView("units");
     get("locations-view").onclick = () => switchView("locations");
-    locationWarehouse.onchange = loadLocations;
     get("location-cards").onclick = event => {
       const button = event.target.closest("[data-open-location]");
       if (!button) return;
-      Object.assign(filters, {warehouseId: button.dataset.warehouseId, locationId: button.dataset.openLocation,
+      unassignedWarehouse = button.dataset.openLocation === "0" ? button.dataset.warehouseId : "";
+      Object.assign(filters, {locationId: button.dataset.openLocation,
         itemId: "", status: "ON_HAND", search: ""});
       for (const key of ["itemId", "status", "search"]) control(key).value = filters[key];
       populateFilters();
@@ -145,9 +141,11 @@ function createInventoryWorkspace({getCatalog, permissions, request, escapeHtml,
 
     if (get("receive")) get("receive").onclick = () => {
       const location = catalog.locations.find(location => String(location.id) === filters.locationId);
-      receive(filters.warehouseId || String(location?.warehouseId ?? ""), filters.locationId);
+      receive(warehouseId || String(location?.warehouseId ?? ""), filters.locationId);
     };
     if (get("edit")) get("edit").onclick = () => edit();
+    if (get("scanner")) get("scanner").onclick = scanner;
+    if (manageLocations) get("manage-locations").onclick = manageLocations;
     get("scan").onclick = event => scan(event.currentTarget);
     if (get("bulk")) get("bulk").onclick = () => {
       if (view === "locations") switchView("units");
@@ -174,7 +172,7 @@ function createInventoryWorkspace({getCatalog, permissions, request, escapeHtml,
       const target = event.target;
       if (loading) return;
       if (target.matches("[data-page-select]")) {
-        for (const unit of result.rows.filter(available)) {
+        for (const unit of result.rows.filter(canSelect)) {
           if (!target.checked) selected.delete(unit.inventoryUnitId);
           else if (selected.size < 100) selected.set(unit.inventoryUnitId, unit);
         }
@@ -211,9 +209,6 @@ function createInventoryWorkspace({getCatalog, permissions, request, escapeHtml,
       get("units-panel").hidden = locations;
       get("locations-panel").hidden = !locations;
       if (locations) {
-        options(locationWarehouse, catalog.warehouses, "All warehouses");
-        locationWarehouse.value = catalog.warehouses.some(item => String(item.id) === filters.warehouseId)
-          ? filters.warehouseId : "";
         loadLocations();
       } else {
         load();
@@ -226,7 +221,8 @@ function createInventoryWorkspace({getCatalog, permissions, request, escapeHtml,
       const status = get("location-status");
       status.textContent = "Loading location inventory…";
       try {
-        const rows = await request("/api/inventory/locations/stock");
+        const query = warehouseId ? "?" + new URLSearchParams({warehouseId}) : "";
+        const rows = await request("/api/inventory/locations/stock" + query);
         if (seq !== locationGeneration || view !== "locations" || !root.isConnected) return;
         const counts = new Map(rows.map(row => [`${row.warehouseId}/${row.locationId ?? 0}`, row]));
         const choices = [...catalog.locations];
@@ -236,7 +232,7 @@ function createInventoryWorkspace({getCatalog, permissions, request, escapeHtml,
           }
         }
         const scoped = choices.filter(location =>
-          !locationWarehouse.value || String(location.warehouseId) === locationWarehouse.value);
+          !warehouseId || String(location.warehouseId) === warehouseId);
         cards.innerHTML = scoped.map(location => {
           const count = counts.get(`${location.warehouseId}/${location.id}`);
           const warehouse = filterOptions.warehouses.find(option => option.id === location.warehouseId);
@@ -271,6 +267,8 @@ function createInventoryWorkspace({getCatalog, permissions, request, escapeHtml,
       get("prev").disabled = true;
       get("next").disabled = true;
       const params = new URLSearchParams({page: String(page)});
+      const unitsWarehouse = warehouseId || unassignedWarehouse;
+      if (unitsWarehouse) params.set("warehouseId", unitsWarehouse);
       for (const [name, value] of Object.entries(filters)) if (value.trim()) params.set(name, value.trim());
       try {
         const next = await request("/api/inventory/units?" + params);
@@ -298,6 +296,15 @@ function createInventoryWorkspace({getCatalog, permissions, request, escapeHtml,
       return unit.status === "In warehouse";
     }
 
+    function writable(unit) {
+      const home = getCatalog().adminHomeWarehouseId;
+      return home == null || unit.warehouseId === home;
+    }
+
+    function canSelect(unit) {
+      return available(unit) && writable(unit);
+    }
+
     function draw() {
       const {rows, total, totalPages, stock} = result;
       const {onHand = 0, available: ready = 0, weight = 0, products = 0} = stock;
@@ -312,7 +319,7 @@ function createInventoryWorkspace({getCatalog, permissions, request, escapeHtml,
       get("selection").textContent = `${selected.size} selected${selected.size === 100 ? " · Batch limit reached" : ""}`;
       get("review").disabled = !selected.size;
       get("clear").disabled = !selected.size;
-      const possible = rows.filter(available);
+      const possible = rows.filter(canSelect);
       get("columns").innerHTML = (bulk ? '<th><input type="checkbox" data-page-select aria-label="Select available units on this page"></th>' : "")
         + "<th>Unit ID</th><th>Product</th><th>Warehouse / location</th><th>Weight (lb)</th><th>Status</th><th>Received</th>";
       if (bulk) {
@@ -325,7 +332,7 @@ function createInventoryWorkspace({getCatalog, permissions, request, escapeHtml,
       get("rows").innerHTML = rows.map(unit => {
         const id = escapeHtml(unit.inventoryUnitId);
         const picked = selected.has(unit.inventoryUnitId);
-        return `<tr>${bulk ? `<td>${available(unit) ? `<input type="checkbox" data-unit-select value="${id}"
+        return `<tr>${bulk ? `<td>${canSelect(unit) ? `<input type="checkbox" data-unit-select value="${id}"
           aria-label="Select ${escapeHtml(unit.id)}" ${picked ? "checked" : selected.size === 100 ? "disabled" : ""}>` : "—"}</td>` : ""}
           <td><button type="button" class="btn inventory-unit-link" data-open-unit="${id}">${escapeHtml(unit.id)}</button></td>
           <td>${escapeHtml(unit.product)}<br><small class="subtle">${escapeHtml(unit.sku)}</small></td>
@@ -337,11 +344,11 @@ function createInventoryWorkspace({getCatalog, permissions, request, escapeHtml,
     function open(units, batch) {
       reviewUnits = units;
       const unit = units[0];
-      const ready = units.every(available);
+      const ready = units.every(canSelect);
       dialog.querySelector("h2").textContent = batch ? `Review ${units.length} selected units` : unit.id;
       get("description").textContent = batch
         ? units.map(unit => unit.id).join(", ")
-        : `${unit.product} · ${unit.warehouse} · ${unit.position || unit.section} · ${format.format(unit.weight)} lb · ${unit.status}`;
+        : `${unit.product} · ${unit.warehouse} · ${unit.position || unit.section} · ${format.format(unit.weight)} lb · ${unit.status}${writable(unit) ? "" : " · Read only"}`;
       const actions = get("detail-actions");
       actions.replaceChildren();
       form.reset();
@@ -385,7 +392,7 @@ function createInventoryWorkspace({getCatalog, permissions, request, escapeHtml,
       const moving = form.elements.action.value === "MOVE";
       const sameWarehouse = new Set(reviewUnits.map(unit => unit.warehouseId)).size === 1;
       const currentLocations = new Set(reviewUnits.map(unit => unit.locationId));
-      const destinations = sameWarehouse ? catalog.locations.filter(location =>
+      const destinations = sameWarehouse ? catalog.locations.filter(location => location.locationType !== "OUTBOUND_SCAN" &&
         location.warehouseId === reviewUnits[0].warehouseId && !currentLocations.has(location.id)) : [];
       get("destination").hidden = !moving;
       form.elements.destinationLocationId.required = moving;
@@ -439,8 +446,13 @@ function createInventoryWorkspace({getCatalog, permissions, request, escapeHtml,
       api?.search(value);
     },
     setStatus(status) { filters.status = status; },
+    setWarehouseScope() {
+      filters.locationId = "";
+      unassignedWarehouse = "";
+    },
     showUnassigned() {
-      Object.assign(filters, {warehouseId: "", locationId: "0", itemId: "", status: "ON_HAND", search: ""});
+      unassignedWarehouse = "";
+      Object.assign(filters, {locationId: "0", itemId: "", status: "ON_HAND", search: ""});
     }
   };
 }

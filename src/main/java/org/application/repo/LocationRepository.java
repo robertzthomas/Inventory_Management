@@ -40,6 +40,9 @@ public interface LocationRepository extends JpaRepository<Location, Long> {
     @EntityGraph(attributePaths = "warehouse")
     List<Location> findAllByOrganization_IdOrderByWarehouse_IdAscCodeAsc(Long organizationId);
 
+    @EntityGraph(attributePaths = {"warehouse", "parentLocation"})
+    List<Location> findAllByOrganization_IdAndWarehouse_IdOrderByCodeAsc(Long organizationId, Long warehouseId);
+
     List<Location> findAllByOrganization_IdAndWarehouse_Id(Long organizationId, Long warehouseId);
 
     Optional<Location> findByOrganization_IdAndId(Long organizationId, Long locationId);

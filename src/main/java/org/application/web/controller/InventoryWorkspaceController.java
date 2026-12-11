@@ -33,8 +33,8 @@ public class InventoryWorkspaceController {
     }
 
     @GetMapping("/api/inventory/locations/stock")
-    public List<InventoryLocationStock> stockByLocation() {
-        return inventory.stockByLocation();
+    public List<InventoryLocationStock> stockByLocation(@RequestParam(required = false) Long warehouseId) {
+        return inventory.stockByLocation(warehouseId);
     }
 
     @GetMapping("/api/inventory/filters")
@@ -43,12 +43,12 @@ public class InventoryWorkspaceController {
     }
 
     @GetMapping("/api/inventory/overview")
-    public InventoryOverviewDto overview() {
-        return inventory.overview();
+    public InventoryOverviewDto overview(@RequestParam(required = false) Long warehouseId) {
+        return inventory.overview(warehouseId);
     }
 
     @GetMapping("/api/inventory/receiving/today")
-    public DailyReceivingDto receivingToday(@RequestParam long warehouseId) {
+    public DailyReceivingDto receivingToday(@RequestParam(required = false) Long warehouseId) {
         return inventory.receivingToday(warehouseId);
     }
 }

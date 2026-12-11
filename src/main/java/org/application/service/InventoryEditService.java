@@ -79,6 +79,7 @@ public class InventoryEditService {
                 .orElseThrow(() -> new IllegalArgumentException("Inventory unit not found"));
         var warehouse = warehouses.findLockedByOrganization_IdAndIdAndActiveTrue(organizationId, warehouseId)
                 .orElseThrow(() -> new IllegalArgumentException("Warehouse is unavailable"));
+        permissions.requireWarehouseWrite(warehouseId);
         var unit = requireAvailable(units.findLockedByOrganization_IdAndId(organizationId, id).orElse(null));
         InventoryEditDto before = toDto(unit);
         if (!before.updatedAt().equals(request.updatedAt())) {
@@ -92,6 +93,9 @@ public class InventoryEditService {
             destination = request.locationId() == null ? null : locations
                     .findByOrganization_IdAndWarehouse_IdAndIdAndActiveTrue(organizationId, warehouseId, request.locationId())
                     .orElseThrow(() -> new IllegalArgumentException("Location is unavailable in this warehouse"));
+        }
+        if (destination != null && "OUTBOUND_SCAN".equals(destination.getLocationType())) {
+            throw new IllegalArgumentException("Use the scanner workflow for outbound staging");
         }
         var item = before.itemId() == request.itemId() ? unit.getItem() : items
                 .findLockedByOrganization_IdAndId(organizationId, request.itemId())

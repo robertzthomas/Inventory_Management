@@ -81,10 +81,12 @@ public class LocationService {
                 .toList();
     }
 
-    public List<LocationDto> getLocations() {
-        return locationRepository.findAllByOrganization_IdOrderByWarehouse_IdAscCodeAsc(
-                        requireLocationManagement())
-                .stream()
+    public List<LocationDto> getLocations(Long warehouseId) {
+        Long organizationId = requireLocationManagement();
+        var locations = warehouseId == null
+                ? locationRepository.findAllByOrganization_IdOrderByWarehouse_IdAscCodeAsc(organizationId)
+                : locationRepository.findAllByOrganization_IdAndWarehouse_IdOrderByCodeAsc(organizationId, warehouseId);
+        return locations.stream()
                 .map(this::toDto)
                 .toList();
     }
@@ -128,9 +130,19 @@ public class LocationService {
             throw new IllegalArgumentException("Location code already exists in this warehouse");
         }
 
+        String type = normalizeType(request.locationType());
+        boolean outbound = "OUTBOUND_SCAN".equals(location.getLocationType());
+        if (outbound && !"OUTBOUND_SCAN".equals(type)) {
+            throw new IllegalArgumentException("The type of a scanner staging location cannot be changed");
+        }
+        if (!outbound && "OUTBOUND_SCAN".equals(type)
+                && inventoryUnitRepository.existsByOrganization_IdAndWarehouse_IdAndLocation_IdAndStatusNot(
+                        organizationId, warehouse.getId(), locationId, "SHIPPED")) {
+            throw new IllegalArgumentException("Empty the location before making it a scanner staging location");
+        }
         location.setName(request.name().strip());
         location.setCode(code);
-        location.setLocationType(normalizeType(request.locationType()));
+        location.setLocationType(type);
         location.setParentLocation(parent);
         return saveLocation(location);
     }
@@ -192,8 +204,10 @@ public class LocationService {
 
     // Serialize hierarchy edits and exclude receiving and movement until commit.
     private Warehouse lockWarehouse(Long organizationId, Long warehouseId) {
-        return warehouseRepository.findLockedByOrganization_IdAndId(organizationId, warehouseId)
+        Warehouse warehouse = warehouseRepository.findLockedByOrganization_IdAndId(organizationId, warehouseId)
                 .orElseThrow(() -> new IllegalArgumentException("Warehouse not found"));
+        permissionService.requireWarehouseWrite(warehouse.getId());
+        return warehouse;
     }
 
     private void requireActiveWarehouse(Warehouse warehouse) {
@@ -263,7 +277,8 @@ public class LocationService {
     }
 
     private String normalizeType(String type) {
-        return type == null || type.isBlank() ? "STORAGE" : type.strip();
+        if (type == null || type.isBlank()) return "STORAGE";
+        return "OUTBOUND_SCAN".equalsIgnoreCase(type.strip()) ? "OUTBOUND_SCAN" : type.strip();
     }
 
     private LocationDto saveLocation(Location location) {

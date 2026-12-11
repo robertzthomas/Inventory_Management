@@ -27,6 +27,8 @@ public interface WarehouseRepository
             String code
     );
 
+    Optional<Warehouse> findFirstByOrganization_IdOrderByIdAsc(Long organizationId);
+
     List<Warehouse> findAllByOrganization_IdOrderByNameAscIdAsc(Long organizationId);
 
     Optional<Warehouse> findByOrganization_IdAndId(Long organizationId, Long warehouseId);

@@ -4,6 +4,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
 import org.application.dto.ReceiveInventoryRequest;
+import org.application.dto.SupersackReceipt;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.application.entity.*;
 import org.application.enums.InventoryTransactionType;
 import org.application.repo.*;
@@ -18,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
+import java.util.Locale;
 
 @Service
 @Validated
@@ -34,6 +37,7 @@ public class InventoryReceivingService {
     private final ItemRepository itemRepository;
     private final PackagingTypeRepository packagingTypeRepository;
     private final UserRepository userRepository;
+    private final JdbcTemplate jdbc;
 
     private final OrganizationContext organizationContext;
     private final PermissionService permissionService;
@@ -49,7 +53,7 @@ public class InventoryReceivingService {
             PackagingTypeRepository packagingTypeRepository,
             UserRepository userRepository,
             OrganizationContext organizationContext,
-            PermissionService permissionService) {
+            PermissionService permissionService, JdbcTemplate jdbc) {
 
         this.inventoryUnitRepository = inventoryUnitRepository;
         this.inventoryBalanceRepository = inventoryBalanceRepository;
@@ -64,6 +68,46 @@ public class InventoryReceivingService {
 
         this.organizationContext = organizationContext;
         this.permissionService = permissionService;
+        this.jdbc = jdbc;
+    }
+
+    public Long receiveSupersacks(@NotNull @Valid SupersackReceipt request) {
+        permissionService.requirePermission(Permission.RECEIVE_INVENTORY);
+        long organizationId = organizationContext.getCurrentOrganizationId();
+        long warehouseId = request.warehouseId();
+        warehouseRepository.findLockedByOrganization_IdAndIdAndActiveTrue(organizationId, warehouseId)
+                .orElseThrow(() -> new IllegalArgumentException("Invalid warehouse"));
+        permissionService.requireWarehouseWrite(warehouseId);
+
+        Integer serial = jdbc.queryForObject("""
+                SELECT next_supersack_label FROM warehouses WHERE organization_id = ? AND id = ?
+                """, Integer.class, organizationId, warehouseId);
+        if (serial == null || serial < 1_000_000 || serial > 9_999_999) {
+            throw new IllegalArgumentException("This warehouse has no available supersack label sequence");
+        }
+        var stages = jdbc.queryForList("""
+                SELECT id FROM locations WHERE organization_id = ? AND warehouse_id = ?
+                AND active AND location_type = 'STAGING'
+                """, Long.class, organizationId, warehouseId);
+        if (stages.size() != 1) {
+            throw new IllegalArgumentException("Configure exactly one active inbound staging location");
+        }
+        var packaging = jdbc.queryForList("""
+                SELECT id FROM packaging_types WHERE organization_id = ? AND active AND name = 'Supersack'
+                """, Long.class, organizationId);
+        if (packaging.size() != 1) throw new IllegalArgumentException("Configure an active Supersack packaging type");
+
+        BigDecimal tare = BigDecimal.valueOf(65 + 6L * (request.packageCount() - 1));
+        BigDecimal net = request.grossWeight().subtract(tare);
+        if (net.signum() <= 0) throw new IllegalArgumentException("Total weight must be greater than the calculated tare");
+
+        String label = String.format(Locale.ROOT, "%s-BIN-%07d", request.prefix(), serial);
+        long unitId = receiveInventory(new ReceiveInventoryRequest(warehouseId, stages.getFirst(), request.itemId(),
+                packaging.getFirst(), serial + "-001", label, request.grossWeight(), tare,
+                request.packageCount(), net, label, null));
+        jdbc.update("UPDATE warehouses SET next_supersack_label = ? WHERE organization_id = ? AND id = ?",
+                serial + 1, organizationId, warehouseId);
+        return unitId;
     }
 
     public Long receiveInventory(
@@ -98,6 +142,7 @@ public class InventoryReceivingService {
                         new IllegalArgumentException("Invalid warehouse")
                 );
 
+        permissionService.requireWarehouseWrite(warehouse.getId());
         Organization organization = warehouse.getOrganization();
 
         Location location = locationRepository
@@ -109,6 +154,10 @@ public class InventoryReceivingService {
                 .orElseThrow(() ->
                         new IllegalArgumentException("Invalid warehouse location")
                 );
+
+        if ("OUTBOUND_SCAN".equals(location.getLocationType())) {
+            throw new IllegalArgumentException("Receive inventory into a storage or receiving location");
+        }
 
         Item item = itemRepository
                 .findLockedByOrganization_IdAndIdAndActiveTrue(

@@ -7,6 +7,7 @@ import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 import org.application.repo.InventoryUnitRepository;
+import org.application.repo.LocationRepository;
 import org.application.security.OrganizationContext;
 import org.application.security.Permission;
 import org.application.security.PermissionService;
@@ -27,15 +28,19 @@ import java.util.Optional;
 public class InventoryLabelService {
 
     private final InventoryUnitRepository inventoryUnits;
+    private final LocationRepository locations;
     private final OrganizationContext organizationContext;
     private final PermissionService permissions;
+    private final ScannerWorkflowService scanner;
 
     public InventoryLabelService(
-            InventoryUnitRepository inventoryUnits, OrganizationContext organizationContext,
-            PermissionService permissions) {
+            InventoryUnitRepository inventoryUnits, LocationRepository locations, OrganizationContext organizationContext,
+            PermissionService permissions, ScannerWorkflowService scanner) {
         this.inventoryUnits = inventoryUnits;
+        this.locations = locations;
         this.organizationContext = organizationContext;
         this.permissions = permissions;
+        this.scanner = scanner;
     }
 
     public Optional<Label> getLabel(long inventoryUnitId) {
@@ -47,6 +52,36 @@ public class InventoryLabelService {
                     return new Label(unit.getPalletNumber(), unit.getItem().getName(), unit.getLabelCode(),
                             modules.getWidth(), toDataUrl(modules));
                 });
+    }
+
+    public Optional<Label> getScannerLabel(String kind, Long locationId, String loadId) {
+        permissions.requirePermission(Permission.MOVE_INVENTORY);
+        if ("INBOUND".equals(kind)) return Optional.of(label("Inbound", "Scan before putting away units", "NL:INBOUND"));
+        if ("CANCEL".equals(kind)) return Optional.of(label("Cancel scan mode", "Leaves staged units in place", "NL:CANCEL"));
+        if (("LOAD".equals(kind) || "DONE".equals(kind)) && locationId != null && loadId != null) {
+            var load = scanner.loadForLabel(locationId, loadId);
+            String action = "LOAD".equals(kind) ? "Stage" : "Finish";
+            return Optional.of(label(action + " · " + load.name(), "Outbound load",
+                    "NL:" + kind + ":" + locationId + ":" + load.id()));
+        }
+        if (!"LOCATION".equals(kind) && !"OUTBOUND".equals(kind) && !"FINISH".equals(kind)) {
+            return Optional.empty();
+        }
+        if (locationId == null) return Optional.empty();
+        if (!"LOCATION".equals(kind)) permissions.requirePermission(Permission.SHIP_INVENTORY);
+        return locations.findByOrganization_IdAndId(organizationContext.getCurrentOrganizationId(), locationId)
+                .filter(location -> location.isActive() && location.getWarehouse().isActive())
+                .filter(location -> "LOCATION".equals(kind) != "OUTBOUND_SCAN".equals(location.getLocationType()))
+                .map(location -> label(switch (kind) {
+                    case "OUTBOUND" -> "Outbound " + location.getCode();
+                    case "FINISH" -> "Finish " + location.getCode();
+                    default -> location.getCode();
+                }, location.getWarehouse().getName(), "NL:" + kind + ":" + locationId));
+    }
+
+    private Label label(String title, String description, String code) {
+        BitMatrix modules = encode(code);
+        return new Label(title, description, code, modules.getWidth(), toDataUrl(modules));
     }
 
     private BitMatrix encode(String text) {

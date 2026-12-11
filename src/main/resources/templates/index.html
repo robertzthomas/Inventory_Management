@@ -142,8 +142,9 @@
       .warehouse-chip small {
         color: var(--muted);
       }
-      .warehouse-chip strong {
+      .warehouse-chip select {
         display: block;
+        width: 100%;
         margin: 5px 0;
       }
       .status-dot {
@@ -244,6 +245,19 @@
         color: var(--text);
         background: var(--panel);
       }
+      .connect-section { margin-top: 16px; padding: 20px; }
+      .connect-section h2, .connect-section h3 { margin: 0 0 10px; }
+      .connect-section [data-loads] > section + section { margin-top: 20px; }
+      .connect-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: 14px; }
+      .connect-qr { display: grid; gap: 8px; align-content: start; justify-items: center;
+        padding: 10px; text-align: center; color: var(--text); overflow-wrap: anywhere;
+        border: 1px solid var(--line); border-radius: 9px; }
+      .connect-qr img { width: min(144px, 100%); height: auto; aspect-ratio: 1; background: #fff; }
+      .scanner-guide-trigger svg { width: 20px; height: 20px; flex: none; }
+      #scannerGuide { max-height: calc(100dvh - 32px); overflow: auto; }
+      #scannerGuide ol { padding-left: 24px; }
+      #scannerGuide li + li { margin-top: 14px; }
+      #scannerGuide li p { margin: 4px 0; }
       .edit-dialog::backdrop { background: rgba(0, 0, 0, .6); }
       .edit-dialog fieldset { border: 0; padding: 0; margin: 16px 0 0; min-width: 0; }
       .overview-warning { border-inline-start: 4px solid var(--red, #d63340); padding-inline-start: 14px; }
@@ -555,6 +569,7 @@
       .flow-report .card-head { flex-wrap: wrap; }
       .flow-mix { margin-top: 18px; }
       .flow-controls { flex-wrap: wrap; margin: 14px 0; }
+      .flow-controls label[hidden] { display: none; }
       .flow-controls label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
       .flow-products { margin: 16px 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
       .flow-products summary { cursor: pointer; font-weight: 650; }
@@ -600,6 +615,7 @@
       }
       .inventory-view-switcher { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
       .inventory-view-switcher [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+      #palletForm .field[hidden] { display: none; }
       .inventory-view[hidden] { display: none; }
       .inventory-location-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 14px; }
       .inventory-location-card { display: grid; align-content: start; gap: 12px; min-width: 0; }
@@ -941,6 +957,9 @@
                 <button data-page="shipping">
                     <span class="ico">↑</span>Shipping
                 </button>
+                <button type="button" data-page="connect" hidden>
+                    <span class="ico" aria-hidden="true">⊞</span>Connect
+                </button>
             </nav>
         </div>
         <div>
@@ -970,8 +989,8 @@
         </div>
         <div class="side-bottom">
             <div class="warehouse-chip">
-                <small>WAREHOUSE SCOPE</small>
-                <strong id="warehouseScope" th:text="${#lists.isEmpty(warehouses) ? 'No active warehouse' : (#lists.size(warehouses) == 1 ? warehouses[0].name : 'All active warehouses')}">Warehouse</strong>
+                <label for="warehouseScope"><small>WAREHOUSE SCOPE</small></label>
+                <select id="warehouseScope"></select>
                 <small><span class="status-dot"></span>System operational</small>
             </div>
         </div>
@@ -996,6 +1015,13 @@
                 >
                     ☼
                 </button>
+                <button type="button" class="icon-btn scanner-guide-trigger" id="scannerGuideButton"
+                        aria-label="Scanner setup guide" aria-haspopup="dialog" title="Scanner setup guide" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 5h12v7H3zM7 12l-2 7h5l3-7M18 6l3-2m-3 5h4m-4 3 3 2"/>
+                    </svg>
+                </button>
                 <div class="account-control">
                     <button type="button" class="avatar" id="accountButton" data-page="account"
                             aria-label="Account" aria-describedby="accountTooltip"
@@ -1007,6 +1033,32 @@
         <div class="content" id="content"></div>
     </main>
 </div>
+<dialog class="edit-dialog" id="scannerGuide" aria-labelledby="scannerGuideTitle">
+    <div class="modal-head">
+        <h2 id="scannerGuideTitle">Scanner setup guide</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Close" autofocus>×</button>
+    </div>
+    <ol>
+        <li><strong>Pair the Alacrity scanner</strong>
+            <p>Scan <b>BT HID</b> and then <b>BT Pairing</b> from the guide. In your device’s Bluetooth settings, connect to <b>BarCode Scanner HID</b>.</p>
+            <a href="https://alacritydirect.com/wp-content/uploads/2024/05/MJ-2020R-Quick-Start-Guide-V2.2.pdf#page=1" target="_blank" rel="noopener">Open the pairing QR codes</a>
+        </li>
+        <li><strong>Set the Enter suffix</strong>
+            <p>Scan the <b>CR</b> setup QR under <b>Data Terminator</b>. Try a regular QR in a text editor. The value should appear and the cursor should move to a new line.</p>
+            <a href="https://alacritydirect.com/wp-content/uploads/2024/05/MJ-2020R-Quick-Start-Guide-V2.2.pdf#page=3" target="_blank" rel="noopener">Open the CR setup QR</a>
+        </li>
+        <li><strong>Get your Northline labels</strong>
+            <p>Open <b>Connect</b> for inbound, location, and open outbound load QR codes. Click a code to print it. Open a test unit’s QR from its inventory record.</p>
+        </li>
+        <li><strong>Start from the forklift</strong>
+            <p>Leave Northline signed in and in the foreground on an awake, unlocked device within scanner range. Click a blank area of the dashboard so a search field or dialog does not have focus. Scan <b>Inbound</b> or a load’s <b>Outbound</b> QR to open Scanner mode automatically.</p>
+            <p>For inbound, scan a received unit and then its destination. For outbound, scan each unit to stage it, then scan that load’s <b>Finish</b> QR after the truck is loaded.</p>
+        </li>
+    </ol>
+    <div class="form-actions">
+        <button class="btn primary" type="button" data-open-scanner>Open Connect</button>
+    </div>
+</dialog>
 <dialog class="edit-dialog" id="overviewHeaderDialog" aria-labelledby="overviewEditTitle" th:if="${canAdminister}">
     <div class="modal-head"><h2 id="overviewEditTitle">Edit overview header</h2>
         <button class="icon-btn" type="button" id="closeOverviewEdit" aria-label="Close">×</button></div>
@@ -1083,6 +1135,10 @@
                     <input id="labelCode" maxlength="150" autocomplete="off" required/>
                     <button type="button" class="btn" id="generateLabelCode">Generate code</button>
                 </div>
+                <div class="field" hidden>
+                    <label for="supersackPrefix">Label prefix</label>
+                    <select id="supersackPrefix"><option value="CLO">CLO</option><option value="MLO">MLO</option></select>
+                </div>
                 <div class="field">
                     <label for="grossWeight">Gross weight (lbs)</label>
                     <input id="grossWeight" type="number" min="0.001" max="999999999.999" step="0.001" required/>
@@ -1154,30 +1210,10 @@
             </div>
             <div class="field">
                 <label>Active warehouses</label>
-                <input readonly th:value="${#lists.size(warehouses)}"/>
+                <input readonly data-warehouse-count/>
             </div>
         </div>
-        <div class="form-grid" style="margin-top: 16px"
-             th:each="warehouse : ${warehouses}">
-            <div class="field">
-                <label>Facility name</label>
-                <input readonly th:value="${warehouse.name}"/>
-            </div>
-            <div class="field">
-                <label>Warehouse code</label>
-                <input readonly th:value="${warehouse.code}"/>
-            </div>
-            <div class="field">
-                <label>Address</label>
-                <input readonly data-warehouse-address
-                       th:attr="data-line1=${warehouse.addressLine1},
-                            data-line2=${warehouse.addressLine2},
-                            data-city=${warehouse.city},
-                            data-state=${warehouse.state},
-                            data-postal-code=${warehouse.postalCode},
-                            data-country=${warehouse.country}"/>
-            </div>
-        </div>
+        <div id="settingsWarehouses" aria-live="polite"></div>
         <p class="subtle">
             Manage warehouse details and locations in Catalog.
         </p>
@@ -1196,6 +1232,8 @@
 <script src="/js/catalog-management.js" th:src="@{/js/catalog-management.js}"></script>
 <script src="/js/user-management.js" th:src="@{/js/user-management.js}"></script>
 <script src="/js/activity-report.js" th:src="@{/js/activity-report.js}"></script>
+<script src="/js/scanner-workflow.js" th:src="@{/js/scanner-workflow.js}"></script>
+<script src="/js/connect.js" th:src="@{/js/connect.js}"></script>
 <script src="/js/inventory-workspace.js" th:src="@{/js/inventory-workspace.js}"></script>
 <script src="/js/password-policy.js" th:src="@{/js/password-policy.js}"></script>
 <script src="/js/account.js" th:src="@{/js/account.js}"></script>
@@ -1205,8 +1243,8 @@
       let current = "overview";
       let overviewData = null;
       let overviewError = "";
-      let overviewWarehouse = "";
-      const todayByWarehouse = new Map();
+      let overviewRequest = 0;
+      let recentRequest = 0;
       const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
       const fmt = (n) => new Intl.NumberFormat(undefined, {maximumFractionDigits: 3}).format(n) + " lb";
 
@@ -1214,6 +1252,48 @@
       const currentUserId = /*[[${currentUserId}]]*/ null;
       const permissions = /*[[${permissions}]]*/ [];
       const canReceive = permissions.includes("RECEIVE_INVENTORY");
+      function warehouseIsWritable(id) {
+        return catalog.adminHomeWarehouseId == null || String(id) === String(catalog.adminHomeWarehouseId);
+      }
+      const warehouseScope = document.getElementById("warehouseScope");
+      const scopeKey = "northline.warehouse." + currentUserId;
+      function refreshWarehouseScope(preferred) {
+        const warehouses = catalog.warehouses;
+        const hasWarehouse = id => warehouses.some(warehouse => String(warehouse.id) === id);
+        const home = String(catalog.adminHomeWarehouseId ?? "");
+        warehouseScope.replaceChildren(
+          ...warehouses.map(warehouse => new Option(warehouse.name, String(warehouse.id))),
+          new Option("Company-wide", "")
+        );
+        const defaultWarehouse = warehouses.reduce(
+          (first, warehouse) => first == null || warehouse.id < first.id ? warehouse : first, null
+        );
+        warehouseScope.value = preferred === "" || hasWarehouse(preferred) ? preferred
+          : hasWarehouse(home) ? home : String(defaultWarehouse?.id ?? "");
+      }
+      refreshWarehouseScope(sessionStorage.getItem(scopeKey));
+
+      function warehouseUrl(path, params = new URLSearchParams(), warehouseId = warehouseScope.value) {
+        if (warehouseId) params.set("warehouseId", warehouseId);
+        return path + (params.size ? "?" + params : "");
+      }
+      function inWarehouseScope(id) {
+        return !warehouseScope.value || String(id) === warehouseScope.value;
+      }
+      function scopedCatalog(writable = false) {
+        const warehouses = catalog.warehouses.filter(warehouse =>
+          inWarehouseScope(warehouse.id) && (!writable || warehouseIsWritable(warehouse.id)));
+        const ids = new Set(warehouses.map(warehouse => warehouse.id));
+        return {...catalog, warehouses, locations: catalog.locations.filter(location => ids.has(location.warehouseId))};
+      }
+      function canWriteInScope() {
+        return scopedCatalog(true).warehouses.length > 0;
+      }
+      warehouseScope.onchange = () => {
+        sessionStorage.setItem(scopeKey, warehouseScope.value);
+        inventoryWorkspace.setWarehouseScope();
+        go(current);
+      };
       const canMove = permissions.includes("MOVE_INVENTORY");
       const canShip = permissions.includes("SHIP_INVENTORY");
       const canViewAnalytics = permissions.includes("VIEW_ANALYTICS");
@@ -1224,12 +1304,12 @@
       const catalogManagement = createCatalogManagement({
         permissions,
         getCatalog: () => catalog,
+        getWarehouseScope: () => warehouseScope.value,
         async refreshCatalog() {
+          const previous = warehouseScope.value;
           catalog = await catalogManagement.request("/api/inventory/catalog");
-
-          const warehouses = catalog.warehouses;
-          el("warehouseScope").textContent = warehouses.length > 1 ? "All active warehouses"
-            : warehouses[0]?.name || "No active warehouse";
+          refreshWarehouseScope(previous);
+          if (previous !== warehouseScope.value) warehouseScope.onchange();
         },
         notify: toast
       });
@@ -1247,12 +1327,17 @@
 
       function updateLocations() {
         populateSelect("locationId", (catalog.locations || []).filter(location =>
-          String(location.warehouseId) === el("warehouseId").value
+          location.locationType !== "OUTBOUND_SCAN" && String(location.warehouseId) === el("warehouseId").value
         ), "Select a location", location => `${location.code} — ${location.name}`);
       }
 
       function updateNetWeight() {
         const gross = el("grossWeight").valueAsNumber;
+        if (usesSupersackReceiving()) {
+          const count = el("packageCount").valueAsNumber;
+          el("tareWeight").value = Number.isInteger(count) && count >= 1 && count <= 5
+            ? 65 + 6 * (count - 1) : "";
+        }
         const tare = el("tareWeight").valueAsNumber;
         el("netWeight").value = Number.isFinite(gross) && Number.isFinite(tare)
           ? (gross - tare).toFixed(3) : "";
@@ -1260,12 +1345,37 @@
           ? "Gross weight must be greater than tare weight" : "");
       }
 
-      el("warehouseId").addEventListener("change", updateLocations);
+      function usesSupersackReceiving() {
+        return catalog.warehouses.some(warehouse => warehouse.supersackReceiving
+          && String(warehouse.id) === el("warehouseId").value);
+      }
+
+      function updateReceivingFields() {
+        const supersacks = usesSupersackReceiving();
+        for (const id of ["locationId", "packagingTypeId", "palletNumber", "labelCode", "quantity", "referenceNumber", "notes"]) {
+          el(id).closest(".field").hidden = supersacks;
+          el(id).disabled = supersacks;
+        }
+        el("warehouseId").closest(".field").hidden = supersacks && scopedCatalog(true).warehouses.length === 1;
+        el("supersackPrefix").closest(".field").hidden = !supersacks;
+        el("tareWeight").readOnly = supersacks;
+        el("packageCount").max = supersacks ? "5" : "2147483647";
+        document.querySelector('label[for="packageCount"]').textContent = supersacks ? "Number of supersacks (1–5)" : "Package count";
+        document.querySelector('label[for="grossWeight"]').textContent = supersacks ? "Total gross weight (lb)" : "Gross weight (lbs)";
+        updateNetWeight();
+      }
+
+      el("warehouseId").addEventListener("change", () => {
+        updateLocations();
+        updateReceivingFields();
+      });
+      el("packageCount").addEventListener("input", updateNetWeight);
       el("grossWeight").addEventListener("input", updateNetWeight);
       el("tareWeight").addEventListener("input", updateNetWeight);
 
-      function go(page) {
+      function go(page, section) {
         if (adminPages.has(page) && !canAdminister) return;
+        if ((page === "scanner" || page === "connect") && !canMove) return;
         current = page;
         if (page === "account") el("accountButton").setAttribute("aria-current", "page");
         else el("accountButton").removeAttribute("aria-current");
@@ -1277,6 +1387,8 @@
         document.getElementById("crumb").textContent = {
           overview: "Overview",
           inventory: "Inventory",
+          scanner: "Scanner mode",
+          connect: "Connect",
           receiving: "Receiving",
           shipping: "Shipping",
           analytics: "Analytics",
@@ -1287,10 +1399,17 @@
           users: "Users",
         }[page];
         document.getElementById("sidebar").classList.remove("open");
-        render();
+        if (page === "overview") {
+          todayActivity = catalogManagement.request(warehouseUrl("/api/inventory/receiving/today"));
+          overviewData = null;
+          overviewError = "";
+          recentData = null;
+          recentError = "";
+        }
+        if (page === "activity") historyData = null;
+        render(section);
         if (page === "activity") loadHistory(0);
         if (page === "overview") {
-          todayByWarehouse.clear();
           loadOverview();
           loadRecentActivity();
         }
@@ -1316,14 +1435,18 @@
       }
 
       function addButton(label = "＋ Receive inventory") {
-        return canReceive ? `<button class="btn primary" onclick="openModal()">${label}</button>` : "";
+        return canReceive && canWriteInScope() ? `<button class="btn primary" onclick="openModal()">${label}</button>` : "";
       }
 
       async function loadOverview() {
+        const attempt = ++overviewRequest;
         try {
-          overviewData = await catalogManagement.request("/api/inventory/overview");
+          const data = await catalogManagement.request(warehouseUrl("/api/inventory/overview"));
+          if (attempt !== overviewRequest) return;
+          overviewData = data;
           overviewError = "";
         } catch (error) {
+          if (attempt !== overviewRequest) return;
           overviewError = error.message;
         }
         if (current === "overview") render();
@@ -1359,8 +1482,7 @@
           <div class="legend">${segments.map(({row, color}) => `<div><span style="--dot:${color}">${escapeHtml(row.product)}</span><b>${fmt(row.weight)}</b></div>`).join("")}</div>
           </div>` : '<p class="subtle">No inventory weight to display.</p>';
         return header + metrics + `<div class="grid two-col">
-          <section class="card"><div class="card-head"><h3>Today’s activity</h3>
-            <div class="filters"><select id="overviewWarehouse" aria-label="Warehouse for today’s activity"></select></div></div>
+          <section class="card"><div class="card-head"><h3>Today’s activity</h3></div>
             <p id="overviewToday" role="status"></p></section>
           <section class="card"><div class="card-head"><h3>Needs attention</h3></div>
             ${stock ? (overviewData.unassigned
@@ -1372,37 +1494,18 @@
           </div>`;
       }
 
+      let todayActivity;
       function mountOverviewToday() {
-        const warehouse = el("overviewWarehouse");
         const target = el("overviewToday");
         if (el("showUnassigned")) el("showUnassigned").onclick = () => {
           inventoryWorkspace.showUnassigned();
           el("globalSearch").value = "";
           go("inventory");
         };
-        for (const option of catalog.warehouses) warehouse.add(new Option(option.name, String(option.id)));
-        if ([...warehouse.options].some(option => option.value === overviewWarehouse)) warehouse.value = overviewWarehouse;
-        async function refresh() {
-          const id = warehouse.value;
-          overviewWarehouse = id;
-          if (!id) {
-            target.textContent = "No active warehouse is available.";
-            return;
-          }
-          target.textContent = "Loading today’s activity…";
-          if (!todayByWarehouse.has(id)) {
-            const pending = catalogManagement.request("/api/inventory/receiving/today?warehouseId=" + encodeURIComponent(id));
-            todayByWarehouse.set(id, pending);
-            pending.catch(() => { if (todayByWarehouse.get(id) === pending) todayByWarehouse.delete(id); });
-          }
-          try {
-            const day = await todayByWarehouse.get(id);
-            if (warehouse.value === id) target.textContent =
-              `${day.units} received · ${day.shipped} shipped · ${day.moved} moved · ${day.adjusted} adjusted (${day.timeZone})`;
-          } catch (error) { if (warehouse.value === id) target.textContent = error.message; }
-        }
-        warehouse.onchange = refresh;
-        refresh();
+        target.textContent = "Loading today’s activity…";
+        todayActivity.then(day => {
+          target.textContent = `${day.units} received · ${day.shipped} shipped · ${day.moved} moved · ${day.adjusted} adjusted (${day.timeZone})`;
+        }).catch(error => { target.textContent = error.message; });
       }
 
       const transactionLabels = { RECEIVE: "Receiving", MOVE: "Movement", SHIP: "Shipping", ADJUST: "Adjustment" };
@@ -1417,8 +1520,16 @@
         return response.json();
       }
       async function loadRecentActivity() {
-        try { recentData = (await historyFetch("?page=0&size=5")).content; }
-        catch (error) { recentError = error.message; }
+        const attempt = ++recentRequest;
+        const params = new URLSearchParams({page: "0", size: "5"});
+        try {
+          const data = await historyFetch(warehouseUrl("", params));
+          if (attempt !== recentRequest) return;
+          recentData = data.content;
+        } catch (error) {
+          if (attempt !== recentRequest) return;
+          recentError = error.message;
+        }
         if (current === "overview") render();
       }
       async function loadHistory(page = 0) {
@@ -1430,7 +1541,7 @@
         try {
           const params = new URLSearchParams({page: String(page), size: "25"});
           if (historyType) params.set("type", historyType);
-          const data = await historyFetch("?" + params);
+          const data = await historyFetch(warehouseUrl("", params));
           if (request !== historyRequest) return;
           historyData = data;
         } catch (error) {
@@ -1502,50 +1613,94 @@
 
       function receiving() {
         return pageHead("INBOUND OPERATIONS", "Receiving", "Receive inventory and review today’s intake.", addButton("Receive inventory"))
-          + `<section class="card"><div class="card-head"><h3>Received today</h3>
-            <div class="filters"><select id="receivingWarehouse" aria-label="Warehouse"></select></div></div>
+          + `<section class="card"><div class="card-head"><h3>Received today</h3></div>
             <p id="receivingToday" role="status"></p></section>`;
       }
 
       function mountReceiving() {
-        const warehouse = el("receivingWarehouse");
         const status = el("receivingToday");
-        let seq = 0;
-        for (const option of catalog.warehouses) warehouse.add(new Option(option.name, String(option.id)));
+        const url = warehouseUrl("/api/inventory/receiving/today");
+        let sequence = 0;
         async function refresh() {
-          const id = ++seq;
-          if (!warehouse.value) {
-            status.textContent = "No active warehouse is available.";
-            return;
-          }
+          const attempt = ++sequence;
           status.textContent = "Loading today’s receipts…";
           try {
-            const report = await catalogManagement.request("/api/inventory/receiving/today?warehouseId=" + encodeURIComponent(warehouse.value));
-            if (id === seq) status.textContent = `${report.units} received · ${fmt(report.weight)} · ${report.date} (${report.timeZone})`;
+            const report = await catalogManagement.request(url);
+            if (attempt === sequence) status.textContent = `${report.units} received · ${fmt(report.weight)} · ${report.date} (${report.timeZone})`;
           } catch (error) {
-            if (id === seq) status.textContent = error.message;
+            if (attempt === sequence) status.textContent = error.message;
           }
         }
-        warehouse.onchange = refresh;
         refresh();
         return refresh;
       }
 
       function shipping() {
-        const actions = canShip ? '<button type="button" class="btn primary" id="chooseShipment">Find available inventory</button>' : "";
-        return pageHead("OUTBOUND OPERATIONS", "Shipping", "Open an available unit to ship it, or select several in Inventory.", actions)
-          + '<section class="card"><div class="card-head"><h3>Recent shipments</h3></div><div id="recentShipments" role="status">Loading shipments…</div></section>';
+        const actions = canShip && canWriteInScope()
+          ? '<button type="button" class="btn" id="chooseShipment">Find available inventory</button>'
+            + (canMove ? '<button type="button" class="btn primary" id="manageShipmentLoads">Manage outbound loads</button>' : "")
+          : "";
+        return pageHead("OUTBOUND OPERATIONS", "Shipping", "Review completed truckloads and their pallets.", actions)
+          + '<section class="card"><div class="card-head"><h3>Recent shipments</h3></div><div id="recentShipments">Loading shipments…</div></section>';
       }
 
-      function mountShipping() {
-        if (canShip) el("chooseShipment").onclick = () => {
+      const shipmentDate = value => value ? new Date(value + "Z").toLocaleString(undefined, {timeZone: "UTC"}) : "—";
+
+      async function mountShipping() {
+        if (el("chooseShipment")) el("chooseShipment").onclick = () => {
           inventoryWorkspace.setStatus("AVAILABLE");
           go("inventory");
         };
+        if (el("manageShipmentLoads")) el("manageShipmentLoads").onclick = () => go("scanner");
         const target = el("recentShipments");
-        historyFetch("?type=SHIP&page=0&size=6").then(report => {
-          target.innerHTML = activityList(report.content);
-        }).catch(error => { target.textContent = error.message; });
+        try {
+          const shipments = await catalogManagement.request(warehouseUrl("/api/inventory/shipments"));
+          target.innerHTML = shipments.length ? `<div class="activity">${shipments.map(shipment => `
+            <div class="activity-item">
+              <div class="activity-icon" aria-hidden="true">↑</div>
+              <div style="flex:1;min-width:0;overflow-wrap:anywhere">
+                <b>${escapeHtml(shipment.shippingNumber)}${shipment.loadName ? " · " + escapeHtml(shipment.loadName) : ""}</b>
+                <p>${escapeHtml(shipment.product)} · ${historyNumber(shipment.totalWeight)} lb ·
+                  ${shipment.palletCount} ${shipment.palletCount === 1 ? "pallet" : "pallets"}</p>
+                <p>Shipped from ${escapeHtml(shipment.warehouse)}${shipment.shippedFrom ? " · " + escapeHtml(shipment.shippedFrom) : ""}</p>
+                <p><time>${escapeHtml(shipmentDate(shipment.shippedAt))}</time> · Warehouse local time</p>
+                <details data-shipment="${escapeHtml(shipment.id)}" data-warehouse="${shipment.warehouseId}">
+                  <summary style="cursor:pointer;color:var(--accent)">View details</summary>
+                  <div class="table-wrap" data-shipped-pallets></div>
+                </details>
+              </div>
+            </div>`).join("")}</div>` : '<p class="subtle">No completed truckloads yet.</p>';
+
+          for (const details of target.querySelectorAll("details")) {
+            details.ontoggle = async () => {
+              if (!details.open || details.dataset.loading || details.dataset.loaded) return;
+              const panel = details.querySelector("[data-shipped-pallets]");
+              details.dataset.loading = "true";
+              panel.textContent = "Loading pallets…";
+              try {
+                const pallets = await catalogManagement.request(
+                  `/api/inventory/shipments/${details.dataset.warehouse}/${encodeURIComponent(details.dataset.shipment)}/pallets`);
+                panel.innerHTML = pallets.length ? `<table aria-label="Shipped pallets"><thead><tr>
+                  <th>Pallet</th><th>Product</th><th>Net weight</th><th>Quantity</th><th>Shipped from</th><th>Shipped at</th>
+                  </tr></thead><tbody>${pallets.map(pallet => `<tr>
+                    <td>${escapeHtml(pallet.palletNumber)}</td>
+                    <td>${escapeHtml(pallet.product)}${pallet.sku ? " · " + escapeHtml(pallet.sku) : ""}</td>
+                    <td>${historyNumber(pallet.weight)} lb</td>
+                    <td>${historyNumber(pallet.quantity)} ${escapeHtml(pallet.unitOfMeasure)}</td>
+                    <td>${escapeHtml(pallet.shippedFrom || "—")}</td>
+                    <td>${escapeHtml(shipmentDate(pallet.shippedAt))}</td>
+                  </tr>`).join("")}</tbody></table>` : "<p>No pallets recorded for this shipment.</p>";
+                details.dataset.loaded = "true";
+              } catch (error) {
+                panel.textContent = error.message + " Close and reopen to retry.";
+              } finally {
+                delete details.dataset.loading;
+              }
+            };
+          }
+        } catch (error) {
+          target.textContent = error.message;
+        }
       }
 
       function analytics() {
@@ -1568,15 +1723,7 @@
         const template = document.getElementById("warehouseProfileTemplate");
         const profile = template.content.cloneNode(true);
 
-        profile.querySelectorAll("[data-warehouse-address]").forEach((input) => {
-          const { line1, line2, city, state, postalCode, country } = input.dataset;
-          const address = [line1, line2, city, state, postalCode, country]
-            .filter((part) => part && part.trim())
-            .join(", ");
-
-          input.setAttribute("value", address || "Not configured");
-        });
-
+        profile.querySelector("[data-warehouse-count]").value = scopedCatalog().warehouses.length;
         const container = document.createElement("div");
         container.append(profile);
 
@@ -1588,6 +1735,25 @@
       }
 
 
+      async function mountWarehouseSettings() {
+        const target = el("settingsWarehouses");
+        target.textContent = "Loading warehouse profiles…";
+        try {
+          const warehouses = await catalogManagement.request(warehouseUrl("/api/warehouses"));
+          target.innerHTML = warehouses.filter(warehouse => warehouse.active).map(warehouse => {
+            const address = [warehouse.addressLine1, warehouse.addressLine2, warehouse.city,
+              warehouse.state, warehouse.postalCode, warehouse.country].filter(Boolean).join(", ");
+            return `<div class="form-grid" style="margin-top:16px">
+              <label class="field">Facility name<input readonly value="${escapeHtml(warehouse.name)}"></label>
+              <label class="field">Warehouse code<input readonly value="${escapeHtml(warehouse.code)}"></label>
+              <label class="field">Address<input readonly value="${escapeHtml(address || "Not configured")}"></label>
+            </div>`;
+          }).join("");
+        } catch (error) {
+          target.textContent = error.message;
+        }
+      }
+
       function setAvatar(profile) {
         const initials = [profile.firstName, profile.lastName]
           .map(name => Array.from((name || "").trim())[0] || "").join("").toUpperCase();
@@ -1595,11 +1761,37 @@
       }
 
       let refreshReceiving = null;
-      function render() {
+      let scannerStation = null;
+      function render(section) {
+        scannerStation?.dispose();
+        scannerStation = null;
         if (current === "account") {
           const container = document.createElement("div");
           el("content").replaceChildren(container);
           mountAccount(container, {request: catalogManagement.request, onProfileSaved: setAvatar});
+          return;
+        }
+        if (current === "connect") {
+          const container = document.createElement("div");
+          el("content").replaceChildren(container);
+          scannerStation = mountConnect(container, {
+            catalog: scopedCatalog(), stationCatalog: scopedCatalog(true),
+            warehouseId: warehouseScope.value, canShip, request: catalogManagement.request,
+            setup: () => el("scannerGuide").showModal(),
+            manageLoads: () => go("scanner")
+          });
+          return;
+        }
+        if (current === "scanner") {
+          const container = document.createElement("div");
+          el("content").replaceChildren(container);
+          if (canWriteInScope()) {
+            scannerStation = mountScannerWorkflow(container, {
+              catalog: scopedCatalog(true), canShip, request: catalogManagement.request, back: () => go("inventory")
+            });
+          } else {
+            container.innerHTML = '<h1>Scanner mode</h1><p>Inventory operations are unavailable in this warehouse scope.</p>';
+          }
           return;
         }
         if (current === "inventory") {
@@ -1617,7 +1809,7 @@
         if (current === "catalog") {
           const container = document.createElement("div");
           el("content").replaceChildren(container);
-          catalogManagement.mount(container);
+          catalogManagement.mount(container, section);
           return;
         }
         let views = {
@@ -1635,8 +1827,9 @@
         }
         if (current === "receiving") refreshReceiving = mountReceiving();
         if (current === "shipping") mountShipping();
+        if (current === "settings") mountWarehouseSettings();
         if (current === "analytics" && canViewAnalytics) {
-          mountActivityReport(el("warehouseActivity"), catalog, catalogManagement.request);
+          mountActivityReport(el("warehouseActivity"), warehouseScope.value, catalogManagement.request);
         }
       }
 
@@ -1690,23 +1883,24 @@
       };
 
       function openModal(warehouseId, locationId) {
-        if (!canReceive || receivingPending) return;
+        if (!canReceive || receivingPending || !canWriteInScope()) return;
         el("palletForm").reset();
         el("receiveError").textContent = "";
-        populateSelect("warehouseId", catalog.warehouses || [], "Select a warehouse", w => `${w.code} — ${w.name}`);
+        const warehouses = scopedCatalog(true).warehouses;
+        populateSelect("warehouseId", warehouses, "Select a warehouse", w => `${w.code} — ${w.name}`);
         populateSelect("itemId", catalog.items || [], "Select a product", item => `${item.sku} — ${item.name}`);
         populateSelect("packagingTypeId", catalog.packagingTypes || [], "Select packaging", p => p.name);
-        if (catalog.warehouses?.length === 1) el("warehouseId").value = String(catalog.warehouses[0].id);
-        if (catalog.warehouses?.some(warehouse => String(warehouse.id) === warehouseId)) {
+        if (warehouses.length === 1) el("warehouseId").value = String(warehouses[0].id);
+        if (warehouses.some(warehouse => String(warehouse.id) === warehouseId)) {
           el("warehouseId").value = warehouseId;
         }
         updateLocations();
         if (catalog.locations?.some(location => String(location.id) === locationId
-            && String(location.warehouseId) === el("warehouseId").value)) {
+            && location.locationType !== "OUTBOUND_SCAN" && String(location.warehouseId) === el("warehouseId").value)) {
           el("locationId").value = locationId;
         }
-        updateNetWeight();
-        el("modalTitle").textContent = "Receive unit";
+        updateReceivingFields();
+        el("modalTitle").textContent = usesSupersackReceiving() ? "Receive supersacks" : "Receive unit";
         el("modal").classList.add("show");
       }
 
@@ -1725,12 +1919,16 @@
         if (receivingPending || !canReceive) return;
         updateNetWeight();
         if (!el("palletForm").reportValidity()) return;
+        const supersacks = usesSupersackReceiving();
         const request = {};
-        for (const id of ["warehouseId", "locationId", "itemId", "packagingTypeId", "grossWeight", "tareWeight", "packageCount", "quantity"]) {
-          request[id] = Number(el(id).value);
-        }
-        for (const id of ["palletNumber", "labelCode", "referenceNumber", "notes"]) {
-          request[id] = el(id).value.trim();
+        const numbers = supersacks ? ["warehouseId", "itemId", "grossWeight", "packageCount"]
+          : ["warehouseId", "locationId", "itemId", "packagingTypeId", "grossWeight", "tareWeight", "packageCount", "quantity"];
+        for (const id of numbers) request[id] = Number(el(id).value);
+        if (supersacks) request.prefix = el("supersackPrefix").value;
+        else {
+          for (const id of ["palletNumber", "labelCode", "referenceNumber", "notes"]) {
+            request[id] = el(id).value.trim();
+          }
         }
         const token = document.querySelector('meta[name="_csrf"]')?.content;
         const header = document.querySelector('meta[name="_csrf_header"]')?.content;
@@ -1745,7 +1943,7 @@
         el("receiveSubmit").textContent = "Saving…";
         el("receiveError").textContent = "";
         try {
-          const response = await fetch("/api/inventory/receive", {
+          const response = await fetch("/api/inventory/receive" + (supersacks ? "/supersacks" : ""), {
             method: "POST",
             credentials: "same-origin",
             headers: { "Content-Type": "application/json", [header]: token },
@@ -1762,6 +1960,7 @@
             el("modal").classList.remove("show");
             if (current === "inventory") inventoryWorkspace.refresh();
             if (current === "receiving") refreshReceiving?.();
+            if (current === "overview") go("overview");
             toast("Inventory received.");
           }
         } catch (error) {
@@ -1820,13 +2019,13 @@
         scanRequest = lookup;
         el("scanSubmit").disabled = true;
         try {
-          const response = await fetch("/api/inventory/lookup?" + new URLSearchParams({labelCode}),
+          const response = await fetch(warehouseUrl("/api/inventory/lookup", new URLSearchParams({labelCode})),
             {headers: {Accept: "application/json"}, signal: lookup.signal, cache: "no-store"});
           if (response.redirected || response.status === 401) {
             throw new Error("Your session has expired. Sign in again.");
           }
           if (response.status === 404) {
-            throw new Error("No inventory unit with this label was found in your organization.");
+            throw new Error("No inventory unit with this label was found in the selected scope.");
           }
           if (!response.ok) throw new Error("Unable to look up this label.");
           const pallet = await response.json();
@@ -1862,7 +2061,8 @@
       }
       const inventoryEditor = createInventoryEditor({
         dialog: el("inventoryEditDialog"),
-        getCatalog: () => catalog,
+        getCatalog: () => scopedCatalog(true),
+        getWarehouseScope: () => warehouseScope.value,
         canMove,
         request: catalogManagement.request,
         onSaved: () => {
@@ -1872,6 +2072,8 @@
       });
       const inventoryWorkspace = createInventoryWorkspace({
         getCatalog: () => catalog,
+        getWarehouseScope: () => warehouseScope.value,
+        canWriteInScope,
         permissions,
         request: catalogManagement.request,
         escapeHtml,
@@ -1879,8 +2081,30 @@
         receive: openModal,
         edit: inventoryEditor.open,
         scan: openScanModal,
+        scanner: () => go("scanner"),
+        manageLocations: canAdminister && permissions.includes("MANAGE_LOCATIONS")
+          ? () => go("catalog", "locations") : null,
         notify: toast
       });
+      if (canMove) {
+        const guide = el("scannerGuide");
+        const setup = el("scannerGuideButton");
+        setup.hidden = false;
+        document.querySelector('[data-page="connect"]').hidden = false;
+        setup.onclick = () => guide.showModal();
+        guide.querySelector("[data-close]").onclick = () => guide.close();
+        guide.querySelector("[data-open-scanner]").onclick = () => {
+          guide.close();
+          go("connect");
+        };
+        listenForScannerStart(code => {
+          if (current !== "connect") go("scanner");
+          void scannerStation?.submitScan(code);
+        }, {
+          canShip,
+          paused: () => current === "scanner" || !!document.querySelector("dialog[open], .modal-backdrop.show")
+        });
+      }
       go("overview");
 
 </script>

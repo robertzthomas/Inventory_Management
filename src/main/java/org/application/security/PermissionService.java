@@ -1,9 +1,12 @@
 package org.application.security;
 
+import org.application.entity.Warehouse;
+import org.application.repo.WarehouseRepository;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Objects;
 import java.util.Set;
 
 @Service
@@ -12,10 +15,31 @@ public class PermissionService {
 
     private final OrganizationContext organizationContext;
 
-    public PermissionService(
-            OrganizationContext organizationContext) {
+    private final WarehouseRepository warehouses;
 
+    public PermissionService(OrganizationContext organizationContext, WarehouseRepository warehouses) {
         this.organizationContext = organizationContext;
+        this.warehouses = warehouses;
+    }
+
+    public Long getAdminHomeWarehouseId() {
+        var membership = organizationContext.getCurrentMembership();
+        if (OrganizationRoleType.fromDisplayName(membership.getRole().getName())
+                .orElse(null) != OrganizationRoleType.ADMIN) {
+            return null;
+        }
+        if (membership.getHomeWarehouseId() != null) {
+            return membership.getHomeWarehouseId();
+        }
+        return warehouses.findFirstByOrganization_IdOrderByIdAsc(membership.getOrganization().getId())
+                .map(Warehouse::getId).orElse(null);
+    }
+
+    public void requireWarehouseWrite(Long warehouseId) {
+        Long home = getAdminHomeWarehouseId();
+        if (home != null && !Objects.equals(home, warehouseId)) {
+            throw new AccessDeniedException("This warehouse is read only for your account");
+        }
     }
 
     public Set<Permission> getCurrentPermissions() {
