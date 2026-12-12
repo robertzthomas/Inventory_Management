@@ -42,8 +42,10 @@
     let fits = dimensionsValid;
     images.forEach((image, index) => {
       const modules = Number(image.dataset.modules);
-      const dotsPerModule = Math.floor(maxQrSize / (modules * millimetersPerDot));
       const label = labels[index];
+      const qrLimit = label.classList.contains("product-label")
+        ? Math.min(maxQrSize, height * .54, width * .65) : maxQrSize;
+      const dotsPerModule = Math.floor(qrLimit / (modules * millimetersPerDot));
       const labelFits = dimensionsValid && dotsPerModule >= minDots;
       fits = fits && labelFits;
       label.hidden = !labelFits;
@@ -55,6 +57,9 @@
     });
 
     const copiesValid = !copies || copies.validity.valid;
+    if (copiesValid && copies) {
+      labels.forEach(label => setCopyNumber(label, 1));
+    }
     const imagesReady = images.every(image => image.complete && image.naturalWidth > 0);
     const imageFailed = images.some(image => image.complete && image.naturalWidth === 0);
     const message = !dimensionsValid
@@ -70,14 +75,21 @@
     return !print.disabled;
   }
 
+  function setCopyNumber(label, copy) {
+    const number = label.querySelector("[data-copy-number]");
+    if (number) number.textContent = `(Label ${copy} of ${copies.valueAsNumber})`;
+  }
+
   function prepareBatch() {
     if (!batch) return;
     batch.replaceChildren();
     if (!updatePreview()) return;
     const pages = document.createDocumentFragment();
     for (const label of labels) {
-      for (let copy = 0; copy < copies.valueAsNumber; copy++) {
-        pages.append(label.cloneNode(true));
+      for (let copy = 1; copy <= copies.valueAsNumber; copy++) {
+        const page = label.cloneNode(true);
+        setCopyNumber(page, copy);
+        pages.append(page);
       }
     }
     batch.append(pages);

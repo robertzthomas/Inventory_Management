@@ -416,7 +416,10 @@ class Suite:
             """).split("\t")
             pallet_id = f"{prefix}-BIN2260087-{position}"
             assert values == [pallet_id, pallet_id, str(stage), "3", "77.000", "6123.000", "6123.000"]
-            assert pallet_id in self.http(admin, f"/inventory/labels/{unit}")[2]
+            code, _, label = self.http(admin, f"/inventory/labels/{unit}")
+            assert code == 200 and pallet_id in label
+            assert f'<span class="load-number">{prefix}-BIN2260087</span>' in label
+            assert f"Unit #:{position} -" in label and "NW: 6123 Lbs" in label
             assert self.http(admin, path, receipt, csrf=token)[0] == 400
         assert self.http(admin, loads, new_load, csrf=token)[0] == 204
         code, _, body = self.http(admin, load_query)
@@ -434,8 +437,11 @@ class Suite:
         label_path = f"/inventory/receiving/labels?warehouseId={warehouse}&loadCode={load_code}"
         code, _, body = self.http(admin, label_path)
         assert code == 200, body
-        assert body.count('class="label"') == 3
+        assert body.count('class="label product-label"') == 3
         assert all(f"{load_code}-{position}" in body for position in (1, 2, 3))
+        assert body.count(f'<span class="load-number">{load_code}</span>') == 3
+        assert all(f"Unit #:{position} -" in body for position in (1, 2, 3))
+        assert "NW: " in body
         assert "MLO-BIN2260087-1" not in body
         assert 'id="labelCopies"' in body and 'value="3"' in body
         assert self.http(admin, label_path.replace(load_code, "CLO-BIN2260125"))[0] == 404
