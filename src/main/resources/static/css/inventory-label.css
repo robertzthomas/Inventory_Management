@@ -55,6 +55,36 @@ button:disabled { opacity: .55; cursor: default; }
 }
 .label-code { font-family: monospace; }
 
+.product-label {
+  flex: none;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: min(2mm, calc(var(--label-height) * .04)) min(4mm, calc(var(--label-width) * .05));
+  gap: min(2.5mm, calc(var(--label-height) * .029));
+}
+.product-label img { flex: none; }
+.product-sku {
+  max-width: 100%;
+  font-size: min(calc(var(--label-width) * .096), calc(var(--label-height) * .145));
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+.product-details {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 .35em;
+  font-size: min(calc(var(--label-width) * .044), calc(var(--label-height) * .072));
+  font-weight: 700;
+  line-height: 1.1;
+}
+.product-footer {
+  font-size: min(calc(var(--label-width) * .029), calc(var(--label-height) * .047));
+  font-weight: 700;
+  line-height: 1.15;
+  text-decoration: underline;
+}
+
 @media print {
   :root, body { background: white; }
   .controls { display: none; }

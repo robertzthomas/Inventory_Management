@@ -8,7 +8,7 @@
   <style id="labelPageSize">@page { size: 101.6mm 152.4mm; margin: 0; }</style>
   <script defer src="/js/inventory-label.js" th:src="@{/js/inventory-label.js}"></script>
 </head>
-<body>
+<body th:with="numbered=${loadCode != null or (label != null and label.productPrint != null)}">
   <main class="workspace">
     <section class="controls" aria-labelledby="label-heading">
       <p><a href="/" th:href="@{/}">Return to dashboard</a></p>
@@ -37,8 +37,8 @@
         </div>
         <label for="labelPreset">Label stock</label>
         <select id="labelPreset">
-          <option value="101.6,152.4">4 × 6 in</option>
-          <option value="76.2,50.8">3 × 2 in</option>
+          <option value="101.6,152.4" th:selected="${!numbered}">4 × 6 in</option>
+          <option value="76.2,50.8" th:selected="${numbered}">3 × 2 in</option>
           <option value="50.8,25.4">2 × 1 in</option>
           <option value="25.4,25.4">1 × 1 in</option>
           <option value="152.4,101.6" hidden disabled>6 × 4 in</option>
@@ -49,24 +49,36 @@
           <label>Width (mm) <input id="labelWidth" type="number" min="25.4" max="115" step="0.1" required value="101.6"></label>
           <label>Height (mm) <input id="labelHeight" type="number" min="25.4" max="300" step="0.1" required value="152.4"></label>
         </div>
-        <label th:if="${loadCode != null}" for="labelCopies">Copies per label
-          <input id="labelCopies" type="number" min="1" max="100" step="1" value="3" required>
+        <label th:if="${numbered}" for="labelCopies">Copies per label
+          <input id="labelCopies" type="number" min="1" max="100" step="1" th:value="${loadCode != null ? 3 : 1}" required>
         </label>
-        <p th:if="${loadCode != null}" id="labelPrintCount" role="status"></p>
+        <p th:if="${numbered}" id="labelPrintCount" role="status"></p>
         <p class="hint">Select the matching printer and loaded stock in the print dialog. Use actual size (100%) with headers and footers off.</p>
         <p id="labelError" role="alert" hidden></p>
         <button id="printLabel" type="submit" th:text="${loadCode == null ? 'Print label' : 'Print load labels'}" disabled>Print label</button>
       </form>
     </section>
 
-    <div class="preview" id="labelPreview" th:classappend="${loadCode != null ? 'batch-preview' : ''}">
-      <article class="label" th:each="entry : ${labels}" th:attr="aria-label=${entry.palletNumber}">
-        <strong class="pallet-number" th:text="${entry.palletNumber}"></strong>
+    <div class="preview" id="labelPreview" th:classappend="${numbered ? 'batch-preview' : ''}">
+      <article class="label" th:each="entry : ${labels}" th:attr="aria-label=${entry.palletNumber}"
+               th:classappend="${entry.productPrint != null ? 'product-label' : ''}">
+        <strong th:unless="${entry.productPrint != null}" class="pallet-number" th:text="${entry.palletNumber}"></strong>
+        <strong th:if="${entry.productPrint != null}" class="product-sku" th:text="${entry.productPrint.sku}"></strong>
         <img th:src="${entry.qrImage}" th:attr="data-modules=${entry.modules}" alt="Inventory label QR code">
-        <span class="label-code" th:text="${entry.labelCode}"></span>
+        <span th:unless="${entry.productPrint != null}" class="label-code" th:text="${entry.labelCode}"></span>
+        <th:block th:if="${entry.productPrint != null}" th:with="details=${entry.productPrint}">
+          <div class="product-details">
+            <span class="load-number" th:text="${details.loadNumber}"></span>
+            <span aria-hidden="true">_</span>
+            <span class="net-weight" th:text="|NW: ${details.netWeight} Lbs|"></span>
+          </div>
+          <div class="product-footer">
+            <span th:text="|${details.date} - Unit #:${details.unitNumber} - |"></span><span data-copy-number>(Label 1 of 1)</span>
+          </div>
+        </th:block>
       </article>
     </div>
-    <div id="printBatch" th:if="${loadCode != null}" aria-hidden="true"></div>
+    <div id="printBatch" th:if="${numbered}" aria-hidden="true"></div>
   </main>
 </body>
 </html>

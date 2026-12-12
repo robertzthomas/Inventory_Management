@@ -18,15 +18,25 @@ import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
+import java.util.regex.Pattern;
 
 @Service
 @Transactional(readOnly = true)
 public class InventoryLabelService {
+
+    private static final Pattern LOAD_PALLET = Pattern.compile("((?:CLO|MLO)-BIN[1-9][0-9]{6})-([1-9][0-9]*)");
+    private static final DateTimeFormatter LABEL_DATE = DateTimeFormatter.ofPattern("M/d/uuuu");
 
     private final InventoryUnitRepository inventoryUnits;
     private final LocationRepository locations;
@@ -50,12 +60,18 @@ public class InventoryLabelService {
         permissions.requirePermission(Permission.VIEW_INVENTORY);
         Long organizationId = organizationContext.getCurrentOrganizationId();
         return inventoryUnits.findByOrganization_IdAndId(organizationId, inventoryUnitId)
-                .map(unit -> label(unit.getPalletNumber(), unit.getItem().getName(), unit.getLabelCode()));
+                .map(unit -> label(unit.getPalletNumber(), unit.getItem().getName(), unit.getLabelCode(),
+                        productPrint(unit.getPalletNumber(), unit.getItem().getSku(), unit.getNetWeight(),
+                                () -> receiving.receiptDate(organizationId, inventoryUnitId).orElseGet(() ->
+                                        unit.getCreatedAt().atOffset(ZoneOffset.UTC)
+                                                .atZoneSameInstant(ZoneId.of(unit.getWarehouse().getTimeZone())).toLocalDate()))));
     }
 
     public List<Label> getReceivingLoadLabels(Long warehouseId, String loadCode) {
         return receiving.receipts(warehouseId, loadCode).rows().stream()
-                .map(row -> label(row.palletNumber(), row.product(), row.labelCode()))
+                .map(row -> label(row.palletNumber(), row.product(), row.labelCode(),
+                        productPrint(row.palletNumber(), row.sku(), row.weight(),
+                                () -> row.receivedAt().atZone(ZoneId.of(row.warehouseTimeZone())).toLocalDate())))
                 .toList();
     }
 
@@ -85,8 +101,19 @@ public class InventoryLabelService {
     }
 
     private Label label(String title, String description, String code) {
+        return label(title, description, code, null);
+    }
+
+    private Label label(String title, String description, String code, ProductPrint productPrint) {
         BitMatrix modules = encode(code);
-        return new Label(title, description, code, modules.getWidth(), toDataUrl(modules));
+        return new Label(title, description, code, modules.getWidth(), toDataUrl(modules), productPrint);
+    }
+
+    private ProductPrint productPrint(String pallet, String sku, BigDecimal netWeight, Supplier<LocalDate> date) {
+        var parts = LOAD_PALLET.matcher(pallet);
+        if (!parts.matches()) return null;
+        return new ProductPrint(sku, parts.group(1), parts.group(2),
+                netWeight.stripTrailingZeros().toPlainString(), LABEL_DATE.format(date.get()));
     }
 
     private BitMatrix encode(String text) {
@@ -117,6 +144,8 @@ public class InventoryLabelService {
         }
     }
 
-    public record Label(String palletNumber, String product, String labelCode, int modules, String qrImage) {
+    public record ProductPrint(String sku, String loadNumber, String unitNumber, String netWeight, String date) {}
+
+    public record Label(String palletNumber, String product, String labelCode, int modules, String qrImage, ProductPrint productPrint) {
     }
 }

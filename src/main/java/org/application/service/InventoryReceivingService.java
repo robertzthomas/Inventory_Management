@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @Validated
@@ -122,7 +123,7 @@ public class InventoryReceivingService {
         var receipts = jdbc.query("""
                 SELECT line.id, u.id AS unit_id, w.id AS warehouse_id, w.name AS warehouse,
                        w.time_zone, tx.transaction_utc, tx.transaction_date, u.pallet_number, u.label_code,
-                       item.name AS product, loc.code AS location, u.net_weight, u.status
+                       item.name AS product, item.sku, loc.code AS location, u.net_weight, u.status
                 FROM inventory_transactions tx
                 JOIN inventory_transaction_lines line
                     ON line.organization_id = tx.organization_id AND line.transaction_id = tx.id
@@ -135,7 +136,7 @@ public class InventoryReceivingService {
                 """ + filter, (row, index) -> new ReceiptRow(row.getLong("id"), row.getLong("unit_id"),
                 row.getLong("warehouse_id"), row.getString("warehouse"), receiptTime(row),
                 row.getString("pallet_number"), row.getString("label_code"), row.getString("product"), row.getString("location"),
-                row.getBigDecimal("net_weight"), row.getString("status")),
+                row.getBigDecimal("net_weight"), row.getString("status"), row.getString("sku"), row.getString("time_zone")),
                 parameters.toArray());
         return new ReceiptDay(day, zone.getId(), receipts.stream()
                 .filter(row -> !row.receivedAt().isAfter(now)
@@ -209,10 +210,24 @@ public class InventoryReceivingService {
                 : utc.toInstant(ZoneOffset.UTC);
     }
 
+    Optional<LocalDate> receiptDate(long organizationId, long unitId) {
+        return jdbc.query("""
+                SELECT tx.transaction_utc, tx.transaction_date, w.time_zone
+                FROM inventory_transaction_lines line
+                JOIN inventory_transactions tx
+                    ON tx.organization_id = line.organization_id AND tx.id = line.transaction_id
+                JOIN warehouses w ON w.organization_id = tx.organization_id AND w.id = tx.warehouse_id
+                WHERE line.organization_id = ? AND line.inventory_unit_id = ? AND tx.transaction_type = 'RECEIVE'
+                ORDER BY line.id LIMIT 1
+                """, (row, index) -> receiptTime(row).atZone(ZoneId.of(row.getString("time_zone"))).toLocalDate(),
+                organizationId, unitId).stream().findFirst();
+    }
+
     public record ReceiptDay(LocalDate date, String timeZone, List<ReceiptRow> rows) {}
 
     public record ReceiptRow(long id, long unitId, long warehouseId, String warehouse, Instant receivedAt,
-                             String palletNumber, String labelCode, String product, String location, BigDecimal weight, String status) {}
+                             String palletNumber, String labelCode, String product, String location, BigDecimal weight,
+                             String status, String sku, String warehouseTimeZone) {}
 
     private record ReceiptTarget(long unitId, long warehouseId, Instant receivedAt, String loadCode) {}
 
