@@ -41,3 +41,4 @@
     .success { color: #a8e8c8; background: #45c48618; border: 1px solid #45c48644; }
     .footer { margin-top: 23px; color: #718096; text-align: center; font-size: 11px; }
     @media (max-width: 480px) { .card { padding: 27px 22px; } .brand { margin-bottom: 24px; } }
+    @media (max-width: 760px), (pointer: coarse) { input { font-size: 16px; } }

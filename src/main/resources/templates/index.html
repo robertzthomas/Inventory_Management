@@ -901,8 +901,14 @@
       .toast.show {
         display: block;
       }
-      .mobile-menu {
+      .mobile-menu, .mobile-menu-close, .nav-backdrop {
         display: none;
+      }
+      .topbar-start {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
       }
       @media (max-width: 1100px) {
         .stats {
@@ -912,28 +918,70 @@
           grid-template-columns: 1fr;
         }
       }
-      @media (max-width: 760px) {
+      @media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+        body.nav-open { overflow: hidden; }
         .app {
-          grid-template-columns: 1fr;
+          grid-template-columns: minmax(0, 1fr);
         }
         .sidebar {
           position: fixed;
-          z-index: 8;
+          z-index: 9;
           inset: 0 auto 0 0;
-          width: 250px;
+          width: min(320px, calc(100% - 32px));
+          gap: 16px;
+          padding: 0 16px max(16px, env(safe-area-inset-bottom));
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          scroll-padding-top: 66px;
+          pointer-events: none;
+          visibility: hidden;
           transform: translateX(-100%);
-          transition: 0.2s;
+          transition: transform 0.2s, visibility 0s 0.2s;
           box-shadow: var(--shadow);
         }
+        .sidebar > * { flex: none; }
         .sidebar.open {
           transform: translateX(0);
+          visibility: visible;
+          pointer-events: auto;
+          transition-delay: 0s;
         }
-        .mobile-menu {
+        .sidebar .brand {
+          position: sticky;
+          top: 0;
+          z-index: 1;
+          padding: max(12px, env(safe-area-inset-top)) 0 12px;
+          background: var(--panel);
+          border-bottom: 1px solid var(--line);
+          gap: 8px;
+        }
+        .sidebar .brand strong { font-size: 13px; }
+        .sidebar .brand small { font-size: 9px; }
+        .sidebar .nav button { min-height: 44px; }
+        .nav-backdrop:not([hidden]) {
+          display: block;
+          position: fixed;
+          inset: 0;
+          z-index: 8;
+          background: #0008;
+          touch-action: none;
+        }
+        .mobile-menu, .mobile-menu-close {
           display: inline-grid;
+          place-items: center;
+          width: 44px;
+          height: 44px;
+          flex: none;
+        }
+        .mobile-menu-close { margin-inline-start: auto; }
+        .mobile-menu svg, .mobile-menu-close svg {
+          width: 21px;
+          height: 21px;
         }
         .topbar {
-          padding: 0 16px;
+          padding: 0 12px;
           height: 65px;
+          gap: 8px;
         }
         .content {
           padding: 22px 16px;
@@ -941,6 +989,15 @@
         .search input {
           width: 150px;
         }
+        input:not([type="checkbox"], [type="radio"]), .field textarea, select {
+          font-size: 16px;
+        }
+        .filters > label, .filters > input, .filters select {
+          min-inline-size: 0;
+          max-inline-size: 100%;
+        }
+        .inventory-filters label { grid-template-columns: minmax(0, 1fr); }
+        .filters select { text-overflow: ellipsis; }
         .page-head {
           flex-direction: column;
         }
@@ -965,10 +1022,22 @@
           flex-direction: column;
         }
         .form-grid {
-          grid-template-columns: 1fr;
+          grid-template-columns: minmax(0, 1fr);
         }
         .field.full {
           grid-column: auto;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .sidebar { transition: none; }
+      }
+      @media (max-width: 540px) {
+        .search, .crumb-prefix { display: none; }
+        .topbar-start, .top-actions { gap: 6px; }
+        .crumb {
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
       }
       @media (max-width: 420px) {
@@ -977,12 +1046,6 @@
         }
         .stat-value {
           font-size: 22px;
-        }
-        .top-actions {
-          gap: 6px;
-        }
-        .search {
-          display: none;
         }
         .donut-wrap {
           flex-direction: column;
@@ -997,7 +1060,7 @@
 </head>
 <body>
 <div class="app">
-    <aside class="sidebar" id="sidebar">
+    <aside class="sidebar" id="sidebar" aria-label="Navigation and warehouse scope">
         <div class="brand">
             <img
                     class="logo"
@@ -1008,6 +1071,11 @@
                 <strong>NORTHLINE DIGITAL</strong>
                 <small>INVENTORY MANAGEMENT</small>
             </div>
+            <button class="icon-btn mobile-menu-close" id="menuClose" type="button" aria-label="Close navigation">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="m6 6 12 12M18 6 6 18"/>
+                </svg>
+            </button>
         </div>
         <div>
             <div class="nav-label">WORKSPACE</div>
@@ -1060,12 +1128,18 @@
             <small id="warehouseReadOnly" hidden>Read only</small>
         </div>
     </aside>
-    <main>
+    <div class="nav-backdrop" id="navBackdrop" hidden></div>
+    <main id="dashboardMain">
         <header class="topbar">
-            <div style="display: flex; align-items: center; gap: 12px">
-                <button class="icon-btn mobile-menu" id="menuBtn">☰</button>
+            <div class="topbar-start">
+                <button class="icon-btn mobile-menu" id="menuBtn" type="button"
+                        aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false" aria-haspopup="dialog">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <path d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
                 <div class="crumb">
-                    Northline Digital <span style="padding: 0 7px">/</span>
+                    <span class="crumb-prefix">Northline Digital <span style="padding: 0 7px">/</span></span>
                     <b id="crumb">Overview</b>
                 </div>
             </div>
@@ -1098,7 +1172,7 @@
                 </div>
             </div>
         </header>
-        <div class="content" id="content"></div>
+        <div class="content" id="content" tabindex="-1"></div>
     </main>
 </div>
 <dialog class="edit-dialog" id="scannerGuide" aria-labelledby="scannerGuideTitle">
@@ -1445,6 +1519,47 @@
       document.querySelector('[data-page="analytics"]').hidden = !canViewAnalytics;
       const el = (id) => document.getElementById(id);
       let receivingPending = false;
+      const compactLayout = matchMedia("(max-width: 760px), (pointer: coarse) and (max-height: 500px)");
+      const touchLayout = matchMedia("(pointer: coarse)");
+      const menu = el("sidebar");
+      const menuButton = el("menuBtn");
+      const menuClose = el("menuClose");
+      const navBackdrop = el("navBackdrop");
+
+      function setNavigation(open, restoreFocus = true) {
+        const wasOpen = menu.classList.contains("open");
+        menu.classList.toggle("open", open);
+        document.body.classList.toggle("nav-open", open);
+        el("dashboardMain").inert = open;
+        navBackdrop.hidden = !open;
+        menuButton.setAttribute("aria-expanded", String(open));
+        if (open) {
+          menu.setAttribute("role", "dialog");
+          menu.setAttribute("aria-modal", "true");
+          menuClose.focus({preventScroll: true});
+        } else {
+          menu.removeAttribute("role");
+          menu.removeAttribute("aria-modal");
+          if (wasOpen && restoreFocus && compactLayout.matches) menuButton.focus({preventScroll: true});
+        }
+      }
+
+      menuButton.onclick = () => setNavigation(true);
+      menuClose.onclick = navBackdrop.onclick = () => setNavigation(false);
+      compactLayout.addEventListener("change", () => setNavigation(false, false));
+      menu.addEventListener("keydown", event => {
+        if (!menu.classList.contains("open") || event.defaultPrevented) return;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          setNavigation(false);
+        } else if (event.key === "Tab") {
+          const first = menuClose;
+          const last = warehouseScope;
+          if (event.shiftKey ? document.activeElement !== first : document.activeElement !== last) return;
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        }
+      });
 
       const catalogManagement = createCatalogManagement({
         permissions,
@@ -1534,6 +1649,8 @@
       function go(page, section) {
         if (adminPages.has(page) && !canAdminister) return;
         if ((page === "scanner" || page === "connect") && !canMove) return;
+        const changedPage = current !== page;
+        const fromMobileMenu = menu.classList.contains("open");
         current = page;
         if (page === "account") el("accountButton").setAttribute("aria-current", "page");
         else el("accountButton").removeAttribute("aria-current");
@@ -1556,7 +1673,7 @@
           catalog: "Catalog",
           users: "Users",
         }[page];
-        document.getElementById("sidebar").classList.remove("open");
+        setNavigation(false, !changedPage);
         if (page === "overview") {
           todayActivity = catalogManagement.request(warehouseUrl("/api/inventory/receiving/today"));
           overviewData = null;
@@ -1566,6 +1683,10 @@
         }
         if (page === "activity") historyData = null;
         render(section);
+        if (changedPage && compactLayout.matches) {
+          window.scrollTo(0, 0);
+          if (fromMobileMenu) el("content").focus({preventScroll: true});
+        }
         if (page === "activity") loadHistory(0);
         if (page === "overview") {
           loadOverview();
@@ -1581,8 +1702,6 @@
         document.getElementById("themeToggle").textContent =
           root.dataset.theme === "light" ? "☾" : "☼";
       };
-      document.getElementById("menuBtn").onclick = () =>
-        document.getElementById("sidebar").classList.toggle("open");
       document.getElementById("globalSearch").addEventListener("input", (e) => {
         inventoryWorkspace.setSearch(e.target.value);
         if (e.target.value && current !== "inventory") go("inventory");
@@ -2160,6 +2279,7 @@
           scannerStation = mountConnect(container, {
             catalog: scopedCatalog(), stationCatalog: scopedCatalog(true),
             warehouseId: warehouseScope.value, canShip, request: catalogManagement.request,
+            focusOnMount: !compactLayout.matches && !touchLayout.matches,
             setup: () => el("scannerGuide").showModal(),
             manageLoads: () => go("scanner")
           });
@@ -2170,7 +2290,8 @@
           el("content").replaceChildren(container);
           if (canOperateInScope()) {
             scannerStation = mountScannerWorkflow(container, {
-              catalog: scopedCatalog(true), canShip, request: catalogManagement.request, back: () => go("inventory")
+              catalog: scopedCatalog(true), canShip, request: catalogManagement.request, back: () => go("inventory"),
+              focusOnMount: !compactLayout.matches && !touchLayout.matches
             });
           } else {
             container.innerHTML = '<h1>Scanner mode</h1><p>Inventory operations are unavailable in this warehouse scope.</p>';
@@ -2494,7 +2615,7 @@
           void scannerStation?.submitScan(code);
         }, {
           canShip,
-          paused: () => !canOperateInScope() || current === "scanner" || !!document.querySelector("dialog[open], .modal-backdrop.show")
+          paused: () => !canOperateInScope() || menu.classList.contains("open") || !!document.querySelector("dialog[open], .modal-backdrop.show")
         });
       }
       go("overview");
