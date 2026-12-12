@@ -1,4 +1,4 @@
-function createCatalogManagement({ permissions, getCatalog, refreshCatalog, notify }) {
+function createCatalogManagement({ permissions, getCatalog, getWarehouseScope, canWriteInScope, refreshCatalog, notify }) {
   const catalogs = {
     items: {
       label: "Products", singular: "product", permission: "MANAGE_ITEMS",
@@ -46,6 +46,8 @@ function createCatalogManagement({ permissions, getCatalog, refreshCatalog, noti
   async function request(path, method = "GET", body) {
     const headers = { Accept: "application/json" };
     if (method !== "GET") {
+      if (!canWriteInScope()) throw new Error("Select your home warehouse to make changes.");
+      headers["X-Warehouse-Scope"] = getWarehouseScope();
       const token = document.querySelector('meta[name="_csrf"]')?.content;
       const header = document.querySelector('meta[name="_csrf_header"]')?.content;
       if (!token || !header) throw new Error("Reload the dashboard before making changes.");
@@ -59,6 +61,7 @@ function createCatalogManagement({ permissions, getCatalog, refreshCatalog, noti
     if (response.redirected || response.status === 401) {
       throw new Error("Your session has expired. Reload the dashboard to sign in.");
     }
+    if (response.status === 204) return;
     const result = await response.json().catch(() => null);
     if (!response.ok) {
       const details = Object.values(result?.errors || {});
@@ -68,7 +71,7 @@ function createCatalogManagement({ permissions, getCatalog, refreshCatalog, noti
     return result;
   }
 
-  function mount(root) {
+  function mount(root, section) {
     if (!selected) return;
     root.innerHTML = `
       <div class="page-head"><div><h1>Catalog</h1></div></div>
@@ -81,7 +84,7 @@ function createCatalogManagement({ permissions, getCatalog, refreshCatalog, noti
     for (const tab of root.querySelectorAll("[data-catalog]")) {
       tab.addEventListener("click", () => openSection(tab.dataset.catalog));
     }
-    openSection(selected);
+    openSection(allowed.includes(section) ? section : selected);
 
     function openSection(key) {
       selected = key;
@@ -101,7 +104,11 @@ function createCatalogManagement({ permissions, getCatalog, refreshCatalog, noti
     const config = catalogs[key];
     const endpoint = "/api/" + key;
     const isLocation = key === "locations";
+    const recordWarehouse = record => isLocation ? record.warehouseId : key === "warehouses" ? record.id : null;
+    const writable = canWriteInScope();
+    const inScope = id => !getWarehouseScope() || String(id) === getWarehouseScope();
     let records = [];
+    const sort = {};
     let ready = false;
     let busy = false;
 
@@ -125,6 +132,7 @@ function createCatalogManagement({ permissions, getCatalog, refreshCatalog, noti
     const list = panel.querySelector("[data-records]");
     const add = panel.querySelector("[data-new]");
     const refresh = panel.querySelector("[data-refresh]");
+    add.hidden = !writable || (isLocation && !getCatalog().warehouses.some(warehouse => inScope(warehouse.id)));
 
     status.value = filters.get(key) || "all";
     status.addEventListener("change", () => {
@@ -160,7 +168,10 @@ function createCatalogManagement({ permissions, getCatalog, refreshCatalog, noti
       setBusy(true);
       if (!ready) list.textContent = "Loading…";
       try {
-        records = await request(endpoint);
+        const warehouseId = getWarehouseScope();
+        const query = warehouseId && (isLocation || key === "warehouses")
+          ? "?" + new URLSearchParams({warehouseId}) : "";
+        records = await request(endpoint + query);
         ready = true;
         renderRows();
       } catch (error) {
@@ -174,30 +185,35 @@ function createCatalogManagement({ permissions, getCatalog, refreshCatalog, noti
     function renderRows() {
       if (!ready) return;
       const visible = records.filter(record =>
-        status.value === "all" || record.active === (status.value === "active"));
+        (recordWarehouse(record) == null || inScope(recordWarehouse(record))) &&
+        (status.value === "all" || record.active === (status.value === "active")));
       if (!visible.length) {
         list.textContent = "No records match this filter.";
         return;
       }
       const byId = new Map(records.map(record => [record.id, record]));
+      const home = getCatalog().homeWarehouseId;
       const rows = visible.map(record => {
+        const warehouseId = recordWarehouse(record);
+        const readOnly = !writable || (warehouseId != null && warehouseId !== home);
         const cells = config.columns.map(([field]) => {
           const value = field === "parentLocationId"
             ? byId.get(record.parentLocationId)?.code : record[field];
           return `<td>${escape(value || "—")}</td>`;
         }).join("");
         return `<tr>${cells}<td>${record.active ? "Active" : "Inactive"}</td>
-          <td><div class="catalog-toolbar" style="margin-bottom:0">
+          <td>${readOnly ? "Read only" : `<div class="catalog-toolbar" style="margin-bottom:0">
             <button type="button" class="btn" data-edit="${escape(record.id)}">Edit</button>
             <button type="button" class="btn" data-toggle="${escape(record.id)}">
               ${record.active ? "Deactivate" : "Activate"}
             </button>
-          </div></td></tr>`;
+          </div>`}</td></tr>`;
       }).join("");
       list.innerHTML = `<div class="table-wrap"><table aria-label="${config.label}">
         <thead><tr>${config.columns.map(([, label]) => `<th scope="col">${label}</th>`).join("")}
         <th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
         <tbody>${rows}</tbody></table></div>`;
+      sortableTable(list.querySelector("table"), sort);
     }
 
     async function handleRowAction(event) {
@@ -233,9 +249,16 @@ function createCatalogManagement({ permissions, getCatalog, refreshCatalog, noti
             ${config.fields.map(([name, label, length, required, fallback]) =>
               `<label class="field"><span>${label}</span>
                 <input name="${name}" maxlength="${length}" ${required ? "required" : ""}
+                  ${isLocation && name === "locationType" ? 'list="catalog-location-types"' : ""}
                   value="${escape(record ? record[name] : fallback)}">
               </label>`).join("")}
           </div>
+          ${isLocation ? `<datalist id="catalog-location-types">
+            <option value="STORAGE">Storage</option>
+            <option value="STAGING">Inbound staging</option>
+            <option value="OUTBOUND_SCAN">Outbound staging</option>
+            <option value="SHIPPING">Shipping dock</option>
+          </datalist>` : ""}
           <p class="negative catalog-error" data-form-error role="alert" hidden></p>
           <div class="form-actions">
             <button type="button" class="btn" data-cancel>Cancel</button>
@@ -281,7 +304,9 @@ function createCatalogManagement({ permissions, getCatalog, refreshCatalog, noti
         ? `<label class="field"><span>Warehouse</span><input readonly value="${escape(record.warehouseName)}"></label>`
         : `<label class="field"><span>Warehouse</span><select name="warehouseId" required>
             <option value="">Select a warehouse</option>
-            ${getCatalog().warehouses.map(option =>
+            ${getCatalog().warehouses.filter(option =>
+              inScope(option.id) && option.id === getCatalog().homeWarehouseId
+            ).map(option =>
               `<option value="${escape(option.id)}">${escape(option.code)} — ${escape(option.name)}</option>`).join("")}
           </select></label>`;
       return warehouse + `<label class="field"><span>Parent location</span>

@@ -41,6 +41,8 @@ public class InventoryTransactionController {
             @RequestParam(name = "type", required = false)
             InventoryTransactionType transactionType,
 
+            @RequestParam(required = false) Long warehouseId,
+
             @RequestParam(name = "page", defaultValue = "0")
             int page,
 
@@ -65,6 +67,7 @@ public class InventoryTransactionController {
         Page<InventoryTransactionDto> transactions =
                 transactionService.getTransactions(
                         transactionType,
+                        warehouseId,
                         pageable
                 );
 

@@ -1,4 +1,4 @@
-function createUserManagement({ request, currentUserId, notify }) {
+function createUserManagement({ request, currentUserId, canWriteInScope, notify }) {
   const roles = {
     ADMIN: "Organization Administrator",
     MANAGER: "Warehouse Manager",
@@ -7,6 +7,7 @@ function createUserManagement({ request, currentUserId, notify }) {
   };
 
   return function mount(container) {
+    const writable = canWriteInScope();
     container.innerHTML = `
       <div class="page-head"><div><h1>Users</h1></div>
         <div class="head-actions">
@@ -26,7 +27,7 @@ function createUserManagement({ request, currentUserId, notify }) {
         </table>
       </div>
       <section class="card" style="margin-top:16px" aria-labelledby="invite-heading">
-        <h2 id="invite-heading">Invite a user</h2>
+        ${writable ? `<h2>Invite a user</h2>
         <form data-invite>
           <div class="form-grid">
             <label class="field"><span>Email</span>
@@ -38,8 +39,8 @@ function createUserManagement({ request, currentUserId, notify }) {
             </label>
           </div>
           <div class="form-actions"><button type="submit" class="btn primary">Send invitation</button></div>
-        </form>
-        <h3>Invitations</h3>
+        </form>` : ""}
+        <h3 id="invite-heading">Invitations</h3>
         <div data-invitations></div>
       </section>`;
     const table = container.querySelector("table");
@@ -52,8 +53,9 @@ function createUserManagement({ request, currentUserId, notify }) {
     const inviteList = container.querySelector("[data-invitations]");
     let busy = false;
     let users = [];
+    const sort = {};
 
-    inviteForm.addEventListener("submit", event => {
+    inviteForm?.addEventListener("submit", event => {
       event.preventDefault();
       const payload = Object.fromEntries(new FormData(inviteForm));
       payload.email = payload.email.trim();
@@ -93,7 +95,7 @@ function createUserManagement({ request, currentUserId, notify }) {
           info.textContent = `${invitation.email} · ${invitation.role} · ${invitation.status}`
             + (invitation.status === "Pending" ? ` · Expires ${expires}` : "");
           item.append(info);
-          if (invitation.status === "Pending") {
+          if (writable && invitation.status === "Pending") {
             const revoke = makeButton("Revoke");
             revoke.style.marginInlineStart = "8px";
             revoke.onclick = () => perform(async () => {
@@ -119,6 +121,7 @@ function createUserManagement({ request, currentUserId, notify }) {
       status.textContent = visible.length ? "" : "No organization users found.";
       status.hidden = visible.length > 0;
       table.hidden = !visible.length;
+      sortableTable(table, sort);
     }
 
     function renderUser(user) {
@@ -130,7 +133,8 @@ function createUserManagement({ request, currentUserId, notify }) {
       row.insertCell().textContent = user.email;
 
       const roleCell = row.insertCell();
-      if (self || removed) {
+      roleCell.dataset.sortValue = user.role;
+      if (!writable || self || removed) {
         roleCell.textContent = user.role;
       } else {
         const select = document.createElement("select");
@@ -153,7 +157,7 @@ function createUserManagement({ request, currentUserId, notify }) {
       row.insertCell().textContent = removed ? "Removed" : (user.membershipActive ? "Active" : "Inactive");
       row.insertCell().textContent = user.accountEnabled ? "Enabled" : "Disabled";
       const actions = row.insertCell();
-      if (self || removed) {
+      if (!writable || self || removed) {
         actions.textContent = "—";
       } else {
         const toggle = makeButton(user.membershipActive ? "Deactivate" : "Activate");
@@ -199,6 +203,7 @@ function createUserManagement({ request, currentUserId, notify }) {
         saveUser(updated);
         const replacement = renderUser(updated);
         row.replaceWith(replacement);
+        sortableTable(table, sort);
         replacement.querySelector("select")?.focus();
         notify(message);
       });

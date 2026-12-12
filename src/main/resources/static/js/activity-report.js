@@ -1,17 +1,17 @@
-function mountActivityReport(root, catalog, request) {
+function mountActivityReport(root, warehouseId, request) {
+  const tableSort = {};
   root.innerHTML = `
     <div class="card flow-report">
-      <div class="card-head"><h2>Product movement</h2>
-        <div class="filters"><select data-warehouse aria-label="Reporting warehouse"></select></div>
-      </div>
+      <div class="card-head"><h2>Product movement</h2></div>
       <p class="subtle" role="status"></p>
       <div data-report hidden>
         <div class="grid stats" data-comparison></div>
         <p class="subtle">This week so far versus the same local time last week. Net is receipts minus shipments.</p>
         <div class="filters flow-controls">
-          <label>Series<select data-series><option value="total">Warehouse totals</option><option value="products">Selected products</option></select></label>
+          <label>Series<select data-series><option value="total">All product totals</option><option value="products">Selected products</option></select></label>
           <label>Chart type<select data-chart-type><option value="bar">Bar graph</option><option value="line">Line graph</option></select></label>
           <label>View<select data-line-period><option value="daily">Daily</option><option value="weekly">Weekly</option></select></label>
+          <label data-line-week-label>Daily week (pick any date)<input type="date" data-line-week></label>
           <label>Direction<select data-line-direction><option value="INBOUND">Inbound</option><option value="OUTBOUND">Outbound</option><option value="both" selected>Inbound and outbound</option></select></label>
           <label>Measure<select data-metric><option value="units">Inventory units</option><option value="quantity">Product quantity</option><option value="weight">Weight (lb)</option></select></label>
         </div>
@@ -38,6 +38,7 @@ function mountActivityReport(root, catalog, request) {
       <div class="filters flow-controls">
         <label>Chart<select data-mix-chart><option value="rank">Ranked bars</option><option value="donut">Donut</option></select></label>
         <label>View<select data-mix-period><option value="daily">Daily</option><option value="weekly">Weekly</option></select></label>
+        <label data-mix-week-label>Daily week (pick any date)<input type="date" data-mix-week></label>
         <label data-mix-date-label>Day<select data-mix-date aria-label="Product mix period"></select></label>
         <label>Direction<select data-mix-direction><option value="INBOUND">Inbound</option><option value="OUTBOUND">Outbound</option></select></label>
       </div>
@@ -46,7 +47,6 @@ function mountActivityReport(root, catalog, request) {
     </section>`;
 
   const get = name => root.querySelector(`[data-${name}]`);
-  const warehouse = get("warehouse");
   const status = root.querySelector('[role="status"]');
   const format = new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 });
   const dateFormat = new Intl.DateTimeFormat(undefined, {month: "short", day: "numeric", timeZone: "UTC"});
@@ -60,11 +60,10 @@ function mountActivityReport(root, catalog, request) {
   let selected = new Set();
   let buckets = {};
   let chartState = null;
+  let selectedWeek = "";
+  let dailyBuckets = [];
+  let weekSequence = 0;
 
-  for (const option of catalog.warehouses) {
-    warehouse.add(new Option(`${option.code} — ${option.name}`, String(option.id)));
-  }
-  warehouse.onchange = load;
   get("product-search").oninput = renderProducts;
   get("all").onclick = () => {
     for (const product of matchingProducts()) selected.add(productKey(product));
@@ -86,26 +85,38 @@ function mountActivityReport(root, catalog, request) {
     fillMixDates();
     renderMix();
   };
+  for (const control of [get("line-week"), get("mix-week")]) {
+    control.onchange = () => {
+      if (control.value && control.validity.valid) void selectWeek(control.value);
+      else control.value = selectedWeek;
+    };
+  }
   get("mix-date").onchange = renderMix;
   get("mix-direction").onchange = renderMix;
   get("mix-chart").onchange = renderMix;
   load();
 
+  function activityUrl(weekOf) {
+    const params = new URLSearchParams();
+    if (warehouseId) params.set("warehouseId", warehouseId);
+    if (weekOf) params.set("weekOf", weekOf);
+    return "/api/inventory/analytics/activity" + (params.size ? "?" + params : "");
+  }
+
   async function load() {
     const attempt = ++sequence;
+    ++weekSequence;
     get("report").hidden = true;
     get("mix-card").hidden = true;
-    if (!warehouse.value) {
-      status.textContent = "No active warehouse is available.";
-      return;
-    }
     status.textContent = "Loading product movement…";
     try {
-      const response = await request("/api/inventory/analytics/activity?"
-        + new URLSearchParams({warehouseId: warehouse.value}));
+      const response = await request(activityUrl());
       if (attempt !== sequence) return;
       report = response;
       prepareData();
+      selectedWeek = buckets.weekly.at(-1).date;
+      dailyBuckets = weekBuckets(report.days.filter(day => day.date >= selectedWeek));
+      syncWeekInputs();
       renderComparison();
       status.textContent = `${report.timeZone} · Weeks start Monday · Data through ${dateLabel(report.today)}`;
       get("report").hidden = false;
@@ -122,30 +133,79 @@ function mountActivityReport(root, catalog, request) {
 
   function prepareData() {
     const found = new Map();
-    const daily = [];
     const weekly = [];
-    for (const day of report.days) {
-      const bucket = {date: day.date, end: day.date, flows: new Map()};
-      if (daily.length % 7 === 0) {
+    for (const [index, day] of report.days.entries()) {
+      if (index % 7 === 0) {
         weekly.push({date: day.date, end: day.date, flows: new Map()});
       }
       const week = weekly.at(-1);
       week.end = day.date;
       for (const flow of day.productFlows) {
         found.set(productKey(flow), flow);
-        addFlow(bucket, flow);
         addFlow(week, flow);
       }
-      daily.push(bucket);
     }
-    buckets = {daily, weekly};
+    buckets = {weekly};
+    products = [];
+    setProducts(found);
+    selected = new Set(products.slice(0, 3).map(productKey));
+  }
+
+  function setProducts(found) {
+    const previous = new Map(products.map(product => [productKey(product), product.color]));
+    let nextColorIndex = previous.size;
     products = [...found.values()].sort((first, second) =>
       first.product.localeCompare(second.product) || first.sku.localeCompare(second.sku))
-      .map((product, index) => ({
-        ...product,
-        color: colors[index] || `hsl(${Math.round(index * 137.508 % 360)} 65% 52%)`
-      }));
-    selected = new Set(products.slice(0, 3).map(productKey));
+      .map((product, index) => {
+        const existing = previous.get(productKey(product));
+        const colorIndex = existing || !previous.size ? index : nextColorIndex++;
+        return {...product, color: existing || colors[colorIndex]
+          || `hsl(${Math.round(colorIndex * 137.508 % 360)} 65% 52%)`};
+      });
+  }
+
+  function weekBuckets(days) {
+    return Array.from({length: 7}, (_, offset) => {
+      const date = new Date(selectedWeek + "T00:00:00Z");
+      date.setUTCDate(date.getUTCDate() + offset);
+      const key = date.toISOString().slice(0, 10);
+      const bucket = {date: key, end: key, flows: new Map()};
+      for (const flow of days[offset]?.productFlows || []) addFlow(bucket, flow);
+      return bucket;
+    });
+  }
+
+  function syncWeekInputs() {
+    for (const control of [get("line-week"), get("mix-week")]) {
+      control.max = report.today;
+      control.min = "1001-01-01";
+      control.value = selectedWeek;
+    }
+  }
+
+  async function selectWeek(date) {
+    const attempt = ++weekSequence;
+    status.textContent = "Loading selected week…";
+    try {
+      const week = await request(activityUrl(date));
+      if (attempt !== weekSequence) return;
+      selectedWeek = week.days[0].date;
+      dailyBuckets = weekBuckets(week.days);
+      const found = new Map(products.map(product => [productKey(product), product]));
+      for (const day of week.days) for (const flow of day.productFlows) found.set(productKey(flow), flow);
+      setProducts(found);
+      syncWeekInputs();
+      renderProducts();
+      renderChart();
+      if (get("mix-period").value === "daily") fillMixDates();
+      renderMix();
+      status.textContent = `${report.timeZone} · Weeks start Monday · Data through ${dateLabel(report.today)}`;
+    } catch (error) {
+      if (attempt === weekSequence) {
+        syncWeekInputs();
+        status.textContent = error.message || "Unable to load the selected week.";
+      }
+    }
   }
 
   function productKey(product) {
@@ -166,7 +226,7 @@ function mountActivityReport(root, catalog, request) {
   }
 
   function periodLabel(bucket, view, index) {
-    if (view === "daily") return dateLabel(bucket.date);
+    if (view === "daily") return dateLabel(bucket.date) + (bucket.date > report.today ? " (upcoming)" : "");
     const partial = index === buckets.weekly.length - 1;
     const range = bucket.date === bucket.end
       ? dateLabel(bucket.date) : `${dateLabel(bucket.date)} – ${dateLabel(bucket.end)}`;
@@ -222,7 +282,9 @@ function mountActivityReport(root, catalog, request) {
     metricControl.querySelector('[value="quantity"]').disabled = !compatibleQuantities;
     if (!compatibleQuantities && metricControl.value === "quantity") metricControl.value = "units";
     const metric = metricControl.value;
-    const periods = buckets[view];
+    const periods = view === "daily" ? dailyBuckets : buckets.weekly;
+    const latest = periods.findLastIndex(period => period.date <= report.today);
+    get("line-week-label").hidden = view !== "daily";
     const previousPeriod = chartState?.periods[Number(get("point").value)]?.date;
     const directions = direction === "both" ? ["INBOUND", "OUTBOUND"] : [direction];
     const totals = directions.map((kind, index) => ({
@@ -242,7 +304,8 @@ function mountActivityReport(root, catalog, request) {
     get("line-caption").textContent = [
       metric === "weight" ? "Net weight in pounds" : metric === "units" ? "Inventory units handled" : "Product quantity",
       direction === "both" ? (bars ? "Inbound solid · Outbound outlined" : "Inbound solid · Outbound dashed") : "",
-      "Zero is shown for periods with no movement"
+      view === "daily" ? `${dateLabel(periods[0].date)} – ${dateLabel(periods.at(-1).date)}` : "",
+      "Zero is shown for elapsed periods with no recorded movement"
     ].filter(Boolean).join(" · ");
     chart.replaceChildren();
     get("values").replaceChildren();
@@ -310,7 +373,7 @@ function mountActivityReport(root, catalog, request) {
     } else {
       for (const line of series) {
         image.append(svg("polyline", {
-          points: line.values.map((value, index) => `${x(index)},${y(value)}`).join(" "),
+          points: line.values.slice(0, latest + 1).map((value, index) => `${x(index)},${y(value)}`).join(" "),
           stroke: line.color, "stroke-dasharray": line.direction === "OUTBOUND" ? "7 5" : "",
           fill: "none", "stroke-width": 2.5, "vector-effect": "non-scaling-stroke"
         }));
@@ -329,7 +392,7 @@ function mountActivityReport(root, catalog, request) {
     renderExactTable(series, periods, view);
     chartState = {series, x, y, guide, markers, periods, view, dateMarker, dateText, bars, imageWidth, image, highlight, groupBand};
     const previousIndex = periods.findIndex(period => period.date === previousPeriod);
-    inspect(previousIndex < 0 ? periods.length - 1 : previousIndex, true);
+    inspect(previousIndex < 0 ? latest : previousIndex, true);
 
     image.addEventListener("pointermove", event => {
       const bounds = image.getBoundingClientRect();
@@ -381,14 +444,19 @@ function mountActivityReport(root, catalog, request) {
     const period = periods[index];
     const first = new Date(period.date + "T00:00:00Z");
     const last = new Date(period.end + "T00:00:00Z");
-    const toDate = view === "weekly" && index === periods.length - 1 ? " (to date)" : "";
-    dateText.textContent = inspectDateFormat.formatRange(first, last) + toDate;
+    const upcoming = period.date > report.today;
+    const suffix = upcoming ? " (upcoming)" : view === "weekly" && index === periods.length - 1 ? " (to date)" : "";
+    dateText.textContent = inspectDateFormat.formatRange(first, last) + suffix;
     dateMarker.setAttribute("transform", `translate(${Math.max(126, Math.min(imageWidth - 126, x(index)))}, 0)`);
     if (reveal && bars) {
       const container = get("line");
       container.scrollLeft = x(index) / imageWidth * image.clientWidth - container.clientWidth / 2;
     }
     markers.replaceChildren();
+    if (upcoming) {
+      get("values").textContent = "This date is upcoming in the reporting timezone.";
+      return;
+    }
     const cards = [];
     for (const line of series) {
       if (!bars) {
@@ -440,31 +508,47 @@ function mountActivityReport(root, catalog, request) {
     for (const title of ["Period", "Product", "Direction", "Value"]) {
       const heading = document.createElement("th");
       heading.scope = "col";
+      if (title === "Value") heading.dataset.sortType = "number";
       heading.textContent = title;
       head.append(heading);
     }
     const body = table.createTBody();
     periods.forEach((period, index) => series.forEach(line => {
       const row = body.insertRow();
-      for (const value of [periodLabel(period, view, index), line.name,
-        line.direction === "INBOUND" ? "Inbound" : "Outbound",
-        `${format.format(line.values[index])} ${line.unit}`]) row.insertCell().textContent = value;
+      const date = row.insertCell();
+      date.textContent = periodLabel(period, view, index);
+      date.dataset.sortValue = period.date;
+      row.insertCell().textContent = line.name;
+      row.insertCell().textContent = line.direction === "INBOUND" ? "Inbound" : "Outbound";
+      const value = row.insertCell();
+      const upcoming = period.date > report.today;
+      value.textContent = upcoming ? "Upcoming" : `${format.format(line.values[index])} ${line.unit}`;
+      value.dataset.sortValue = upcoming ? "" : line.values[index];
     }));
     get("exact-table").append(table);
+    sortableTable(table, tableSort);
   }
 
   function fillMixDates() {
     const view = get("mix-period").value;
     const control = get("mix-date");
     get("mix-date-label").firstChild.textContent = view === "daily" ? "Day" : "Week";
-    control.replaceChildren(...buckets[view].map((bucket, index) =>
-      new Option(periodLabel(bucket, view, index), String(index))));
-    control.selectedIndex = control.options.length - 1;
+    get("mix-week-label").hidden = view !== "daily";
+    const periods = view === "daily" ? dailyBuckets : buckets.weekly;
+    control.replaceChildren(...periods.map((bucket, index) => {
+      const option = new Option(periodLabel(bucket, view, index), String(index));
+      option.disabled = bucket.date > report.today;
+      return option;
+    }));
+    control.selectedIndex = view === "daily"
+      ? periods.findLastIndex(bucket => bucket.date <= report.today)
+      : control.options.length - 1;
   }
 
   function renderMix() {
     const chart = get("mix");
-    const period = buckets[get("mix-period").value][Number(get("mix-date").value)];
+    const periods = get("mix-period").value === "daily" ? dailyBuckets : buckets.weekly;
+    const period = periods[Number(get("mix-date").value)];
     const direction = get("mix-direction").value;
     const rows = products.map(product => ({
       ...product, weight: period?.flows.get(`${productKey(product)}/${direction}`)?.weight || 0

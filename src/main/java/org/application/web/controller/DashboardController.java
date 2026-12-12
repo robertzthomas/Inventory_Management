@@ -53,6 +53,12 @@ public class DashboardController {
         this.permissionService = permissionService;
     }
 
+    @GetMapping("/help")
+    public String help() {
+        permissionService.requirePermission(Permission.VIEW_INVENTORY);
+        return "user-guide";
+    }
+
     @GetMapping("/")
     public String dashboard(Model model) {
 

@@ -55,7 +55,8 @@ public class InventoryCatalogService {
                                 new InventoryCatalogDto.WarehouseOption(
                                         warehouse.getId(),
                                         warehouse.getName(),
-                                        warehouse.getCode()
+                                        warehouse.getCode(),
+                                        warehouse.usesSupersackReceiving()
                                 )
                         )
                         .toList();
@@ -107,11 +108,14 @@ public class InventoryCatalogService {
                         )
                         .toList();
 
+        var home = permissionService.getHomeWarehouse().orElse(null);
         return new InventoryCatalogDto(
                 warehouses,
                 locations,
                 items,
-                packagingTypes
+                packagingTypes,
+                home == null ? null : home.getId(),
+                home == null ? null : home.getName()
         );
     }
 }

@@ -16,6 +16,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -54,6 +55,23 @@ public interface InventoryUnitRepository
             String labelCode
     );
 
+    @Query(value = """
+            SELECT unit.* FROM inventory_label_aliases alias
+            JOIN inventory_units unit ON unit.organization_id = alias.organization_id AND unit.id = alias.inventory_unit_id
+            WHERE alias.organization_id = :organizationId AND alias.label_code = :labelCode
+            """, nativeQuery = true)
+    Optional<InventoryUnit> findByLabelAlias(Long organizationId, String labelCode);
+
+    @Query(value = """
+            SELECT EXISTS (SELECT 1 FROM inventory_units WHERE organization_id = :organizationId AND label_code = :labelCode)
+                OR EXISTS (SELECT 1 FROM inventory_label_aliases WHERE organization_id = :organizationId AND label_code = :labelCode)
+            """, nativeQuery = true)
+    int countLabelCodeMatches(Long organizationId, String labelCode);
+
+    default boolean labelCodeExists(Long organizationId, String labelCode) {
+        return countLabelCodeMatches(organizationId, labelCode) != 0;
+    }
+
     Optional<InventoryUnit> findByOrganization_IdAndId(
             Long organizationId,
             Long inventoryUnitId
@@ -70,21 +88,17 @@ public interface InventoryUnitRepository
             String palletNumber
     );
 
-    boolean existsByOrganization_IdAndLabelCodeIgnoreCase(
-            Long organizationId,
-            String labelCode
-    );
 
     boolean existsByOrganization_IdAndItem_Id(
             Long organizationId,
             Long itemId
     );
 
-    boolean existsByOrganization_IdAndWarehouse_IdAndStatusNot(
-            Long organizationId, Long warehouseId, String status);
+    boolean existsByOrganization_IdAndWarehouse_IdAndStatusNotIn(
+            Long organizationId, Long warehouseId, Collection<String> statuses);
 
-    boolean existsByOrganization_IdAndWarehouse_IdAndLocation_IdAndStatusNot(
-            Long organizationId, Long warehouseId, Long locationId, String status);
+    boolean existsByOrganization_IdAndWarehouse_IdAndLocation_IdAndStatusNotIn(
+            Long organizationId, Long warehouseId, Long locationId, Collection<String> statuses);
 
     @Query("""
             select unit.warehouse.id from InventoryUnit unit
@@ -97,6 +111,7 @@ public interface InventoryUnitRepository
     String SCOPE_FILTERS = """
             from InventoryUnit unit join unit.item item left join unit.location location
             where unit.organization.id = :organizationId
+              and unit.status <> 'VOIDED'
               and (:warehouseId is null or unit.warehouse.id = :warehouseId)
               and (:locationId is null or coalesce(location.id, 0) = :locationId)
               and (:itemId is null or item.id = :itemId)
@@ -109,7 +124,7 @@ public interface InventoryUnitRepository
             """;
 
     @EntityGraph(attributePaths = {"location", "item"})
-    @Query(value = "select unit " + SCOPE_FILTERS + " order by unit.createdAt desc, unit.id desc",
+    @Query(value = "select unit " + SCOPE_FILTERS,
             countQuery = "select count(unit.id) " + SCOPE_FILTERS)
     Page<InventoryUnit> pageUnits(Long organizationId, Long warehouseId, Long locationId,
             Long itemId, String status, String search, Pageable pageable);
@@ -118,7 +133,9 @@ public interface InventoryUnitRepository
             select new org.application.dto.InventoryScopeDto(
                 count(unit.id),
                 coalesce(sum(case when unit.status = 'AVAILABLE' then 1L else 0L end), 0L),
-                coalesce(sum(unit.netWeight), 0BD), count(distinct item.id), count(distinct location.id))
+                coalesce(sum(unit.netWeight), 0BD), count(distinct item.id), count(distinct location.id),
+                coalesce(sum(case when unit.status = 'AVAILABLE' then unit.netWeight else 0BD end), 0BD),
+                count(distinct case when unit.status = 'AVAILABLE' then item.id else null end))
             """ + SCOPE_FILTERS + " and unit.status in ('AVAILABLE', 'STAGED')")
     InventoryScopeDto stockTotals(Long organizationId, Long warehouseId, Long locationId,
             Long itemId, String status, String search);
@@ -128,8 +145,10 @@ public interface InventoryUnitRepository
                 item.name, sum(unit.netWeight))
             from InventoryUnit unit join unit.item item
             where unit.organization.id = :organizationId and unit.status in ('AVAILABLE', 'STAGED')
+                and (:availableOnly = false or unit.status = 'AVAILABLE')
+                and (:warehouseId is null or unit.warehouse.id = :warehouseId)
             group by item.id, item.name
             order by sum(unit.netWeight) desc, item.id
             """)
-    List<ProductWeight> productWeights(Long organizationId, Pageable pageable);
+    List<ProductWeight> productWeights(Long organizationId, Long warehouseId, boolean availableOnly, Pageable pageable);
 }

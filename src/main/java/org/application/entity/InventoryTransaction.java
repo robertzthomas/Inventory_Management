@@ -29,6 +29,9 @@ public class InventoryTransaction {
     @Column(name = "reference_number")
     private String referenceNumber;
 
+    @Column(name = "shipment_id", length = 36)
+    private String shipmentId;
+
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
 
@@ -89,6 +92,10 @@ public class InventoryTransaction {
 
     public void setReferenceNumber(String referenceNumber) {
         this.referenceNumber = referenceNumber;
+    }
+
+    public void setShipmentId(String shipmentId) {
+        this.shipmentId = shipmentId;
     }
 
     public String getNotes() {

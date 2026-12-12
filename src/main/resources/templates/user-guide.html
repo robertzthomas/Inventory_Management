@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>User Guide · Northline Digital</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #0d1117; --panel: #151c25; --raised: #1b2430; --line: #293443;
+            --text: #edf2f7; --muted: #a8b5c4; --accent: #f4a340;
+        }
+        @media (prefers-color-scheme: light) {
+            :root {
+                color-scheme: light;
+                --bg: #f3f5f8; --panel: #fff; --raised: #f7f9fb; --line: #e2e7ed;
+                --text: #1e2936; --muted: #506176; --accent: #97510f;
+            }
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.65 system-ui, sans-serif; }
+        a { color: var(--accent); text-underline-offset: .18em; }
+        a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+        header { position: sticky; top: 0; z-index: 1; background: var(--panel); border-bottom: 1px solid var(--line); }
+        .bar { max-width: 1120px; margin: auto; padding: 11px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+        .brand { font-size: .83rem; font-weight: 750; letter-spacing: .1em; }
+        .back { padding: 5px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); color: var(--text); text-decoration: none; }
+        .back:hover { border-color: var(--accent); }
+        .layout { max-width: 1120px; margin: auto; padding: 30px 20px; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 26px; align-items: start; }
+        nav { position: sticky; top: 78px; max-height: calc(100vh - 96px); overflow: auto; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+        nav a { display: block; color: var(--muted); text-decoration: none; padding: 3px 0; }
+        nav a:hover { color: var(--accent); text-decoration: underline; }
+        h1, h2, h3 { line-height: 1.22; }
+        h1 { margin: 0; font-size: clamp(2rem, 6vw, 3rem); letter-spacing: -.035em; }
+        h2 { margin: 0 0 .65em; font-size: 1.45rem; }
+        h3 { margin: 1.3em 0 .4em; font-size: 1.05rem; }
+        p { margin: .55em 0 .9em; }
+        ol, ul { padding-inline-start: 1.45em; }
+        li + li { margin-top: .4em; }
+        .lede { color: var(--muted); margin-bottom: 24px; }
+        section { padding: clamp(16px, 3vw, 26px); margin-bottom: 15px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; scroll-margin-top: 84px; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+        th { background: var(--raised); }
+        .table-sort { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+        .table-sort:hover { color: var(--accent); }
+        .table-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+        code { overflow-wrap: anywhere; }
+        @media (max-width: 730px) {
+            .layout { grid-template-columns: 1fr; gap: 20px; }
+            nav { position: static; max-height: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 0 10px; }
+            section { scroll-margin-top: 106px; }
+        }
+        @media print {
+            header { position: static; }
+            .layout { display: block; padding: 0; }
+            nav, .back { display: none; }
+            body, section, header { background: white; color: #111; }
+            .lede { color: #333; }
+            h2, h3 { break-after: avoid; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="bar"><span class="brand">NORTHLINE DIGITAL</span>
+        <a class="back" href="/" th:href="@{/}">← Back to dashboard</a></div>
+</header>
+<div class="layout">
+    <nav aria-label="Guide contents">
+        <a href="#start">Getting started</a>
+        <a href="#inventory">Find inventory</a>
+        <a href="#receiving">Receive inventory</a>
+        <a href="#scanner">Scanner setup and put-away</a>
+        <a href="#shipping">Outbound loads and shipping</a>
+        <a href="#edits">Edit, move, and correct stock</a>
+        <a href="#labels">Print labels</a>
+        <a href="#reports">Overview and reports</a>
+        <a href="#admin">Administration</a>
+        <a href="#account">Account and sign-in</a>
+        <a href="#troubleshooting">Troubleshooting</a>
+    </nav>
+    <main>
+        <h1>Northline User Guide</h1>
+        <p class="lede">Find inventory, receive and ship pallets, work with barcode scanners, and review warehouse activity.</p>
+
+        <section id="start">
+            <h2>Getting started</h2>
+            <ol>
+                <li>Sign in with your organization account. If you received an invitation, use that link to finish setting up your account first.</li>
+                <li>Choose a warehouse in <strong>Warehouse Scope</strong> in the sidebar. The selection applies across tabs and persists when you reload in the same browser session.</li>
+                <li>Choose your home warehouse to make changes your role allows. Choose another warehouse for its records or <strong>Company-wide</strong> for totals across the organization. Both views are read-only.</li>
+            </ol>
+            <p>On a phone or tablet, open the sidebar with the menu button in the header. Use <strong>?</strong> in the header to return to this guide.</p>
+        </section>
+
+        <section id="inventory">
+            <h2>Find inventory</h2>
+            <ul>
+                <li>Use the search field in the header or in <strong>Inventory</strong> to find a unit by pallet ID, label, product, SKU, or location.</li>
+                <li>Click a column header to sort the table. Click again to reverse the order.</li>
+                <li>Filter by product, location, or status. <strong>Available</strong> shows units ready to move or ship. Use <strong>Staged</strong> to see pallets assigned to outbound loads and <strong>Shipped</strong> to see units that have left inventory.</li>
+                <li>Switch from <strong>Units</strong> to <strong>Locations</strong> to see stock counts and weight by location. Use <strong>View units</strong> to open the matching inventory. Select <strong>Unassigned</strong> to find units with no location.</li>
+                <li>Use <strong>Find by label</strong> to scan a unit’s QR or enter its exact label code. Open the result to view its details or print a label.</li>
+            </ul>
+        </section>
+
+        <section id="receiving">
+            <h2>Receive inventory</h2>
+            <ol>
+                <li>Select your home warehouse and open <strong>Receiving → Receive inventory</strong>.</li>
+                <li>Choose the product, packaging, and receiving or storage location. Enter the pallet ID and label code, then enter the weights, package count, and quantity. Scan or type an existing code, or generate one in the form.</li>
+                <li>Choose <strong>Receive unit</strong> to save, or <strong>Receive and view label</strong> to save and open the printable QR. The receipt appears in the Activity log and the unit becomes available.</li>
+            </ol>
+            <p>In <strong>Receiving</strong>, select a load above the table to see its pallets across dates. The dropdown shows up to 10 loads for the selected warehouse. Select <strong>Company-wide</strong> to browse all loads in read-only mode. Warehouses without saved loads show today’s receipts. In your home warehouse, users with adjustment permission can edit an available pallet or delete a mistaken receipt. Deleting removes the pallet from inventory and records the correction in the Activity log.</p>
+            <h3>Supersack receiving</h3>
+            <p>Warehouses configured for supersacks show a shorter form. Select the product, enter the total gross weight, and choose one to five sacks. Use the load dropdown above the Receiving table, or use <strong>Add load</strong> to save a full CLO or MLO load ID. <strong>Receive inventory</strong> opens the form with that load already selected. Confirm the suggested pallet position or enter a different one. For example, pallet 3 from CLO load 2260087 is <code>CLO-BIN2260087-3</code>. Northline uses that ID for the QR and places the pallet in inbound staging. It calculates tare as 65 lb for the first sack plus 6 lb for each additional sack. The printed label includes the pallet ID and its QR code.</p>
+        </section>
+
+        <section id="scanner">
+            <h2>Scanner setup and put-away</h2>
+            <ol>
+                <li>Open the scanner icon in the header for pairing instructions. Set the scanner to keyboard HID mode, match the device keyboard layout, and configure the CR or Enter suffix. Test a QR in a text editor to verify that the code appears and the cursor moves to a new line.</li>
+                <li>Keep the dashboard signed in and visible on an awake device within range. In your home warehouse, open <strong>Inventory → Scanner mode</strong> or use a mode QR when no text field or dialog is active.</li>
+                <li>Use <strong>Connect</strong> to find the Inbound, Cancel, location, and open-load codes. Scan them from the screen or open a code to print it.</li>
+                <li>To put away a received unit, scan <strong>Inbound mode</strong>, then the unit QR, then the destination location QR. Wait for confirmation before scanning the next unit.</li>
+            </ol>
+        </section>
+
+        <section id="shipping">
+            <h2>Outbound loads and shipping</h2>
+            <ol>
+                <li>In your home warehouse, open <strong>Shipping → Manage outbound loads</strong>. In Scanner mode, select an outbound stage and create a named load. Multiple open loads can share a stage.</li>
+                <li>Print or display the load’s Outbound and Finish QR codes. Scan the Outbound code, then scan each unit assigned to that load. The units appear under <strong>Staged</strong> until the load ships.</li>
+                <li>When the truck is loaded, scan the matching Finish QR or use <strong>Mark shipped</strong> for the selected load. The operation ships that load’s units.</li>
+                <li>Open <strong>Shipping</strong> to review completed truckloads and expand a shipment to see its pallets.</li>
+            </ol>
+            <p><strong>Cancel scan mode</strong> clears the current scan mode. Staged units stay with their load. Scan its Outbound QR again to resume. For direct shipments from available stock, use <strong>Ship</strong> from an inventory unit or choose Ship under <strong>Bulk edit inventory</strong>.</p>
+        </section>
+
+        <section id="edits">
+            <h2>Edit, move, and correct stock</h2>
+            <ul>
+                <li>Open an available unit and choose <strong>Move</strong> to select a destination in the same warehouse. Use <strong>Ship</strong> to remove it from inventory.</li>
+                <li>Use <strong>Edit</strong> in an inventory row to correct a unit’s pallet ID, label code, product, packaging, weights, counts, or location as your permissions allow. Enter a reason for the correction and save.</li>
+                <li>For multiple units, choose <strong>Bulk edit inventory</strong>, select up to 100 available units across pages, and choose <strong>Review selection</strong>. Confirm a move to a shared destination or a shipment. If an item fails, the batch rolls back.</li>
+                <li>Open <strong>Activity log</strong> and expand an adjustment to review the reason and recorded changes.</li>
+            </ul>
+        </section>
+
+        <section id="labels">
+            <h2>Print labels</h2>
+            <ol>
+                <li>From an inventory unit, choose <strong>Print label</strong>. For location or load labels, open the relevant QR from <strong>Connect</strong>.</li>
+                <li>Choose the printer profile and the label stock. For the Zebra ZT421, select the installed 203 or 300 dpi printhead and choose a preset size or enter measured dimensions. The Phomemo D520BT profile is also available.</li>
+                <li>In the browser print dialog, select the matching printer and paper size, print at 100%, and turn off headers and footers. Print one label and scan it before printing the rest.</li>
+            </ol>
+        </section>
+
+        <section id="reports">
+            <h2>Overview and reports</h2>
+            <div class="table-wrap"><table>
+                <thead><tr><th scope="col">Tab</th><th scope="col">What to look for</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Overview</th><td>Available units and weight, product mix, today’s activity, recent changes, and unassigned inventory.</td></tr>
+                    <tr><th scope="row">Receiving</th><td>Today’s receipts with unit details and correction actions.</td></tr>
+                    <tr><th scope="row">Shipping</th><td>Completed truckloads with pallet details.</td></tr>
+                    <tr><th scope="row">Analytics</th><td>Inbound and outbound movement, week-to-date comparisons, and product mix. Switch between daily and weekly views, choose bar or line charts, and select products and measures. Choose a date to open its Monday–Sunday week. Use <strong>View data</strong> for chart values.</td></tr>
+                    <tr><th scope="row">Activity log</th><td>Filter receiving, movement, shipping, and adjustments. Expand a transaction to see its units, locations, weights, and notes.</td></tr>
+                </tbody>
+            </table></div>
+            <p>Warehouse reports use the selected warehouse’s reporting time zone. Company-wide reports use UTC.</p>
+        </section>
+
+        <section id="admin">
+            <h2>Administration</h2>
+            <p>Organization administrators can make changes while their home warehouse is selected. The same pages can be browsed in read-only scopes.</p>
+            <ul>
+                <li>Use <strong>Catalog</strong> to manage products, packaging types, warehouses, and locations. Enter an IANA time zone such as <code>America/Chicago</code> in the warehouse settings. Use <code>STAGING</code> for inbound staging and <code>OUTBOUND_SCAN</code> for scanner-managed outbound staging.</li>
+                <li>Use <strong>Users</strong> to invite staff, review pending invitations, update roles, and manage memberships. Invitations expire after 48 hours. Reissuing an invitation replaces the old link. Use <strong>Show removed users</strong> to review former memberships.</li>
+                <li>Use <strong>Overview → Edit header</strong> to update the welcome message or display it as a page warning. Use <strong>Settings</strong> to review the organization and facility profile.</li>
+            </ul>
+            <p>Managers can receive, move, ship, and adjust. Operators can receive, move, and ship. Viewers can browse inventory and analytics. Administrators also manage the catalog, organization settings, and users.</p>
+        </section>
+
+        <section id="account">
+            <h2>Account and sign-in</h2>
+            <p>Open your avatar to view your account or sign out. Select your home warehouse to change your profile or password. Passwords require at least 12 characters and must include a letter, a number, and a special character. Changing your password signs out all sessions.</p>
+            <p>If you forget your password, use <strong>Forgot password</strong> on the sign-in page and follow the email link. Reset links expire after 30 minutes.</p>
+        </section>
+
+        <section id="troubleshooting">
+            <h2>Troubleshooting</h2>
+            <ul>
+                <li><strong>Edit or receive button missing.</strong> Select your home warehouse and verify your role. A record’s status can also affect which actions are available.</li>
+                <li><strong>Scanner types a code with no response.</strong> Check keyboard HID mode and the Enter suffix. Close unrelated dialogs and move focus away from text fields before scanning a mode QR.</li>
+                <li><strong>Unit or location QR is rejected.</strong> Confirm the active warehouse, scanner mode, and unit status. For outbound, confirm the exact load and use its paired Finish QR.</li>
+                <li><strong>Label prints at the wrong size.</strong> Check the printer queue, stock dimensions, resolution, and 100% scaling. Disable browser headers and footers.</li>
+                <li><strong>Numbers differ between tabs.</strong> Check Warehouse Scope, status filters, reporting time zone, and the selected day or week.</li>
+                <li><strong>A save failed or the unit changed.</strong> Read the error, refresh the record, and confirm its current status before retrying. Check Activity log if you are unsure whether a receiving or shipping action completed.</li>
+            </ul>
+        </section>
+    </main>
+</div>
+<script src="/js/table-sort.js" th:src="@{/js/table-sort.js}"></script>
+<script>document.querySelectorAll("table").forEach(table => sortableTable(table));</script>
+</body>
+</html>

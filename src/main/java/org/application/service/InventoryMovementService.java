@@ -62,6 +62,14 @@ public class InventoryMovementService {
 
     public Long moveInventory(
             @NotNull @Valid MoveInventoryRequest request) {
+        return move(request, false);
+    }
+
+    public Long stageInventory(@NotNull @Valid MoveInventoryRequest request) {
+        return move(request, true);
+    }
+
+    private Long move(MoveInventoryRequest request, boolean stage) {
 
         // Authorization and authenticated organization context
 
@@ -90,6 +98,7 @@ public class InventoryMovementService {
                 .findLockedByOrganization_IdAndIdAndActiveTrue(organizationId, warehouseId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Inventory belongs to an inactive warehouse"));
+        permissionService.requireWarehouseWrite(warehouseId);
 
         // Retrieve and lock the inventory unit
 
@@ -135,6 +144,10 @@ public class InventoryMovementService {
                                 "Invalid destination location"
                         )
                 );
+
+        if (stage != "OUTBOUND_SCAN".equals(destinationLocation.getLocationType())) {
+            throw new IllegalArgumentException("Use the scanner workflow for outbound staging");
+        }
 
         // Prevent movement to the current location
 
@@ -203,6 +216,7 @@ public class InventoryMovementService {
         // 3. Update the inventory unit location
 
         inventoryUnit.setLocation(destinationLocation);
+        if (stage) inventoryUnit.setStatus("STAGED");
 
         inventoryUnitRepository.save(inventoryUnit);
 

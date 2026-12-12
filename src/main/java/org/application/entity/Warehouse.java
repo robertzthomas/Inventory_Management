@@ -56,6 +56,13 @@ public class Warehouse {
     @Column(name = "updated_at", insertable = false, updatable = false)
     private LocalDateTime updatedAt;
 
+    @Column(name = "next_supersack_label", insertable = false, updatable = false)
+    private Integer nextSupersackLabel;
+
+    public boolean usesSupersackReceiving() {
+        return nextSupersackLabel != null;
+    }
+
     protected Warehouse() {
     }
 

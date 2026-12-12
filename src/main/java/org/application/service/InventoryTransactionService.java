@@ -53,32 +53,10 @@ public class InventoryTransactionService {
     }
 
     public Page<InventoryTransactionDto> getTransactions(
-            InventoryTransactionType transactionType,
-            Pageable pageable) {
-
-        permissionService.requirePermission(
-                Permission.VIEW_INVENTORY
-        );
-
-        Long organizationId =
-                organizationContext.getCurrentOrganizationId();
-
-        if (transactionType == null) {
-
-            return transactionRepository
-                    .findAllByOrganization_IdOrderByTransactionDateDescIdDesc(
-                            organizationId,
-                            pageable
-                    )
-                    .map(this::toTransactionDto);
-        }
-
-        return transactionRepository
-                .findAllByOrganization_IdAndTransactionTypeOrderByTransactionDateDescIdDesc(
-                        organizationId,
-                        transactionType.name(),
-                        pageable
-                )
+            InventoryTransactionType transactionType, Long warehouseId, Pageable pageable) {
+        permissionService.requirePermission(Permission.VIEW_INVENTORY);
+        return transactionRepository.findHistory(organizationContext.getCurrentOrganizationId(), warehouseId,
+                transactionType == null ? null : transactionType.name(), pageable)
                 .map(this::toTransactionDto);
     }
 

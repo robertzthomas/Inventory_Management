@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @Validated
@@ -43,13 +44,14 @@ public class BulkInventoryService {
             throw new IllegalArgumentException("A destination is required only for a move");
         }
 
+        String shipmentId = action == BulkInventoryRequest.Action.SHIP ? UUID.randomUUID().toString() : null;
         for (Long id : ids) {
             try {
                 switch (action) {
                     case MOVE -> movement.moveInventory(new MoveInventoryRequest(
                             id, request.destinationLocationId(), request.referenceNumber(), request.notes()));
-                    case SHIP -> shipping.shipInventory(new ShipInventoryRequest(
-                            id, request.referenceNumber(), request.notes()));
+                    case SHIP -> shipping.shipInLoad(new ShipInventoryRequest(
+                            id, request.referenceNumber(), request.notes()), null, shipmentId);
                 }
             } catch (IllegalArgumentException exception) {
                 throw new IllegalArgumentException(exception.getMessage() + ". The batch was rolled back.", exception);

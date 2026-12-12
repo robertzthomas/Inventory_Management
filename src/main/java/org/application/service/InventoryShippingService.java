@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 
 @Service
 @Validated
@@ -55,6 +56,15 @@ public class InventoryShippingService {
 
     public Long shipInventory(
             @NotNull @Valid ShipInventoryRequest request) {
+        return ship(request, null, null);
+    }
+
+    public Long shipInLoad(@NotNull @Valid ShipInventoryRequest request, Long stageLocationId,
+                           @NotNull String shipmentId) {
+        return ship(request, stageLocationId, shipmentId);
+    }
+
+    private Long ship(ShipInventoryRequest request, Long stageLocationId, String shipmentId) {
 
         // Authorization and authenticated organization context
 
@@ -84,6 +94,7 @@ public class InventoryShippingService {
                 .orElseThrow(() ->
                         new IllegalArgumentException("Invalid inventory unit")
                 );
+        permissionService.requireWarehouseWrite(inventoryUnit.getWarehouse().getId());
 
         // Prevent duplicate shipments
 
@@ -96,7 +107,7 @@ public class InventoryShippingService {
 
         // Validate inventory status
 
-        if (!"AVAILABLE".equals(inventoryUnit.getStatus())) {
+        if (!(stageLocationId == null ? "AVAILABLE" : "STAGED").equals(inventoryUnit.getStatus())) {
 
             throw new IllegalArgumentException(
                     "Only available inventory can be shipped"
@@ -123,6 +134,10 @@ public class InventoryShippingService {
         Long sourceLocationId = sourceLocation != null
                 ? sourceLocation.getId()
                 : null;
+
+        if (stageLocationId != null && !Objects.equals(stageLocationId, sourceLocationId)) {
+            throw new IllegalArgumentException("Inventory is no longer in this outbound staging location");
+        }
 
         // Retrieve existing inventory values
 
@@ -184,6 +199,7 @@ public class InventoryShippingService {
         );
 
         transaction.setReferenceNumber(referenceNumber);
+        transaction.setShipmentId(shipmentId);
         transaction.setNotes(notes);
 
         inventoryTransactionRepository.save(transaction);

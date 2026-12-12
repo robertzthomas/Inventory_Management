@@ -69,10 +69,12 @@ public class WarehouseService {
                         organizationId, warehouseId);
     }
 
-    public List<WarehouseDto> getWarehouses() {
+    public List<WarehouseDto> getWarehouses(Long warehouseId) {
         Long organizationId = requireWarehouseManagement();
-        return warehouseRepository.findAllByOrganization_IdOrderByNameAscIdAsc(organizationId)
-                .stream()
+        var warehouses = warehouseId == null
+                ? warehouseRepository.findAllByOrganization_IdOrderByNameAscIdAsc(organizationId)
+                : warehouseRepository.findByOrganization_IdAndId(organizationId, warehouseId).stream().toList();
+        return warehouses.stream()
                 .map(this::toDto)
                 .toList();
     }
@@ -145,8 +147,8 @@ public class WarehouseService {
                 organizationId, warehouseId)) {
             throw new IllegalArgumentException("Deactivate all warehouse locations first");
         }
-        if (inventoryUnitRepository.existsByOrganization_IdAndWarehouse_IdAndStatusNot(
-                organizationId, warehouseId, "SHIPPED")) {
+        if (inventoryUnitRepository.existsByOrganization_IdAndWarehouse_IdAndStatusNotIn(
+                organizationId, warehouseId, List.of("SHIPPED", "VOIDED"))) {
             throw new IllegalArgumentException("Warehouse still contains non-shipped inventory");
         }
         if (inventoryBalanceRepository.hasNonzeroBalance(organizationId, warehouseId) != 0) {
@@ -163,8 +165,10 @@ public class WarehouseService {
     }
 
     private Warehouse findLockedWarehouse(Long organizationId, Long warehouseId) {
-        return warehouseRepository.findLockedByOrganization_IdAndId(organizationId, warehouseId)
+        Warehouse warehouse = warehouseRepository.findLockedByOrganization_IdAndId(organizationId, warehouseId)
                 .orElseThrow(() -> new IllegalArgumentException("Warehouse not found"));
+        permissionService.requireWarehouseWrite(warehouse.getId());
+        return warehouse;
     }
 
     private void applyTimeZone(Warehouse warehouse, String rawZone) {

@@ -5,6 +5,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -13,37 +14,15 @@ import java.util.Optional;
 public interface InventoryTransactionRepository
         extends JpaRepository<InventoryTransaction, Long> {
 
-    @EntityGraph(attributePaths = {
-            "warehouse",
-            "performedBy"
-    })
-    Page<InventoryTransaction>
-    findAllByOrganization_IdOrderByTransactionDateDescIdDesc(
-            Long organizationId,
-            Pageable pageable
-    );
-
-    @EntityGraph(attributePaths = {
-            "warehouse",
-            "performedBy"
-    })
-    Page<InventoryTransaction>
-    findAllByOrganization_IdAndWarehouse_IdOrderByTransactionDateDescIdDesc(
-            Long organizationId,
-            Long warehouseId,
-            Pageable pageable
-    );
-
-    @EntityGraph(attributePaths = {
-            "warehouse",
-            "performedBy"
-    })
-    Page<InventoryTransaction>
-    findAllByOrganization_IdAndTransactionTypeOrderByTransactionDateDescIdDesc(
-            Long organizationId,
-            String transactionType,
-            Pageable pageable
-    );
+    @EntityGraph(attributePaths = {"warehouse", "performedBy"})
+    @Query("""
+            select tx from InventoryTransaction tx
+            where tx.organization.id = :organizationId
+                and (:warehouseId is null or tx.warehouse.id = :warehouseId)
+                and (:type is null or tx.transactionType = :type)
+            order by tx.transactionDate desc, tx.id desc
+            """)
+    Page<InventoryTransaction> findHistory(Long organizationId, Long warehouseId, String type, Pageable pageable);
 
     @EntityGraph(attributePaths = {
             "warehouse",

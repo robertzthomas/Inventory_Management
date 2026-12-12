@@ -7,6 +7,8 @@ import org.application.dto.WarehouseActivityReport.Totals;
 import org.application.repo.WarehouseRepository;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -32,7 +34,8 @@ import java.util.Locale;
 public class InventoryAnalyticsService {
 
     private static final String ACTIVITY_WINDOW = """
-            WHERE tx.organization_id = ? AND tx.warehouse_id = ?
+            WHERE tx.organization_id = ?
+              AND (? IS NULL OR tx.warehouse_id = ?)
               AND ((tx.transaction_utc >= ? AND tx.transaction_utc <= ?)
                 OR (tx.transaction_utc IS NULL AND tx.transaction_date >= ? AND tx.transaction_date <= ?))
             """;
@@ -72,32 +75,46 @@ public class InventoryAnalyticsService {
         return new OnHandReport(result.getContent(), page, result.getTotalPages(), result.getTotalElements());
     }
 
-    public WarehouseActivityReport activity(long warehouseId) {
+    public WarehouseActivityReport activity(Long warehouseId, LocalDate weekOf) {
         permissions.requirePermission(Permission.VIEW_ANALYTICS);
         Long organizationId = organizationContext.getCurrentOrganizationId();
-        var warehouse = warehouses.findByOrganization_IdAndId(organizationId, warehouseId)
+        var warehouse = warehouseId == null ? null : warehouses.findByOrganization_IdAndId(organizationId, warehouseId)
                 .orElseThrow(() -> new IllegalArgumentException("Warehouse not found"));
-        ZoneId zone = ZoneId.of(warehouse.getTimeZone());
+        ZoneId zone = warehouse == null ? ZoneId.of("UTC") : ZoneId.of(warehouse.getTimeZone());
+        String reportName = warehouse == null ? "Company-wide" : warehouse.getName();
         Instant now = Instant.now();
         LocalDate today = now.atZone(zone).toLocalDate();
         LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        LocalDate first = monday.minusWeeks(4);
+        if (weekOf != null && (weekOf.isAfter(today) || weekOf.getYear() < 1001)) {
+            throw new IllegalArgumentException("Choose a valid date on or before today");
+        }
+        LocalDate first = weekOf == null ? monday.minusWeeks(4)
+                : weekOf.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate end = weekOf == null ? today.plusDays(1) : first.plusWeeks(1);
+        Instant endOfPeriod = end.atStartOfDay(zone).toInstant();
+        Instant cutoff = endOfPeriod.isBefore(now) ? endOfPeriod.minusNanos(1_000) : now;
         var previousWeekCutoff = now.atZone(zone).minusWeeks(1).toInstant();
         LocalDateTime startUtc = LocalDateTime.ofInstant(first.atStartOfDay(zone).toInstant(), ZoneOffset.UTC);
-        LocalDateTime endUtc = LocalDateTime.ofInstant(now, ZoneOffset.UTC);
+        LocalDateTime endUtc = LocalDateTime.ofInstant(cutoff, ZoneOffset.UTC);
         Map<LocalDate, Map<String, Long>> days = new LinkedHashMap<>();
-        first.datesUntil(today.plusDays(1)).forEach(date -> days.put(date, new LinkedHashMap<>()));
+        first.datesUntil(end).forEach(date -> days.put(date, new LinkedHashMap<>()));
 
-        Object[] window = {organizationId, warehouseId, startUtc, endUtc,
-                first.atStartOfDay(), now.atZone(zone).toLocalDateTime()};
+        // Older transactions store only warehouse-local time. Fetch a wider window
+        // for those rows and apply the exact reporting bounds after conversion.
+        var legacyStart = first.atStartOfDay();
+        var legacyEnd = cutoff.atZone(zone).toLocalDateTime();
+        Object[] window = {organizationId, warehouseId, warehouseId, startUtc, endUtc,
+                warehouse == null ? legacyStart.minusDays(1) : legacyStart,
+                warehouse == null ? legacyEnd.plusDays(1) : legacyEnd};
 
         jdbc.query("""
-                SELECT tx.transaction_type, tx.transaction_utc, tx.transaction_date
+                SELECT tx.transaction_type, tx.transaction_utc, tx.transaction_date, w.time_zone
                 FROM inventory_transactions tx
+                JOIN warehouses w ON w.organization_id = tx.organization_id AND w.id = tx.warehouse_id
                 """ + ACTIVITY_WINDOW, row -> {
-            LocalDate date = reportingDate(
-                    row.getObject("transaction_utc", LocalDateTime.class),
-                    row.getObject("transaction_date", LocalDateTime.class), zone);
+            Instant occurred = transactionInstant(row);
+            if (occurred.isAfter(cutoff)) return;
+            LocalDate date = occurred.atZone(zone).toLocalDate();
             Map<String, Long> counts = days.get(date);
             if (counts != null) {
                 counts.merge(row.getString("transaction_type"), 1L, Long::sum);
@@ -111,13 +128,14 @@ public class InventoryAnalyticsService {
         var comparison = new Comparisons();
         Map<LocalDate, Map<FlowKey, ProductFlow>> productFlows = new LinkedHashMap<>();
         jdbc.query("""
-                SELECT tx.transaction_type, tx.transaction_utc, tx.transaction_date,
+                SELECT tx.transaction_type, tx.transaction_utc, tx.transaction_date, w.time_zone,
                        COALESCE(line.item_id_snapshot, item.id) AS item_id,
                        COALESCE(line.sku_snapshot, item.sku) AS sku,
                        COALESCE(line.item_name_snapshot, item.name) AS item_name,
                        COALESCE(line.uom_snapshot, item.unit_of_measure) AS uom,
                        line.quantity, line.weight
                 FROM inventory_transactions tx
+                JOIN warehouses w ON w.organization_id = tx.organization_id AND w.id = tx.warehouse_id
                 JOIN inventory_transaction_lines line
                   ON line.organization_id = tx.organization_id AND line.transaction_id = tx.id
                 JOIN inventory_units unit
@@ -126,11 +144,11 @@ public class InventoryAnalyticsService {
                   ON item.organization_id = unit.organization_id AND item.id = unit.item_id
                 """ + ACTIVITY_WINDOW + """
                   AND tx.transaction_type IN ('RECEIVE', 'SHIP')
+                  AND (tx.transaction_type <> 'RECEIVE' OR unit.status <> 'VOIDED')
                 """, row -> {
-            LocalDateTime utc = row.getObject("transaction_utc", LocalDateTime.class);
-            LocalDateTime recorded = row.getObject("transaction_date", LocalDateTime.class);
-            Instant occurred = utc == null ? recorded.atZone(zone).toInstant() : utc.toInstant(ZoneOffset.UTC);
-            LocalDate date = reportingDate(utc, recorded, zone);
+            Instant occurred = transactionInstant(row);
+            LocalDate date = occurred.atZone(zone).toLocalDate();
+            if (occurred.isAfter(cutoff) || !days.containsKey(date)) return;
             String direction = "RECEIVE".equals(row.getString("transaction_type")) ? "INBOUND" : "OUTBOUND";
             if (!date.isBefore(monday)) comparison.current = comparison.current.add(direction);
             else if (!date.isBefore(monday.minusWeeks(1)) && !occurred.isAfter(previousWeekCutoff)) {
@@ -144,16 +162,18 @@ public class InventoryAnalyticsService {
                             ProductFlow::plus);
         }, window);
 
-        return new WarehouseActivityReport(warehouse.getName(), zone.getId(), today,
+        return new WarehouseActivityReport(reportName, zone.getId(), today,
                 days.entrySet().stream().map(entry ->
                         new WarehouseActivityReport.Day(entry.getKey(), entry.getValue(),
                                 List.copyOf(productFlows.getOrDefault(entry.getKey(), Map.of()).values())))
                         .toList(), new WarehouseActivityReport.WeekComparison(comparison.current, comparison.previous));
     }
 
-    private LocalDate reportingDate(LocalDateTime utc, LocalDateTime legacy, ZoneId zone) {
-        return utc == null ? legacy.toLocalDate()
-                : utc.atOffset(ZoneOffset.UTC).atZoneSameInstant(zone).toLocalDate();
+    private Instant transactionInstant(ResultSet row) throws SQLException {
+        LocalDateTime utc = row.getObject("transaction_utc", LocalDateTime.class);
+        if (utc != null) return utc.toInstant(ZoneOffset.UTC);
+        return row.getObject("transaction_date", LocalDateTime.class)
+                .atZone(ZoneId.of(row.getString("time_zone"))).toInstant();
     }
 
     private record FlowKey(long itemId, String direction, String unitOfMeasure) {
