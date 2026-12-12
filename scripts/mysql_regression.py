@@ -431,6 +431,14 @@ class Suite:
             {"loadCode": "CLO-BIN2260124", "nextPosition": 1, "otherWarehousePallets": 0},
         ]
         load_code = "CLO-BIN2260087"
+        label_path = f"/inventory/receiving/labels?warehouseId={warehouse}&loadCode={load_code}"
+        code, _, body = self.http(admin, label_path)
+        assert code == 200, body
+        assert body.count('class="label"') == 3
+        assert all(f"{load_code}-{position}" in body for position in (1, 2, 3))
+        assert "MLO-BIN2260087-1" not in body
+        assert 'id="labelCopies"' in body and 'value="3"' in body
+        assert self.http(admin, label_path.replace(load_code, "CLO-BIN2260125"))[0] == 404
         self.sql(f"""
             UPDATE inventory_transactions
             SET transaction_utc = transaction_utc - INTERVAL 2 DAY,

@@ -20,6 +20,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -32,26 +33,30 @@ public class InventoryLabelService {
     private final OrganizationContext organizationContext;
     private final PermissionService permissions;
     private final ScannerWorkflowService scanner;
+    private final InventoryReceivingService receiving;
 
     public InventoryLabelService(
             InventoryUnitRepository inventoryUnits, LocationRepository locations, OrganizationContext organizationContext,
-            PermissionService permissions, ScannerWorkflowService scanner) {
+            PermissionService permissions, ScannerWorkflowService scanner, InventoryReceivingService receiving) {
         this.inventoryUnits = inventoryUnits;
         this.locations = locations;
         this.organizationContext = organizationContext;
         this.permissions = permissions;
         this.scanner = scanner;
+        this.receiving = receiving;
     }
 
     public Optional<Label> getLabel(long inventoryUnitId) {
         permissions.requirePermission(Permission.VIEW_INVENTORY);
         Long organizationId = organizationContext.getCurrentOrganizationId();
         return inventoryUnits.findByOrganization_IdAndId(organizationId, inventoryUnitId)
-                .map(unit -> {
-                    BitMatrix modules = encode(unit.getLabelCode());
-                    return new Label(unit.getPalletNumber(), unit.getItem().getName(), unit.getLabelCode(),
-                            modules.getWidth(), toDataUrl(modules));
-                });
+                .map(unit -> label(unit.getPalletNumber(), unit.getItem().getName(), unit.getLabelCode()));
+    }
+
+    public List<Label> getReceivingLoadLabels(Long warehouseId, String loadCode) {
+        return receiving.receipts(warehouseId, loadCode).rows().stream()
+                .map(row -> label(row.palletNumber(), row.product(), row.labelCode()))
+                .toList();
     }
 
     public Optional<Label> getScannerLabel(String kind, Long locationId, String loadId) {

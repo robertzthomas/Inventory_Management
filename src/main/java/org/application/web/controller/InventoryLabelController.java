@@ -1,6 +1,7 @@
 package org.application.web.controller;
 
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.constraints.Pattern;
 import org.application.service.InventoryLabelService;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Base64;
+import java.util.List;
 
 @Controller
 public class InventoryLabelController {
@@ -31,8 +33,23 @@ public class InventoryLabelController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Inventory unit not found"));
         response.setHeader("Cache-Control", "no-store");
         model.addAttribute("label", label);
+        model.addAttribute("labels", List.of(label));
         return "inventory-label";
     }
+    @GetMapping("/inventory/receiving/labels")
+    public String printReceivingLoad(
+            @RequestParam @Pattern(regexp = "(CLO|MLO)-BIN[1-9][0-9]{6}") String loadCode,
+            @RequestParam(required = false) Long warehouseId, Model model, HttpServletResponse response) {
+        var loadLabels = labels.getReceivingLoadLabels(warehouseId, loadCode);
+        if (loadLabels.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No pallets were received for this load");
+        }
+        response.setHeader("Cache-Control", "no-store");
+        model.addAttribute("loadCode", loadCode);
+        model.addAttribute("labels", loadLabels);
+        return "inventory-label";
+    }
+
     @GetMapping("/inventory/scanner-labels/{kind}")
     public String printScannerLabel(@PathVariable String kind, @RequestParam(required = false) Long locationId,
                                     @RequestParam(required = false) String loadId,
@@ -41,6 +58,7 @@ public class InventoryLabelController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Scanner label not found"));
         response.setHeader("Cache-Control", "no-store");
         model.addAttribute("label", label);
+        model.addAttribute("labels", List.of(label));
         return "inventory-label";
     }
 

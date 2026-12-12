@@ -573,29 +573,65 @@
       .nav button[hidden], #scanActions[hidden], #scanActions button[hidden] {
         display: none;
       }
+      .flow-report { --flow-inbound: #43c697; --flow-outbound: #69aaf8; }
+      [data-theme="light"] .flow-report { --flow-inbound: #087e5e; --flow-outbound: #286bc2; }
       .flow-report [hidden], .flow-report[hidden] { display: none; }
-      .flow-report .card-head { flex-wrap: wrap; }
+      .flow-report .card-head { flex-wrap: wrap; margin-bottom: 8px; }
+      .flow-report > [role="status"] { margin: 0 0 20px; }
+      .flow-report > [role="status"]:empty { display: none; }
+      .flow-summary-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+      .flow-summary-head h3 { margin: 0; font-size: 14px; }
+      .flow-summary-head span { color: var(--muted); font-size: 12px; }
+      .flow-summary {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin: 10px 0 18px;
+        background: var(--panel2);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+      .flow-summary-item { display: grid; gap: 2px; padding: 10px clamp(8px, 2vw, 17px); }
+      .flow-summary-item + .flow-summary-item { border-inline-start: 1px solid var(--line); }
+      .flow-summary-item .stat-top { margin: 0; font-size: 12px; }
+      .flow-summary-item .stat-value { font-size: clamp(19px, 3vw, 29px); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+      .flow-summary-item .stat-foot { margin: 0; }
       .flow-mix { margin-top: 18px; }
-      .flow-controls { flex-wrap: wrap; margin: 14px 0; }
+      .flow-controls { flex-wrap: wrap; margin: 12px 0; }
       .flow-controls label[hidden] { display: none; }
-      .flow-controls label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
-      .flow-products { margin: 16px 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+      .flow-controls label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+      .flow-controls label select, .flow-controls label input { padding: 6px 8px; }
+      .flow-products { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+      .flow-products[open] { margin-bottom: 12px; }
       .flow-products summary { cursor: pointer; font-weight: 650; }
       .flow-product-list { display: flex; flex-wrap: wrap; gap: 7px 18px; max-height: 10rem; overflow: auto; }
       .flow-product-list label { display: flex; align-items: center; gap: 7px; font-size: 12px; }
       .flow-swatch { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 9px; }
+      .flow-plot { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+      .flow-plot-heading { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 5px 15px; padding: 10px 13px 0; }
+      .flow-plot-heading p { margin: 0; color: var(--muted); font-size: 12px; }
+      .flow-key { display: flex; flex-wrap: wrap; gap: 4px 13px; list-style: none; padding: 0; margin: 0; font-size: 12px; }
+      .flow-key li { display: flex; align-items: center; gap: 5px; }
+      .flow-key-mark { width: 9px; height: 9px; border: 1px solid var(--key-color); background: var(--key-color); border-radius: 2px; }
+      .flow-key-mark.outbound { background: transparent; }
       .flow-line { overflow-x: auto; }
-      .flow-line svg { display: block; width: 100%; min-width: 640px; }
-      .flow-line text { fill: var(--muted); font-size: 11px; }
-      .flow-grid { stroke: var(--line); }
-      .flow-period-band { fill: var(--panel2); opacity: .45; }
-      .flow-period-highlight { fill: var(--accent); opacity: .1; }
-      .flow-guide { stroke: var(--muted); stroke-dasharray: 3 4; }
+      .flow-line svg { display: block; width: 100%; }
+      .flow-line text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+      .flow-grid { stroke: var(--line); opacity: .65; }
+      .flow-baseline { opacity: 1; }
+      .flow-period-highlight { fill: var(--text); opacity: .045; }
+      .flow-guide { stroke: var(--muted); stroke-dasharray: 2 4; opacity: .72; }
       .flow-marker { stroke: var(--panel); stroke-width: 1.5; }
-      .flow-date rect { fill: var(--panel2); stroke: var(--line); }
-      .flow-date text { fill: var(--text); font-size: 12px; font-weight: 650; }
-      .flow-values { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px 14px; }
-      .flow-values > div { display: grid; gap: 3px; padding: 5px 8px; border-inline-start: 3px solid var(--series-color); font-size: 12px; }
+      .flow-empty { padding: 24px 14px; color: var(--muted); text-align: center; }
+      .flow-line .flow-empty-chart { font-size: 13px; }
+      .flow-inspector { padding: 10px 13px 13px; background: var(--panel2); border-top: 1px solid var(--line); }
+      .flow-inspector-controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+      .flow-inspector-controls > strong { font-size: 13px; }
+      .flow-inspector-controls label { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
+      .flow-inspector-controls select { padding: 4px 6px; background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 6px; }
+      .flow-values { display: flex; flex-wrap: wrap; gap: 8px 17px; margin-top: 9px; }
+      .flow-values > div { display: grid; gap: 2px; padding-inline-start: 8px; border-inline-start: 2px solid var(--series-color); font-size: 12px; }
+      .flow-values > div > span { color: var(--muted); }
+      .flow-values > div > strong { font-size: 15px; font-variant-numeric: tabular-nums; }
       .flow-mix .legend b { text-align: right; }
       .overview-product-grid { align-items: start; }
       .overview-product-grid > .card { min-width: 0; }
@@ -624,7 +660,15 @@
       .inventory-view-switcher { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
       .inventory-view-switcher [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
       #palletForm .field[hidden] { display: none; }
-      #receiptLoadControls[hidden], #addSupersackLoadFields[hidden] { display: none; }
+      #receiptLoadControls[hidden], #addSupersackLoadFields[hidden], #printReceivingLoad[hidden] { display: none; }
+      #receiptLoadControls { align-items: center; }
+      #receiptLoadControls > label {
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 750;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+      }
       .inventory-view[hidden] { display: none; }
       .inventory-location-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 14px; }
       .inventory-location-card { display: grid; align-content: start; gap: 12px; min-width: 0; }
@@ -857,8 +901,14 @@
       .toast.show {
         display: block;
       }
-      .mobile-menu {
+      .mobile-menu, .mobile-menu-close, .nav-backdrop {
         display: none;
+      }
+      .topbar-start {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
       }
       @media (max-width: 1100px) {
         .stats {
@@ -868,28 +918,70 @@
           grid-template-columns: 1fr;
         }
       }
-      @media (max-width: 760px) {
+      @media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+        body.nav-open { overflow: hidden; }
         .app {
-          grid-template-columns: 1fr;
+          grid-template-columns: minmax(0, 1fr);
         }
         .sidebar {
           position: fixed;
-          z-index: 8;
+          z-index: 9;
           inset: 0 auto 0 0;
-          width: 250px;
+          width: min(320px, calc(100% - 32px));
+          gap: 16px;
+          padding: 0 16px max(16px, env(safe-area-inset-bottom));
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          scroll-padding-top: 66px;
+          pointer-events: none;
+          visibility: hidden;
           transform: translateX(-100%);
-          transition: 0.2s;
+          transition: transform 0.2s, visibility 0s 0.2s;
           box-shadow: var(--shadow);
         }
+        .sidebar > * { flex: none; }
         .sidebar.open {
           transform: translateX(0);
+          visibility: visible;
+          pointer-events: auto;
+          transition-delay: 0s;
         }
-        .mobile-menu {
+        .sidebar .brand {
+          position: sticky;
+          top: 0;
+          z-index: 1;
+          padding: max(12px, env(safe-area-inset-top)) 0 12px;
+          background: var(--panel);
+          border-bottom: 1px solid var(--line);
+          gap: 8px;
+        }
+        .sidebar .brand strong { font-size: 13px; }
+        .sidebar .brand small { font-size: 9px; }
+        .sidebar .nav button { min-height: 44px; }
+        .nav-backdrop:not([hidden]) {
+          display: block;
+          position: fixed;
+          inset: 0;
+          z-index: 8;
+          background: #0008;
+          touch-action: none;
+        }
+        .mobile-menu, .mobile-menu-close {
           display: inline-grid;
+          place-items: center;
+          width: 44px;
+          height: 44px;
+          flex: none;
+        }
+        .mobile-menu-close { margin-inline-start: auto; }
+        .mobile-menu svg, .mobile-menu-close svg {
+          width: 21px;
+          height: 21px;
         }
         .topbar {
-          padding: 0 16px;
+          padding: 0 12px;
           height: 65px;
+          gap: 8px;
         }
         .content {
           padding: 22px 16px;
@@ -897,6 +989,15 @@
         .search input {
           width: 150px;
         }
+        input:not([type="checkbox"], [type="radio"]), .field textarea, select {
+          font-size: 16px;
+        }
+        .filters > label, .filters > input, .filters select {
+          min-inline-size: 0;
+          max-inline-size: 100%;
+        }
+        .inventory-filters label { grid-template-columns: minmax(0, 1fr); }
+        .filters select { text-overflow: ellipsis; }
         .page-head {
           flex-direction: column;
         }
@@ -921,10 +1022,22 @@
           flex-direction: column;
         }
         .form-grid {
-          grid-template-columns: 1fr;
+          grid-template-columns: minmax(0, 1fr);
         }
         .field.full {
           grid-column: auto;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .sidebar { transition: none; }
+      }
+      @media (max-width: 540px) {
+        .search, .crumb-prefix { display: none; }
+        .topbar-start, .top-actions { gap: 6px; }
+        .crumb {
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
       }
       @media (max-width: 420px) {
@@ -933,12 +1046,6 @@
         }
         .stat-value {
           font-size: 22px;
-        }
-        .top-actions {
-          gap: 6px;
-        }
-        .search {
-          display: none;
         }
         .donut-wrap {
           flex-direction: column;
@@ -953,7 +1060,7 @@
 </head>
 <body>
 <div class="app">
-    <aside class="sidebar" id="sidebar">
+    <aside class="sidebar" id="sidebar" aria-label="Navigation and warehouse scope">
         <div class="brand">
             <img
                     class="logo"
@@ -964,6 +1071,11 @@
                 <strong>NORTHLINE DIGITAL</strong>
                 <small>INVENTORY MANAGEMENT</small>
             </div>
+            <button class="icon-btn mobile-menu-close" id="menuClose" type="button" aria-label="Close navigation">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="m6 6 12 12M18 6 6 18"/>
+                </svg>
+            </button>
         </div>
         <div>
             <div class="nav-label">WORKSPACE</div>
@@ -1016,12 +1128,18 @@
             <small id="warehouseReadOnly" hidden>Read only</small>
         </div>
     </aside>
-    <main>
+    <div class="nav-backdrop" id="navBackdrop" hidden></div>
+    <main id="dashboardMain">
         <header class="topbar">
-            <div style="display: flex; align-items: center; gap: 12px">
-                <button class="icon-btn mobile-menu" id="menuBtn">☰</button>
+            <div class="topbar-start">
+                <button class="icon-btn mobile-menu" id="menuBtn" type="button"
+                        aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false" aria-haspopup="dialog">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <path d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
                 <div class="crumb">
-                    Northline Digital <span style="padding: 0 7px">/</span>
+                    <span class="crumb-prefix">Northline Digital <span style="padding: 0 7px">/</span></span>
                     <b id="crumb">Overview</b>
                 </div>
             </div>
@@ -1054,7 +1172,7 @@
                 </div>
             </div>
         </header>
-        <div class="content" id="content"></div>
+        <div class="content" id="content" tabindex="-1"></div>
     </main>
 </div>
 <dialog class="edit-dialog" id="scannerGuide" aria-labelledby="scannerGuideTitle">
@@ -1401,6 +1519,47 @@
       document.querySelector('[data-page="analytics"]').hidden = !canViewAnalytics;
       const el = (id) => document.getElementById(id);
       let receivingPending = false;
+      const compactLayout = matchMedia("(max-width: 760px), (pointer: coarse) and (max-height: 500px)");
+      const touchLayout = matchMedia("(pointer: coarse)");
+      const menu = el("sidebar");
+      const menuButton = el("menuBtn");
+      const menuClose = el("menuClose");
+      const navBackdrop = el("navBackdrop");
+
+      function setNavigation(open, restoreFocus = true) {
+        const wasOpen = menu.classList.contains("open");
+        menu.classList.toggle("open", open);
+        document.body.classList.toggle("nav-open", open);
+        el("dashboardMain").inert = open;
+        navBackdrop.hidden = !open;
+        menuButton.setAttribute("aria-expanded", String(open));
+        if (open) {
+          menu.setAttribute("role", "dialog");
+          menu.setAttribute("aria-modal", "true");
+          menuClose.focus({preventScroll: true});
+        } else {
+          menu.removeAttribute("role");
+          menu.removeAttribute("aria-modal");
+          if (wasOpen && restoreFocus && compactLayout.matches) menuButton.focus({preventScroll: true});
+        }
+      }
+
+      menuButton.onclick = () => setNavigation(true);
+      menuClose.onclick = navBackdrop.onclick = () => setNavigation(false);
+      compactLayout.addEventListener("change", () => setNavigation(false, false));
+      menu.addEventListener("keydown", event => {
+        if (!menu.classList.contains("open") || event.defaultPrevented) return;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          setNavigation(false);
+        } else if (event.key === "Tab") {
+          const first = menuClose;
+          const last = warehouseScope;
+          if (event.shiftKey ? document.activeElement !== first : document.activeElement !== last) return;
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        }
+      });
 
       const catalogManagement = createCatalogManagement({
         permissions,
@@ -1490,6 +1649,8 @@
       function go(page, section) {
         if (adminPages.has(page) && !canAdminister) return;
         if ((page === "scanner" || page === "connect") && !canMove) return;
+        const changedPage = current !== page;
+        const fromMobileMenu = menu.classList.contains("open");
         current = page;
         if (page === "account") el("accountButton").setAttribute("aria-current", "page");
         else el("accountButton").removeAttribute("aria-current");
@@ -1512,7 +1673,7 @@
           catalog: "Catalog",
           users: "Users",
         }[page];
-        document.getElementById("sidebar").classList.remove("open");
+        setNavigation(false, !changedPage);
         if (page === "overview") {
           todayActivity = catalogManagement.request(warehouseUrl("/api/inventory/receiving/today"));
           overviewData = null;
@@ -1522,6 +1683,10 @@
         }
         if (page === "activity") historyData = null;
         render(section);
+        if (changedPage && compactLayout.matches) {
+          window.scrollTo(0, 0);
+          if (fromMobileMenu) el("content").focus({preventScroll: true});
+        }
         if (page === "activity") loadHistory(0);
         if (page === "overview") {
           loadOverview();
@@ -1537,8 +1702,6 @@
         document.getElementById("themeToggle").textContent =
           root.dataset.theme === "light" ? "☾" : "☼";
       };
-      document.getElementById("menuBtn").onclick = () =>
-        document.getElementById("sidebar").classList.toggle("open");
       document.getElementById("globalSearch").addEventListener("input", (e) => {
         inventoryWorkspace.setSearch(e.target.value);
         if (e.target.value && current !== "inventory") go("inventory");
@@ -1734,6 +1897,7 @@
               <div class="filters" id="receiptLoadControls" hidden>
                 <label for="receiptLoad">Load</label>
                 <select id="receiptLoad"></select>
+                <a class="btn" id="printReceivingLoad" target="_blank" rel="noopener" hidden>Print load labels</a>
                 ${actions ? '<button type="button" class="btn" id="showAddSupersackLoad">Add load</button>' : ""}
               </div>
             </div>
@@ -1759,6 +1923,7 @@
         const errorBox = el("receivingError");
         const table = el("receiptTable");
         const loadSelect = el("receiptLoad");
+        const printLoad = el("printReceivingLoad");
         const receive = el("receiveFromTable");
         const addForm = el("addSupersackLoadFields");
         const warehouseId = warehouseScope.value;
@@ -1804,6 +1969,8 @@
           errorBox.textContent = "";
           table.replaceChildren();
           rows = [];
+          printLoad.hidden = true;
+          printLoad.removeAttribute("href");
           const loadCode = loadSelect.value;
           if (configured && !loadCode) {
             status.textContent = "Add a load to start receiving.";
@@ -1815,6 +1982,10 @@
             const report = await catalogManagement.request(warehouseUrl("/api/inventory/receiving/receipts", params, warehouseId));
             if (attempt !== sequence || !table.isConnected) return;
             rows = report.rows;
+            if (loadCode && rows.length) {
+              printLoad.href = warehouseUrl("/inventory/receiving/labels", new URLSearchParams({loadCode}), warehouseId);
+              printLoad.hidden = false;
+            }
             const dateParts = loadCode ? {year: "numeric", month: "short", day: "numeric"} : {};
             time = new Intl.DateTimeFormat(undefined, {
               ...dateParts, hour: "numeric", minute: "2-digit", timeZone: report.timeZone
@@ -2090,7 +2261,10 @@
 
       let refreshReceiving = null;
       let scannerStation = null;
+      let disposeAnalytics = null;
       function render(section) {
+        disposeAnalytics?.();
+        disposeAnalytics = null;
         scannerStation?.dispose();
         scannerStation = null;
         if (current === "account") {
@@ -2105,6 +2279,7 @@
           scannerStation = mountConnect(container, {
             catalog: scopedCatalog(), stationCatalog: scopedCatalog(true),
             warehouseId: warehouseScope.value, canShip, request: catalogManagement.request,
+            focusOnMount: !compactLayout.matches && !touchLayout.matches,
             setup: () => el("scannerGuide").showModal(),
             manageLoads: () => go("scanner")
           });
@@ -2115,7 +2290,8 @@
           el("content").replaceChildren(container);
           if (canOperateInScope()) {
             scannerStation = mountScannerWorkflow(container, {
-              catalog: scopedCatalog(true), canShip, request: catalogManagement.request, back: () => go("inventory")
+              catalog: scopedCatalog(true), canShip, request: catalogManagement.request, back: () => go("inventory"),
+              focusOnMount: !compactLayout.matches && !touchLayout.matches
             });
           } else {
             container.innerHTML = '<h1>Scanner mode</h1><p>Inventory operations are unavailable in this warehouse scope.</p>';
@@ -2157,7 +2333,7 @@
         if (current === "shipping") mountShipping();
         if (current === "settings") mountWarehouseSettings();
         if (current === "analytics" && canViewAnalytics) {
-          mountActivityReport(el("warehouseActivity"), warehouseScope.value, catalogManagement.request);
+          disposeAnalytics = mountActivityReport(el("warehouseActivity"), warehouseScope.value, catalogManagement.request);
         }
       }
 
@@ -2439,7 +2615,7 @@
           void scannerStation?.submitScan(code);
         }, {
           canShip,
-          paused: () => !canOperateInScope() || current === "scanner" || !!document.querySelector("dialog[open], .modal-backdrop.show")
+          paused: () => !canOperateInScope() || menu.classList.contains("open") || !!document.querySelector("dialog[open], .modal-backdrop.show")
         });
       }
       go("overview");

@@ -12,9 +12,14 @@
   <main class="workspace">
     <section class="controls" aria-labelledby="label-heading">
       <p><a href="/" th:href="@{/}">Return to dashboard</a></p>
-      <h1 id="label-heading">Print inventory label</h1>
-      <p><strong th:text="${label.palletNumber}">Inventory unit</strong> · <span th:text="${label.product}">Product</span></p>
-      <p class="exact-code">Label code <code th:text="${label.labelCode}"></code></p>
+      <h1 id="label-heading" th:text="${loadCode == null ? 'Print inventory label' : 'Print load labels'}">Print inventory label</h1>
+      <div th:if="${loadCode == null}">
+        <p><strong th:text="${label.palletNumber}">Inventory unit</strong> · <span th:text="${label.product}">Product</span></p>
+        <p class="exact-code">Label code <code th:text="${label.labelCode}"></code></p>
+      </div>
+      <p th:if="${loadCode != null}">Load <strong th:text="${loadCode}"></strong> ·
+        <span th:text="${labels.size()}"></span> pallet labels
+      </p>
       <form id="labelSettings">
         <div class="dimensions">
           <label for="labelPrinter">Printer profile
@@ -44,19 +49,24 @@
           <label>Width (mm) <input id="labelWidth" type="number" min="25.4" max="115" step="0.1" required value="101.6"></label>
           <label>Height (mm) <input id="labelHeight" type="number" min="25.4" max="300" step="0.1" required value="152.4"></label>
         </div>
+        <label th:if="${loadCode != null}" for="labelCopies">Copies per label
+          <input id="labelCopies" type="number" min="1" max="100" step="1" value="3" required>
+        </label>
+        <p th:if="${loadCode != null}" id="labelPrintCount" role="status"></p>
         <p class="hint">Select the matching printer and loaded stock in the print dialog. Use actual size (100%) with headers and footers off.</p>
         <p id="labelError" role="alert" hidden></p>
-        <button id="printLabel" type="submit" disabled>Print label</button>
+        <button id="printLabel" type="submit" th:text="${loadCode == null ? 'Print label' : 'Print load labels'}" disabled>Print label</button>
       </form>
     </section>
 
-    <div class="preview">
-      <article id="printableLabel" class="label" aria-label="Label preview">
-        <strong class="pallet-number" th:text="${label.palletNumber}"></strong>
-        <img id="labelQr" th:src="${label.qrImage}" th:attr="data-modules=${label.modules}" alt="Inventory label QR code">
-        <span class="label-code" th:text="${label.labelCode}"></span>
+    <div class="preview" id="labelPreview" th:classappend="${loadCode != null ? 'batch-preview' : ''}">
+      <article class="label" th:each="entry : ${labels}" th:attr="aria-label=${entry.palletNumber}">
+        <strong class="pallet-number" th:text="${entry.palletNumber}"></strong>
+        <img th:src="${entry.qrImage}" th:attr="data-modules=${entry.modules}" alt="Inventory label QR code">
+        <span class="label-code" th:text="${entry.labelCode}"></span>
       </article>
     </div>
+    <div id="printBatch" th:if="${loadCode != null}" aria-hidden="true"></div>
   </main>
 </body>
 </html>

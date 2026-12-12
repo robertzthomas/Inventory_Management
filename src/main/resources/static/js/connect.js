@@ -1,4 +1,4 @@
-function mountConnect(root, {catalog, stationCatalog, warehouseId, canShip, request, setup, manageLoads}) {
+function mountConnect(root, {catalog, stationCatalog, warehouseId, canShip, request, setup, manageLoads, focusOnMount}) {
   const canOperate = stationCatalog.warehouses.length > 0;
   root.innerHTML = `
     <div class="page-head">
@@ -45,7 +45,7 @@ function mountConnect(root, {catalog, stationCatalog, warehouseId, canShip, requ
   if (canShip) {
     if (canOperate) get("manage-loads").onclick = manageLoads;
     get("refresh").onclick = () => {
-      station?.focus();
+      if (focusOnMount) station?.focus();
       void showLoads();
     };
   }
@@ -141,7 +141,7 @@ function mountConnect(root, {catalog, stationCatalog, warehouseId, canShip, requ
     const results = get("units");
     searchStatus.textContent = "Looking for matching units…";
     results.replaceChildren();
-    station?.focus();
+    if (focusOnMount) station?.focus();
     try {
       const params = new URLSearchParams({status: "ON_HAND", search: value, size: "12"});
       if (warehouseId) params.set("warehouseId", warehouseId);
@@ -162,7 +162,7 @@ function mountConnect(root, {catalog, stationCatalog, warehouseId, canShip, requ
   showLocations();
   void showLoads();
   const station = canOperate ? mountScannerWorkflow(get("station"), {
-    catalog: stationCatalog, canShip, request, board: true, onLoadsChanged: showLoads
+    catalog: stationCatalog, canShip, request, board: true, onLoadsChanged: showLoads, focusOnMount
   }) : null;
   return station;
 }

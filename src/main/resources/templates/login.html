@@ -44,7 +44,7 @@
       <form th:action="@{/login}" method="post">
         <div class="field">
           <label for="username">Username</label>
-          <input id="username" name="username" type="text" autocomplete="username" required autofocus />
+          <input id="username" name="username" type="text" autocomplete="username" required />
         </div>
         <div class="field">
           <label for="password">Password</label>
@@ -56,6 +56,11 @@
     </section>
     <div class="footer">&copy; <span id="year"></span> Northline Digital</div>
   </main>
-  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+    if (matchMedia('(min-width: 761px) and (pointer: fine)').matches) {
+      document.getElementById('username').focus({preventScroll: true});
+    }
+  </script>
 </body>
 </html>

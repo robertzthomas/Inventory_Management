@@ -32,7 +32,7 @@ function listenForScannerStart(openScanner, {canShip, paused}) {
   }, {capture: true});
 }
 
-function mountScannerWorkflow(root, {catalog, canShip, request, back, board = false, onLoadsChanged = () => {}}) {
+function mountScannerWorkflow(root, {catalog, canShip, request, back, board = false, onLoadsChanged = () => {}, focusOnMount = true}) {
   root.innerHTML = `
     ${board ? "" : `<div class="page-head"><div><h1>Scanner mode</h1></div>
       <button type="button" class="btn" data-back>Back to inventory</button></div>`}
@@ -310,7 +310,7 @@ function mountScannerWorkflow(root, {catalog, canShip, request, back, board = fa
     void submitScan(input.value.trim());
   };
   if (!board) root.querySelector("[data-back]").onclick = back;
-  input.focus();
+  if (focusOnMount) input.focus({preventScroll: true});
 
   return {
     submitScan,

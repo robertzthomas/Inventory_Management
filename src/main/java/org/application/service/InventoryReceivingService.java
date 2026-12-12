@@ -121,7 +121,7 @@ public class InventoryReceivingService {
 
         var receipts = jdbc.query("""
                 SELECT line.id, u.id AS unit_id, w.id AS warehouse_id, w.name AS warehouse,
-                       w.time_zone, tx.transaction_utc, tx.transaction_date, u.pallet_number,
+                       w.time_zone, tx.transaction_utc, tx.transaction_date, u.pallet_number, u.label_code,
                        item.name AS product, loc.code AS location, u.net_weight, u.status
                 FROM inventory_transactions tx
                 JOIN inventory_transaction_lines line
@@ -134,7 +134,7 @@ public class InventoryReceivingService {
                     AND (? IS NULL OR tx.warehouse_id = ?) AND u.status <> 'VOIDED'
                 """ + filter, (row, index) -> new ReceiptRow(row.getLong("id"), row.getLong("unit_id"),
                 row.getLong("warehouse_id"), row.getString("warehouse"), receiptTime(row),
-                row.getString("pallet_number"), row.getString("product"), row.getString("location"),
+                row.getString("pallet_number"), row.getString("label_code"), row.getString("product"), row.getString("location"),
                 row.getBigDecimal("net_weight"), row.getString("status")),
                 parameters.toArray());
         return new ReceiptDay(day, zone.getId(), receipts.stream()
@@ -212,7 +212,7 @@ public class InventoryReceivingService {
     public record ReceiptDay(LocalDate date, String timeZone, List<ReceiptRow> rows) {}
 
     public record ReceiptRow(long id, long unitId, long warehouseId, String warehouse, Instant receivedAt,
-                             String palletNumber, String product, String location, BigDecimal weight, String status) {}
+                             String palletNumber, String labelCode, String product, String location, BigDecimal weight, String status) {}
 
     private record ReceiptTarget(long unitId, long warehouseId, Instant receivedAt, String loadCode) {}
 

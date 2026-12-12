@@ -6,8 +6,11 @@
   const heightInput = document.getElementById("labelHeight");
   const error = document.getElementById("labelError");
   const print = document.getElementById("printLabel");
-  const qr = document.getElementById("labelQr");
-  const label = document.getElementById("printableLabel");
+  const labels = Array.from(document.querySelectorAll("#labelPreview .label"));
+  const images = labels.map(label => label.querySelector("img"));
+  const copies = document.getElementById("labelCopies");
+  const printCount = document.getElementById("labelPrintCount");
+  const batch = document.getElementById("printBatch");
   const pageSize = document.getElementById("labelPageSize");
   const printer = document.getElementById("labelPrinter");
   const resolution = document.getElementById("labelResolution");
@@ -34,39 +37,63 @@
     const width = widthInput.valueAsNumber;
     const height = heightInput.valueAsNumber;
     const dimensionsValid = widthInput.validity.valid && heightInput.validity.valid;
-    const modules = Number(qr.dataset.modules);
     const maxQrSize = Math.min(width - 4, height - 11, 72);
-    const dotsPerModule = Math.floor(maxQrSize / (modules * millimetersPerDot));
-    const fits = dimensionsValid && dotsPerModule >= (zebra && resolution.value === "300" ? 5 : 3);
+    const minDots = zebra && resolution.value === "300" ? 5 : 3;
+    let fits = dimensionsValid;
+    images.forEach((image, index) => {
+      const modules = Number(image.dataset.modules);
+      const dotsPerModule = Math.floor(maxQrSize / (modules * millimetersPerDot));
+      const label = labels[index];
+      const labelFits = dimensionsValid && dotsPerModule >= minDots;
+      fits = fits && labelFits;
+      label.hidden = !labelFits;
+      if (labelFits) {
+        label.style.setProperty("--label-width", width + "mm");
+        label.style.setProperty("--label-height", height + "mm");
+        label.style.setProperty("--qr-size", dotsPerModule * modules * millimetersPerDot + "mm");
+      }
+    });
 
-    const imageReady = qr.complete && qr.naturalWidth > 0;
-    print.disabled = !fits || !imageReady;
-    label.hidden = !fits;
-    error.hidden = fits && (!qr.complete || imageReady);
-    if (!fits) {
-      error.textContent = dimensionsValid
-        ? "This code needs a larger label to print clearly."
-        : `Enter a width of ${minWidth}–${maxWidth} mm and a height of 25.4–300 mm.`;
-      return false;
-    }
+    const copiesValid = !copies || copies.validity.valid;
+    const imagesReady = images.every(image => image.complete && image.naturalWidth > 0);
+    const imageFailed = images.some(image => image.complete && image.naturalWidth === 0);
+    const message = !dimensionsValid
+      ? `Enter a width of ${minWidth}–${maxWidth} mm and a height of 25.4–300 mm.`
+      : !fits ? "Choose a larger label so every code prints clearly."
+      : imageFailed ? "Could not load a QR image. Reload the label preview."
+      : !copiesValid ? "Enter between 1 and 100 copies per label." : "";
+    error.textContent = message;
+    error.hidden = !message;
+    print.disabled = !fits || !imagesReady || !copiesValid;
+    if (printCount) printCount.textContent = copiesValid ? `${labels.length * copies.valueAsNumber} labels to print` : "";
+    if (fits) pageSize.textContent = `@page { size: ${width}mm ${height}mm; margin: 0; }`;
+    return !print.disabled;
+  }
 
-    const qrSize = dotsPerModule * modules * millimetersPerDot;
-    label.style.setProperty("--label-width", width + "mm");
-    label.style.setProperty("--label-height", height + "mm");
-    label.style.setProperty("--qr-size", qrSize + "mm");
-    pageSize.textContent = `@page { size: ${width}mm ${height}mm; margin: 0; }`;
-    if (qr.complete && !imageReady) {
-      error.textContent = "Could not load the QR image. Reload the label preview.";
+  function prepareBatch() {
+    if (!batch) return;
+    batch.replaceChildren();
+    if (!updatePreview()) return;
+    const pages = document.createDocumentFragment();
+    for (const label of labels) {
+      for (let copy = 0; copy < copies.valueAsNumber; copy++) {
+        pages.append(label.cloneNode(true));
+      }
     }
-    return imageReady;
+    batch.append(pages);
   }
 
   form.addEventListener("input", updatePreview);
   form.addEventListener("submit", event => {
     event.preventDefault();
-    if (updatePreview()) window.print();
+    if (!updatePreview()) return;
+    prepareBatch();
+    window.print();
   });
-  qr.addEventListener("load", updatePreview);
-  qr.addEventListener("error", updatePreview);
+  if (batch) window.addEventListener("beforeprint", prepareBatch);
+  images.forEach(image => {
+    image.addEventListener("load", updatePreview);
+    image.addEventListener("error", updatePreview);
+  });
   updatePreview();
 })();
