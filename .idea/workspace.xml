@@ -6,18 +6,15 @@
   <component name="ChangeListManager">
     <list default="true" id="cf84faa1-cf02-40d1-b4e3-6fb041684ce1" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/scripts/mysql_regression.py" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/mysql_regression.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/dto/InventoryLocationStock.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/dto/InventoryLocationStock.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/dto/InventoryScopeDto.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/dto/InventoryScopeDto.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/repo/InventoryUnitRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/repo/InventoryUnitRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryAdjustmentService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryAdjustmentService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryLabelService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryLabelService.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryReceivingService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryReceivingService.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryService.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/web/controller/InventoryWorkspaceController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/web/controller/InventoryWorkspaceController.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/static/js/connect.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/static/js/connect.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/static/js/inventory-workspace.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/static/js/inventory-workspace.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/web/controller/InventoryLabelController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/web/controller/InventoryLabelController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/static/css/inventory-label.css" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/static/css/inventory-label.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/static/js/activity-report.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/static/js/activity-report.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/static/js/inventory-label.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/static/js/inventory-label.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/resources/templates/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/index.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/inventory-label.html" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/inventory-label.html" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/resources/templates/user-guide.html" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/user-guide.html" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />

@@ -5,13 +5,13 @@ function mountActivityReport(root, warehouseId, request) {
       <div class="card-head"><h2>Product movement</h2></div>
       <p class="subtle" role="status"></p>
       <div data-report hidden>
-        <div class="grid stats" data-comparison></div>
-        <p class="subtle">This week so far versus the same local time last week. Net is receipts minus shipments.</p>
+        <div class="flow-summary-head"><h3>Week to date</h3><span>Inventory units · Compared with the same time last week</span></div>
+        <div class="flow-summary" data-comparison></div>
         <div class="filters flow-controls">
           <label>Series<select data-series><option value="total">All product totals</option><option value="products">Selected products</option></select></label>
           <label>Chart type<select data-chart-type><option value="bar">Bar graph</option><option value="line">Line graph</option></select></label>
           <label>View<select data-line-period><option value="daily">Daily</option><option value="weekly">Weekly</option></select></label>
-          <label data-line-week-label>Daily week (pick any date)<input type="date" data-line-week></label>
+          <label data-line-week-label>Week of<input type="date" data-line-week></label>
           <label>Direction<select data-line-direction><option value="INBOUND">Inbound</option><option value="OUTBOUND">Outbound</option><option value="both" selected>Inbound and outbound</option></select></label>
           <label>Measure<select data-metric><option value="units">Inventory units</option><option value="quantity">Product quantity</option><option value="weight">Weight (lb)</option></select></label>
         </div>
@@ -24,12 +24,20 @@ function mountActivityReport(root, warehouseId, request) {
           </div>
           <div class="flow-product-list" data-products></div>
         </details>
-        <p class="subtle" data-line-caption></p>
-        <div data-line class="flow-line"></div>
-        <div class="filters flow-controls">
-          <label data-point-label hidden>Inspect period<select data-point aria-label="Inspect chart period"></select></label>
+        <div class="flow-plot">
+          <div class="flow-plot-heading">
+            <p data-line-caption></p>
+            <ul class="flow-key" data-chart-key aria-label="Chart legend"></ul>
+          </div>
+          <div data-line class="flow-line"></div>
+          <div class="flow-inspector" data-inspector hidden>
+            <div class="flow-inspector-controls">
+              <strong data-point-date></strong>
+              <label data-point-label>Inspect period<select data-point aria-label="Inspect chart period"></select></label>
+            </div>
+            <div data-values class="flow-values"></div>
+          </div>
         </div>
-        <div data-values class="flow-values"></div>
         <details class="flow-products"><summary>View data</summary><div class="table-wrap" data-exact-table></div></details>
       </div>
     </div>
@@ -38,7 +46,7 @@ function mountActivityReport(root, warehouseId, request) {
       <div class="filters flow-controls">
         <label>Chart<select data-mix-chart><option value="rank">Ranked bars</option><option value="donut">Donut</option></select></label>
         <label>View<select data-mix-period><option value="daily">Daily</option><option value="weekly">Weekly</option></select></label>
-        <label data-mix-week-label>Daily week (pick any date)<input type="date" data-mix-week></label>
+        <label data-mix-week-label>Week of<input type="date" data-mix-week></label>
         <label data-mix-date-label>Day<select data-mix-date aria-label="Product mix period"></select></label>
         <label>Direction<select data-mix-direction><option value="INBOUND">Inbound</option><option value="OUTBOUND">Outbound</option></select></label>
       </div>
@@ -94,7 +102,21 @@ function mountActivityReport(root, warehouseId, request) {
   get("mix-date").onchange = renderMix;
   get("mix-direction").onchange = renderMix;
   get("mix-chart").onchange = renderMix;
+  let chartWidth;
+  const resize = new ResizeObserver(([entry]) => {
+    const width = Math.round(entry.contentRect.width);
+    if (width > 0 && width !== chartWidth) {
+      chartWidth = width;
+      if (report && !get("report").hidden) renderChart();
+    }
+  });
+  resize.observe(get("line"));
   load();
+  return () => {
+    ++sequence;
+    ++weekSequence;
+    resize.disconnect();
+  };
 
   function activityUrl(weekOf) {
     const params = new URLSearchParams();
@@ -282,13 +304,13 @@ function mountActivityReport(root, warehouseId, request) {
     metricControl.querySelector('[value="quantity"]').disabled = !compatibleQuantities;
     if (!compatibleQuantities && metricControl.value === "quantity") metricControl.value = "units";
     const metric = metricControl.value;
-    const periods = view === "daily" ? dailyBuckets : buckets.weekly;
-    const latest = periods.findLastIndex(period => period.date <= report.today);
+    const periods = (view === "daily" ? dailyBuckets : buckets.weekly)
+      .filter(period => period.date <= report.today);
     get("line-week-label").hidden = view !== "daily";
     const previousPeriod = chartState?.periods[Number(get("point").value)]?.date;
     const directions = direction === "both" ? ["INBOUND", "OUTBOUND"] : [direction];
-    const totals = directions.map((kind, index) => ({
-      color: kind === "INBOUND" ? "#299d72" : "#4c8ee7", name: "All products", sku: "",
+    const totals = directions.map(kind => ({
+      color: kind === "INBOUND" ? "var(--flow-inbound)" : "var(--flow-outbound)", name: "All products", sku: "",
       direction: kind, unit: metric === "weight" ? "lb" : "units",
       values: periods.map(period => products.reduce((sum, product) =>
         sum + (period.flows.get(`${productKey(product)}/${kind}`)?.[metric] || 0), 0))
@@ -301,70 +323,88 @@ function mountActivityReport(root, warehouseId, request) {
       unit: metric === "weight" ? "lb" : metric === "units" ? "units" : product.unitOfMeasure,
       values: periods.map(period => period.flows.get(`${productKey(product)}/${kind}`)?.[metric] || 0)
     })));
-    get("line-caption").textContent = [
-      metric === "weight" ? "Net weight in pounds" : metric === "units" ? "Inventory units handled" : "Product quantity",
-      direction === "both" ? (bars ? "Inbound solid · Outbound outlined" : "Inbound solid · Outbound dashed") : "",
-      view === "daily" ? `${dateLabel(periods[0].date)} – ${dateLabel(periods.at(-1).date)}` : "",
-      "Zero is shown for elapsed periods with no recorded movement"
-    ].filter(Boolean).join(" · ");
+    const measure = metric === "weight" ? "Net weight (lb)" : metric === "units" ? "Inventory units" : "Product quantity";
+    const range = periods.length ? inspectDateFormat.formatRange(
+      new Date(periods[0].date + "T00:00:00Z"), new Date(periods.at(-1).end + "T00:00:00Z")) : "";
+    get("line-caption").textContent = [measure, range].filter(Boolean).join(" · ");
+    const key = get("chart-key");
+    key.replaceChildren(...directions.map(kind => {
+      const entry = document.createElement("li");
+      const mark = document.createElement("span");
+      mark.className = kind === "OUTBOUND" ? "flow-key-mark outbound" : "flow-key-mark";
+      mark.style.setProperty("--key-color", total
+        ? (kind === "INBOUND" ? "var(--flow-inbound)" : "var(--flow-outbound)") : "var(--muted)");
+      entry.append(mark, kind === "INBOUND" ? "Inbound" : "Outbound");
+      return entry;
+    }));
     chart.replaceChildren();
     get("values").replaceChildren();
     get("exact-table").replaceChildren();
-    get("point-label").hidden = !series.length;
+    get("inspector").hidden = !series.length || !periods.length;
     chartState = null;
-    if (!series.length) {
-      chart.textContent = products.length ? "Select at least one product to draw the chart." : "No inbound or outbound movement to chart.";
+    if (!periods.length || !series.length) {
+      const empty = document.createElement("p");
+      empty.className = "flow-empty";
+      empty.textContent = periods.length && products.length
+        ? "Select a product to see its movement." : "No movement to display for this period.";
+      chart.append(empty);
       return;
     }
 
     const groups = bars ? periods.map((_, index) =>
       series.filter(line => line.values[index] > 0)) : [];
     const widestGroup = Math.max(0, ...groups.map(group => group.length));
-    const periodGap = view === "weekly" ? 32 : 20;
-    const plotWidth = bars
-      ? Math.max(815, periods.length * (Math.max(36, widestGroup * 10 + 4) + periodGap))
-      : 815;
-    const plot = {left: 75, top: 20, width: plotWidth, height: 264};
-    const imageWidth = plotWidth + 100;
+    const availableWidth = chartWidth || chart.clientWidth || 640;
+    const periodGap = availableWidth < 500 ? 12 : 22;
+    const ceiling = series.reduce((peak, line) =>
+      line.values.reduce((max, value) => Math.max(max, value), peak), 0);
+    const ticks = axisTicks(ceiling, metric === "units");
+    const left = Math.max(43, ...ticks.map(value => 15 + format.format(value).length * 8));
+    const right = 26;
+    const plotWidth = Math.max(180, availableWidth - left - right,
+      bars ? periods.length * (Math.max(14, widestGroup * 9 + 4) + periodGap) : 0);
+    const plot = {left, top: 19, width: plotWidth, height: availableWidth < 500 ? 179 : 242};
+    const imageWidth = plotWidth + left + right;
     const band = plot.width / periods.length;
     const groupBand = band - periodGap;
-    const rounded = Math.max(0, ...series.map(line => Math.max(...line.values))) || 1;
-    const power = 10 ** Math.floor(Math.log10(rounded));
-    const step = power * ([0.2, 0.25, 0.5, 1, 2].find(factor => power * factor * 5 >= rounded) || 2);
-    const ceiling = step * 5;
     const x = index => {
       if (bars) return plot.left + (index + 0.5) * band;
       return periods.length === 1 ? plot.left + plot.width / 2
         : plot.left + index * plot.width / (periods.length - 1);
     };
-    const y = value => plot.top + plot.height * (1 - value / ceiling);
-    const image = svg("svg", {viewBox: `0 0 ${imageWidth} 354`, role: "img",
-      "aria-label": `${view} product movement ${bars ? "bar" : "line"} chart. Exact values follow the chart.`});
+    const y = value => plot.top + plot.height * (1 - value / (ceiling || 1));
+    const baseline = y(0);
+    const image = svg("svg", {viewBox: `0 0 ${imageWidth} ${baseline + 29}`, role: "img",
+      "data-axis-maximum": ceiling,
+      "aria-label": `${view} movement ${bars ? "bar" : "line"} chart, maximum ${format.format(ceiling)}. Exact values follow the chart.`});
+    if (imageWidth > availableWidth) image.style.minWidth = `${imageWidth}px`;
     let highlight = null;
     if (bars) {
-      image.style.minWidth = `${imageWidth}px`;
-      for (let index = 0; index < periods.length; index++) {
-        if (index % 2 === 0) {
-          image.append(svg("rect", {x: x(index) - groupBand / 2, y: plot.top,
-            width: groupBand, height: plot.height, rx: 4, class: "flow-period-band"}));
-        }
-      }
       highlight = svg("rect", {y: plot.top, width: groupBand, height: plot.height,
         rx: 4, class: "flow-period-highlight"});
       image.append(highlight);
     }
 
-    for (let i = 0; i <= 5; i++) {
-      const top = y(step * i);
-      image.append(svg("line", {x1: plot.left, x2: plot.left + plot.width, y1: top, y2: top, class: "flow-grid"}));
-      image.append(svg("text", {x: plot.left - 10, y: top + 4, "text-anchor": "end"}, format.format(step * i)));
+    for (const tick of ticks) {
+      const top = y(tick);
+      image.append(svg("line", {x1: plot.left, x2: plot.left + plot.width, y1: top, y2: top,
+        class: tick === 0 ? "flow-grid flow-baseline" : "flow-grid"}));
+      image.append(svg("text", {x: plot.left - 9, y: top + 4, "text-anchor": "end"}, format.format(tick)));
     }
-    const every = bars ? Math.max(1, Math.ceil(55 / band)) : Math.max(1, Math.ceil(periods.length / 8));
+    const spacing = bars ? band : plot.width / Math.max(1, periods.length - 1);
+    const every = Math.max(1, Math.ceil(48 / spacing));
     periods.forEach((period, index) => {
-      if (index % every === 0 || (index === periods.length - 1 && (index - 1) % every !== 0)) {
-        image.append(svg("text", {x: x(index), y: 306, "text-anchor": "middle"}, dateLabel(period.date)));
+      const last = periods.length - 1;
+      if (index === last || (index % every === 0 && last - index >= every)) {
+        const anchor = !bars && index === 0 && last > 0 ? "start"
+          : !bars && index === last && last > 0 ? "end" : "middle";
+        image.append(svg("text", {x: x(index), y: baseline + 20, "text-anchor": anchor}, dateLabel(period.date)));
       }
     });
+    if (!ceiling) {
+      image.append(svg("text", {x: plot.left + plot.width / 2, y: plot.top + plot.height / 2,
+        "text-anchor": "middle", class: "flow-empty-chart"}, "No movement in this period"));
+    }
     const guide = svg("line", {y1: plot.top, y2: plot.top + plot.height, class: "flow-guide"});
     image.append(guide);
 
@@ -372,27 +412,29 @@ function mountActivityReport(root, warehouseId, request) {
       drawBars(image, groups, groupBand, x, y);
     } else {
       for (const line of series) {
+        const points = line.values.map((value, index) => `${x(index)},${y(value)}`).join(" ");
+        if (series.length === 1 && ceiling > 0 && periods.length > 1) {
+          image.append(svg("polygon", {
+            points: `${x(0)},${baseline} ${points} ${x(periods.length - 1)},${baseline}`,
+            fill: line.color, "fill-opacity": 0.09
+          }));
+        }
         image.append(svg("polyline", {
-          points: line.values.slice(0, latest + 1).map((value, index) => `${x(index)},${y(value)}`).join(" "),
-          stroke: line.color, "stroke-dasharray": line.direction === "OUTBOUND" ? "7 5" : "",
-          fill: "none", "stroke-width": 2.5, "vector-effect": "non-scaling-stroke"
+          points, stroke: line.color, "stroke-dasharray": line.direction === "OUTBOUND" ? "6 5" : "",
+          fill: "none", "stroke-width": 2.5, "stroke-linecap": "round", "stroke-linejoin": "round",
+          "vector-effect": "non-scaling-stroke"
         }));
       }
     }
     const markers = svg("g");
     image.append(markers);
-    const dateMarker = svg("g", {class: "flow-date"});
-    dateMarker.append(svg("rect", {x: -120, y: 319, width: 240, height: 26, rx: 6}));
-    const dateText = svg("text", {y: 336, "text-anchor": "middle"});
-    dateMarker.append(dateText);
-    image.append(dateMarker);
     chart.append(image);
     const point = get("point");
     point.replaceChildren(...periods.map((period, index) => new Option(periodLabel(period, view, index), String(index))));
     renderExactTable(series, periods, view);
-    chartState = {series, x, y, guide, markers, periods, view, dateMarker, dateText, bars, imageWidth, image, highlight, groupBand};
+    chartState = {series, x, y, guide, markers, periods, view, bars, imageWidth, image, highlight, groupBand};
     const previousIndex = periods.findIndex(period => period.date === previousPeriod);
-    inspect(previousIndex < 0 ? latest : previousIndex, true);
+    inspect(previousIndex < 0 ? periods.length - 1 : previousIndex, true);
 
     image.addEventListener("pointermove", event => {
       const bounds = image.getBoundingClientRect();
@@ -404,12 +446,24 @@ function mountActivityReport(root, warehouseId, request) {
     });
   }
 
+  function axisTicks(maximum, wholeUnits) {
+    if (!maximum) return [0];
+    const targetStep = maximum / 4;
+    const magnitude = 10 ** Math.floor(Math.log10(targetStep));
+    const niceStep = magnitude * ([1, 2, 2.5, 5, 10].find(value => value * magnitude >= targetStep) ?? 10);
+    const step = wholeUnits ? Math.max(1, Math.ceil(niceStep)) : Math.max(0.001, niceStep);
+    const ticks = [0];
+    for (let value = step; value <= maximum - step * 0.35; value += step) ticks.push(value);
+    ticks.push(maximum);
+    return ticks;
+  }
+
   function drawBars(image, groups, band, x, y) {
     const gap = 2;
     const baseline = y(0);
     groups.forEach((group, index) => {
       if (!group.length) return;
-      const width = Math.min(28, (band - 4 + gap) / group.length - gap);
+      const width = Math.min(32, (band - 4 + gap) / group.length - gap);
       const groupWidth = group.length * (width + gap) - gap;
       group.forEach((line, column) => {
         const value = line.values[index];
@@ -417,7 +471,7 @@ function mountActivityReport(root, warehouseId, request) {
         const outbound = line.direction === "OUTBOUND";
         const bar = svg("rect", {
           x: x(index) - groupWidth / 2 + column * (width + gap),
-          y: top, width, height: baseline - top, rx: 1.5, class: "flow-bar",
+          y: top, width, height: baseline - top, rx: 3, class: "flow-bar",
           fill: line.color, "fill-opacity": outbound ? 0.28 : 1,
           stroke: outbound ? line.color : "none", "stroke-width": 1.5
         });
@@ -436,7 +490,7 @@ function mountActivityReport(root, warehouseId, request) {
 
   function inspect(index, reveal = false) {
     if (!chartState) return;
-    const {series, x, y, guide, markers, periods, view, dateMarker, dateText, bars, imageWidth, image, highlight, groupBand} = chartState;
+    const {series, x, y, guide, markers, periods, view, bars, imageWidth, image, highlight, groupBand} = chartState;
     get("point").value = String(index);
     guide.setAttribute("x1", x(index));
     guide.setAttribute("x2", x(index));
@@ -444,19 +498,13 @@ function mountActivityReport(root, warehouseId, request) {
     const period = periods[index];
     const first = new Date(period.date + "T00:00:00Z");
     const last = new Date(period.end + "T00:00:00Z");
-    const upcoming = period.date > report.today;
-    const suffix = upcoming ? " (upcoming)" : view === "weekly" && index === periods.length - 1 ? " (to date)" : "";
-    dateText.textContent = inspectDateFormat.formatRange(first, last) + suffix;
-    dateMarker.setAttribute("transform", `translate(${Math.max(126, Math.min(imageWidth - 126, x(index)))}, 0)`);
+    const suffix = view === "weekly" && index === periods.length - 1 ? " · To date" : "";
+    get("point-date").textContent = inspectDateFormat.formatRange(first, last) + suffix;
     if (reveal && bars) {
       const container = get("line");
       container.scrollLeft = x(index) / imageWidth * image.clientWidth - container.clientWidth / 2;
     }
     markers.replaceChildren();
-    if (upcoming) {
-      get("values").textContent = "This date is upcoming in the reporting timezone.";
-      return;
-    }
     const cards = [];
     for (const line of series) {
       if (!bars) {
@@ -466,7 +514,8 @@ function mountActivityReport(root, warehouseId, request) {
       const value = document.createElement("div");
       value.style.setProperty("--series-color", line.color);
       const name = document.createElement("span");
-      name.textContent = `${line.name} · ${line.direction === "INBOUND" ? "Inbound" : "Outbound"}`;
+      const direction = line.direction === "INBOUND" ? "Inbound" : "Outbound";
+      name.textContent = line.sku ? `${line.name} · ${direction}` : direction;
       name.title = line.sku;
       const amount = document.createElement("strong");
       amount.textContent = `${format.format(line.values[index])} ${line.unit}`;
@@ -486,16 +535,16 @@ function mountActivityReport(root, warehouseId, request) {
       ["Net movement", current.inbound - current.outbound, previous.inbound - previous.outbound]
     ]) {
       const card = document.createElement("div");
-      card.className = "card";
+      card.className = "flow-summary-item";
       const title = document.createElement("div");
       title.className = "stat-top";
       title.textContent = name;
       const value = document.createElement("strong");
       value.className = "stat-value";
-      value.textContent = `${format.format(count)} units`;
+      value.textContent = format.format(count);
       const foot = document.createElement("div");
       foot.className = "stat-foot";
-      foot.textContent = `Last week at this time: ${format.format(prior)}`;
+      foot.textContent = `${format.format(prior)} last week`;
       card.append(title, value, foot);
       panel.append(card);
     }
@@ -521,9 +570,8 @@ function mountActivityReport(root, warehouseId, request) {
       row.insertCell().textContent = line.name;
       row.insertCell().textContent = line.direction === "INBOUND" ? "Inbound" : "Outbound";
       const value = row.insertCell();
-      const upcoming = period.date > report.today;
-      value.textContent = upcoming ? "Upcoming" : `${format.format(line.values[index])} ${line.unit}`;
-      value.dataset.sortValue = upcoming ? "" : line.values[index];
+      value.textContent = `${format.format(line.values[index])} ${line.unit}`;
+      value.dataset.sortValue = line.values[index];
     }));
     get("exact-table").append(table);
     sortableTable(table, tableSort);

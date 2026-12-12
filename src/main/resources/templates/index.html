@@ -573,29 +573,65 @@
       .nav button[hidden], #scanActions[hidden], #scanActions button[hidden] {
         display: none;
       }
+      .flow-report { --flow-inbound: #43c697; --flow-outbound: #69aaf8; }
+      [data-theme="light"] .flow-report { --flow-inbound: #087e5e; --flow-outbound: #286bc2; }
       .flow-report [hidden], .flow-report[hidden] { display: none; }
-      .flow-report .card-head { flex-wrap: wrap; }
+      .flow-report .card-head { flex-wrap: wrap; margin-bottom: 8px; }
+      .flow-report > [role="status"] { margin: 0 0 20px; }
+      .flow-report > [role="status"]:empty { display: none; }
+      .flow-summary-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+      .flow-summary-head h3 { margin: 0; font-size: 14px; }
+      .flow-summary-head span { color: var(--muted); font-size: 12px; }
+      .flow-summary {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin: 10px 0 18px;
+        background: var(--panel2);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+      .flow-summary-item { display: grid; gap: 2px; padding: 10px clamp(8px, 2vw, 17px); }
+      .flow-summary-item + .flow-summary-item { border-inline-start: 1px solid var(--line); }
+      .flow-summary-item .stat-top { margin: 0; font-size: 12px; }
+      .flow-summary-item .stat-value { font-size: clamp(19px, 3vw, 29px); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+      .flow-summary-item .stat-foot { margin: 0; }
       .flow-mix { margin-top: 18px; }
-      .flow-controls { flex-wrap: wrap; margin: 14px 0; }
+      .flow-controls { flex-wrap: wrap; margin: 12px 0; }
       .flow-controls label[hidden] { display: none; }
-      .flow-controls label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
-      .flow-products { margin: 16px 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+      .flow-controls label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+      .flow-controls label select, .flow-controls label input { padding: 6px 8px; }
+      .flow-products { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+      .flow-products[open] { margin-bottom: 12px; }
       .flow-products summary { cursor: pointer; font-weight: 650; }
       .flow-product-list { display: flex; flex-wrap: wrap; gap: 7px 18px; max-height: 10rem; overflow: auto; }
       .flow-product-list label { display: flex; align-items: center; gap: 7px; font-size: 12px; }
       .flow-swatch { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 9px; }
+      .flow-plot { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+      .flow-plot-heading { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 5px 15px; padding: 10px 13px 0; }
+      .flow-plot-heading p { margin: 0; color: var(--muted); font-size: 12px; }
+      .flow-key { display: flex; flex-wrap: wrap; gap: 4px 13px; list-style: none; padding: 0; margin: 0; font-size: 12px; }
+      .flow-key li { display: flex; align-items: center; gap: 5px; }
+      .flow-key-mark { width: 9px; height: 9px; border: 1px solid var(--key-color); background: var(--key-color); border-radius: 2px; }
+      .flow-key-mark.outbound { background: transparent; }
       .flow-line { overflow-x: auto; }
-      .flow-line svg { display: block; width: 100%; min-width: 640px; }
-      .flow-line text { fill: var(--muted); font-size: 11px; }
-      .flow-grid { stroke: var(--line); }
-      .flow-period-band { fill: var(--panel2); opacity: .45; }
-      .flow-period-highlight { fill: var(--accent); opacity: .1; }
-      .flow-guide { stroke: var(--muted); stroke-dasharray: 3 4; }
+      .flow-line svg { display: block; width: 100%; }
+      .flow-line text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+      .flow-grid { stroke: var(--line); opacity: .65; }
+      .flow-baseline { opacity: 1; }
+      .flow-period-highlight { fill: var(--text); opacity: .045; }
+      .flow-guide { stroke: var(--muted); stroke-dasharray: 2 4; opacity: .72; }
       .flow-marker { stroke: var(--panel); stroke-width: 1.5; }
-      .flow-date rect { fill: var(--panel2); stroke: var(--line); }
-      .flow-date text { fill: var(--text); font-size: 12px; font-weight: 650; }
-      .flow-values { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px 14px; }
-      .flow-values > div { display: grid; gap: 3px; padding: 5px 8px; border-inline-start: 3px solid var(--series-color); font-size: 12px; }
+      .flow-empty { padding: 24px 14px; color: var(--muted); text-align: center; }
+      .flow-line .flow-empty-chart { font-size: 13px; }
+      .flow-inspector { padding: 10px 13px 13px; background: var(--panel2); border-top: 1px solid var(--line); }
+      .flow-inspector-controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+      .flow-inspector-controls > strong { font-size: 13px; }
+      .flow-inspector-controls label { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
+      .flow-inspector-controls select { padding: 4px 6px; background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 6px; }
+      .flow-values { display: flex; flex-wrap: wrap; gap: 8px 17px; margin-top: 9px; }
+      .flow-values > div { display: grid; gap: 2px; padding-inline-start: 8px; border-inline-start: 2px solid var(--series-color); font-size: 12px; }
+      .flow-values > div > span { color: var(--muted); }
+      .flow-values > div > strong { font-size: 15px; font-variant-numeric: tabular-nums; }
       .flow-mix .legend b { text-align: right; }
       .overview-product-grid { align-items: start; }
       .overview-product-grid > .card { min-width: 0; }
@@ -624,7 +660,15 @@
       .inventory-view-switcher { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
       .inventory-view-switcher [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
       #palletForm .field[hidden] { display: none; }
-      #receiptLoadControls[hidden], #addSupersackLoadFields[hidden] { display: none; }
+      #receiptLoadControls[hidden], #addSupersackLoadFields[hidden], #printReceivingLoad[hidden] { display: none; }
+      #receiptLoadControls { align-items: center; }
+      #receiptLoadControls > label {
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 750;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+      }
       .inventory-view[hidden] { display: none; }
       .inventory-location-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 14px; }
       .inventory-location-card { display: grid; align-content: start; gap: 12px; min-width: 0; }
@@ -1734,6 +1778,7 @@
               <div class="filters" id="receiptLoadControls" hidden>
                 <label for="receiptLoad">Load</label>
                 <select id="receiptLoad"></select>
+                <a class="btn" id="printReceivingLoad" target="_blank" rel="noopener" hidden>Print load labels</a>
                 ${actions ? '<button type="button" class="btn" id="showAddSupersackLoad">Add load</button>' : ""}
               </div>
             </div>
@@ -1759,6 +1804,7 @@
         const errorBox = el("receivingError");
         const table = el("receiptTable");
         const loadSelect = el("receiptLoad");
+        const printLoad = el("printReceivingLoad");
         const receive = el("receiveFromTable");
         const addForm = el("addSupersackLoadFields");
         const warehouseId = warehouseScope.value;
@@ -1804,6 +1850,8 @@
           errorBox.textContent = "";
           table.replaceChildren();
           rows = [];
+          printLoad.hidden = true;
+          printLoad.removeAttribute("href");
           const loadCode = loadSelect.value;
           if (configured && !loadCode) {
             status.textContent = "Add a load to start receiving.";
@@ -1815,6 +1863,10 @@
             const report = await catalogManagement.request(warehouseUrl("/api/inventory/receiving/receipts", params, warehouseId));
             if (attempt !== sequence || !table.isConnected) return;
             rows = report.rows;
+            if (loadCode && rows.length) {
+              printLoad.href = warehouseUrl("/inventory/receiving/labels", new URLSearchParams({loadCode}), warehouseId);
+              printLoad.hidden = false;
+            }
             const dateParts = loadCode ? {year: "numeric", month: "short", day: "numeric"} : {};
             time = new Intl.DateTimeFormat(undefined, {
               ...dateParts, hour: "numeric", minute: "2-digit", timeZone: report.timeZone
@@ -2090,7 +2142,10 @@
 
       let refreshReceiving = null;
       let scannerStation = null;
+      let disposeAnalytics = null;
       function render(section) {
+        disposeAnalytics?.();
+        disposeAnalytics = null;
         scannerStation?.dispose();
         scannerStation = null;
         if (current === "account") {
@@ -2157,7 +2212,7 @@
         if (current === "shipping") mountShipping();
         if (current === "settings") mountWarehouseSettings();
         if (current === "analytics" && canViewAnalytics) {
-          mountActivityReport(el("warehouseActivity"), warehouseScope.value, catalogManagement.request);
+          disposeAnalytics = mountActivityReport(el("warehouseActivity"), warehouseScope.value, catalogManagement.request);
         }
       }
 
