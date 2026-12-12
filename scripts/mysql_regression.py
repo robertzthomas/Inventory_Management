@@ -173,6 +173,13 @@ class Suite:
         warehouses = {warehouse["name"]: warehouse["id"] for warehouse in catalog["warehouses"]}
         home, sample = warehouses["spring_valley"], warehouses["sample_warehouse"]
         assert catalog["homeWarehouseId"] == home
+        for column in ("pallet", "product", "location", "weight", "status", "received", "actions"):
+            for direction in ("ASC", "DESC"):
+                path = f"/api/inventory/units?warehouseId={home}&size=1&sortBy={column}&direction={direction}"
+                code, _, body = self.http(agent, path)
+                assert code == 200, (column, body)
+                if column == "weight":
+                    assert json.loads(body)["rows"][0]["weight"] == (10 if direction == "ASC" else 20)
         code, _, body = self.http(agent, f"/api/inventory/units?warehouseId={sample}")
         assert code == 200, body
         stock = json.loads(body)
@@ -325,21 +332,72 @@ class Suite:
         """)
         path = "/api/inventory/receive/supersacks"
         payload = {"warehouseId": warehouse, "itemId": item, "grossWeight": 6200,
-                   "packageCount": 3, "prefix": "CLO"}
+                   "packageCount": 3, "loadCode": "CLO-BIN2260087", "palletSequence": 1}
         assert self.http(admin, path, payload | {"packageCount": 6}, csrf=token)[0] == 400
         assert self.http(admin, path, payload | {"grossWeight": 77}, csrf=token)[0] == 400
-        for prefix, serial in [("CLO", 2260001), ("MLO", 2260002)]:
-            code, _, body = self.http(admin, path, payload | {"prefix": prefix}, csrf=token)
+        loads = path + "/loads"
+        self.sql(f"""
+            INSERT INTO supersack_receiving_loads (organization_id, warehouse_id, load_code)
+            SELECT organization_id, id, legacy.load_code FROM warehouses
+            CROSS JOIN (
+                SELECT 'CLO-BIN2260125' AS load_code UNION ALL SELECT 'CLO-BIN2260124'
+                UNION ALL SELECT 'MLO-BIN2260094' UNION ALL SELECT 'MLO-BIN2260093'
+            ) legacy WHERE id={warehouse};
+        """)
+        load_query = loads + f"?warehouseId={warehouse}"
+        code, _, body = self.http(admin, load_query)
+        assert code == 200, body
+        assert [row["loadCode"] for row in json.loads(body)] == [
+            "MLO-BIN2260094", "CLO-BIN2260125", "MLO-BIN2260093", "CLO-BIN2260124",
+        ]
+        new_load = {"warehouseId": warehouse, "loadCode": "MLO-BIN2260095"}
+        assert self.http(admin, loads, new_load, csrf=token)[0] == 204
+        assert self.http(admin, loads, new_load, csrf=token)[0] == 204
+        assert self.http(admin, loads, new_load | {"loadCode": "2260095"}, csrf=token)[0] == 400
+        for prefix, position in [("CLO", 1), ("CLO", 2), ("CLO", 3), ("MLO", 1)]:
+            receipt = payload | {"loadCode": f"{prefix}-BIN2260087", "palletSequence": position}
+            code, _, body = self.http(admin, path, receipt, csrf=token)
             assert code == 201, body
             unit = json.loads(body)["inventoryUnitId"]
             values = self.sql(f"""
                 SELECT label_code,pallet_number,location_id,package_count,tare_weight,net_weight,quantity
                 FROM inventory_units WHERE id={unit}
             """).split("\t")
-            assert values == [f"{prefix}-BIN-{serial}", f"{serial}-001", str(stage), "3",
-                              "77.000", "6123.000", "6123.000"]
-            assert f"{prefix}-BIN-{serial}" in self.http(admin, f"/inventory/labels/{unit}")[2]
-        print("Supersack receiving calculates weight, assigns IDs, and prints the saved barcode.", flush=True)
+            pallet_id = f"{prefix}-BIN2260087-{position}"
+            assert values == [pallet_id, pallet_id, str(stage), "3", "77.000", "6123.000", "6123.000"]
+            assert pallet_id in self.http(admin, f"/inventory/labels/{unit}")[2]
+            assert self.http(admin, path, receipt, csrf=token)[0] == 400
+        assert self.http(admin, loads, new_load, csrf=token)[0] == 204
+        code, _, body = self.http(admin, load_query)
+        assert code == 200, body
+        assert json.loads(body) == [
+            {"loadCode": "MLO-BIN2260087", "nextPosition": 2},
+            {"loadCode": "CLO-BIN2260087", "nextPosition": 4},
+            {"loadCode": "MLO-BIN2260095", "nextPosition": 1},
+            {"loadCode": "MLO-BIN2260094", "nextPosition": 1},
+            {"loadCode": "CLO-BIN2260125", "nextPosition": 1},
+            {"loadCode": "MLO-BIN2260093", "nextPosition": 1},
+            {"loadCode": "CLO-BIN2260124", "nextPosition": 1},
+        ]
+        load_code = "CLO-BIN2260087"
+        self.sql(f"""
+            UPDATE inventory_transactions
+            SET transaction_utc = transaction_utc - INTERVAL 2 DAY,
+                transaction_date = transaction_date - INTERVAL 2 DAY
+            WHERE warehouse_id={warehouse} AND reference_number='{load_code}' AND transaction_type='RECEIVE'
+            ORDER BY id LIMIT 1;
+        """)
+        receipts = f"/api/inventory/receiving/receipts?warehouseId={warehouse}"
+        code, _, body = self.http(admin, receipts + f"&loadCode={load_code}")
+        assert code == 200, body
+        receipt_rows = json.loads(body)["rows"]
+        assert {row["palletNumber"] for row in receipt_rows} == {f"{load_code}-{n}" for n in (1, 2, 3)}
+        old = next(row for row in receipt_rows if row["palletNumber"] == f"{load_code}-1")
+        assert old["id"] not in {row["id"] for row in json.loads(self.http(admin, receipts)[2])["rows"]}
+        delete = f"/api/inventory/receiving/receipts/{old['id']}"
+        assert self.http(admin, delete, method="DELETE", csrf=token)[0] == 400
+        assert self.http(admin, delete + f"?loadCode={load_code}", method="DELETE", csrf=token)[0] == 204
+        print("Supersack receiving preserves load receipts across days and supports audited corrections.", flush=True)
 
     def scanner_workflow(self, admin, token, viewer, viewer_token, warehouse):
         organization = int(self.sql(f"SELECT organization_id FROM warehouses WHERE id={warehouse}"))

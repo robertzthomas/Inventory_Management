@@ -118,7 +118,7 @@ public class InventoryEditService {
             throw new IllegalArgumentException("Unit ID already exists");
         }
         if (!before.labelCode().equalsIgnoreCase(label)
-                && units.existsByOrganization_IdAndLabelCodeIgnoreCase(organizationId, label)) {
+                && units.labelCodeExists(organizationId, label)) {
             throw new IllegalArgumentException("Label code already exists");
         }
 

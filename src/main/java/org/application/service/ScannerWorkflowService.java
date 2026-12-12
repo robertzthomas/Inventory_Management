@@ -172,10 +172,13 @@ public class ScannerWorkflowService {
         }
         return jdbc.query("""
                 SELECT id, pallet_number, location_id, status, outbound_load_id FROM inventory_units
-                WHERE organization_id = ? AND label_code = ?
+                WHERE organization_id = ? AND (label_code = ? OR id = (
+                    SELECT inventory_unit_id FROM inventory_label_aliases
+                    WHERE organization_id = ? AND label_code = ?
+                ))
                 """, (row, index) -> new ScannedUnit(row.getLong("id"), row.getString("pallet_number"),
                         row.getObject("location_id", Long.class), row.getString("status"), row.getString("outbound_load_id")),
-                organizationId, labelCode.strip()).stream().findFirst()
+                organizationId, labelCode.strip(), organizationId, labelCode.strip()).stream().findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Inventory label not found"));
     }
 

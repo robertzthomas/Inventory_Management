@@ -53,6 +53,7 @@ function createUserManagement({ request, currentUserId, canWriteInScope, notify 
     const inviteList = container.querySelector("[data-invitations]");
     let busy = false;
     let users = [];
+    const sort = {};
 
     inviteForm?.addEventListener("submit", event => {
       event.preventDefault();
@@ -120,6 +121,7 @@ function createUserManagement({ request, currentUserId, canWriteInScope, notify 
       status.textContent = visible.length ? "" : "No organization users found.";
       status.hidden = visible.length > 0;
       table.hidden = !visible.length;
+      sortableTable(table, sort);
     }
 
     function renderUser(user) {
@@ -131,6 +133,7 @@ function createUserManagement({ request, currentUserId, canWriteInScope, notify 
       row.insertCell().textContent = user.email;
 
       const roleCell = row.insertCell();
+      roleCell.dataset.sortValue = user.role;
       if (!writable || self || removed) {
         roleCell.textContent = user.role;
       } else {
@@ -200,6 +203,7 @@ function createUserManagement({ request, currentUserId, canWriteInScope, notify 
         saveUser(updated);
         const replacement = renderUser(updated);
         row.replaceWith(replacement);
+        sortableTable(table, sort);
         replacement.querySelector("select")?.focus();
         notify(message);
       });

@@ -43,6 +43,9 @@
         table { width: 100%; border-collapse: collapse; }
         th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
         th { background: var(--raised); }
+        .table-sort { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+        .table-sort:hover { color: var(--accent); }
+        .table-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
         code { overflow-wrap: anywhere; }
         @media (max-width: 730px) {
             .layout { grid-template-columns: 1fr; gap: 20px; }
@@ -96,6 +99,7 @@
             <h2>Find inventory</h2>
             <ul>
                 <li>Use the search field in the header or in <strong>Inventory</strong> to find a unit by pallet ID, label, product, SKU, or location.</li>
+                <li>Click a column header to sort the table. Click again to reverse the order.</li>
                 <li>Filter by product, location, or status. <strong>On hand</strong> includes available and staged units. <strong>Shipped</strong> shows units that have left stock.</li>
                 <li>Switch from <strong>Units</strong> to <strong>Locations</strong> to see stock counts and weight by location. Use <strong>View units</strong> to open the matching inventory. Select <strong>Unassigned</strong> to find units with no location.</li>
                 <li>Use <strong>Find by label</strong> to scan a unit’s QR or enter its exact label code. Open the result to view its details or print a label.</li>
@@ -109,9 +113,9 @@
                 <li>Choose the product, packaging, and receiving or storage location. Enter the pallet ID and label code, then enter the weights, package count, and quantity. Scan or type an existing code, or generate one in the form.</li>
                 <li>Choose <strong>Receive unit</strong> to save, or <strong>Receive and view label</strong> to save and open the printable QR. The receipt appears in the Activity log and the unit counts toward on-hand inventory.</li>
             </ol>
-            <p>The <strong>Received today</strong> table lists each receipt in the selected scope. In your home warehouse, users with adjustment permission can edit an available pallet or delete a mistaken receipt. Deleting removes the pallet from on-hand stock and records the correction in the Activity log.</p>
+            <p>In <strong>Receiving</strong>, select a load above the table to see its pallets across dates. Warehouses without saved loads show today’s receipts. In your home warehouse, users with adjustment permission can edit an available pallet or delete a mistaken receipt. Deleting removes the pallet from on-hand stock and records the correction in the Activity log.</p>
             <h3>Supersack receiving</h3>
-            <p>Warehouses configured for supersacks show a shorter form. Select the product and CLO or MLO label prefix, enter the total gross weight, and choose one to five sacks. Northline assigns the seven-digit serial and places the pallet in inbound staging. It calculates tare as 65 lb for the first sack plus 6 lb for each additional sack. The printed label includes the pallet ID and its QR code.</p>
+            <p>Warehouses configured for supersacks show a shorter form. Select the product, enter the total gross weight, and choose one to five sacks. Use the load dropdown above the Receiving table, or use <strong>Add load</strong> to save a full CLO or MLO load ID. <strong>Receive inventory</strong> opens the form with that load already selected. Confirm the suggested pallet position or enter a different one. For example, pallet 3 from CLO load 2260087 is <code>CLO-BIN2260087-3</code>. Northline uses that ID for the QR and places the pallet in inbound staging. It calculates tare as 65 lb for the first sack plus 6 lb for each additional sack. The printed label includes the pallet ID and its QR code.</p>
         </section>
 
         <section id="scanner">
@@ -139,7 +143,7 @@
             <h2>Edit, move, and correct stock</h2>
             <ul>
                 <li>Open an available unit and choose <strong>Move</strong> to select a destination in the same warehouse. Use <strong>Ship</strong> to remove it from on-hand stock.</li>
-                <li>Use <strong>Inventory → Manually edit</strong> to correct a unit’s pallet ID, label code, product, packaging, weights, counts, or location as your permissions allow. Enter a reason for the correction and save.</li>
+                <li>Use <strong>Edit</strong> in an inventory row to correct a unit’s pallet ID, label code, product, packaging, weights, counts, or location as your permissions allow. Enter a reason for the correction and save.</li>
                 <li>For multiple units, choose <strong>Bulk edit inventory</strong>, select up to 100 available units across pages, and choose <strong>Review selection</strong>. Confirm a move to a shared destination or a shipment. If an item fails, the batch rolls back.</li>
                 <li>Open <strong>Activity log</strong> and expand an adjustment to review the reason and recorded changes.</li>
             </ul>
@@ -199,5 +203,7 @@
         </section>
     </main>
 </div>
+<script src="/js/table-sort.js" th:src="@{/js/table-sort.js}"></script>
+<script>document.querySelectorAll("table").forEach(table => sortableTable(table));</script>
 </body>
 </html>

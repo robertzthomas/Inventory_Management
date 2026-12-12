@@ -55,6 +55,23 @@ public interface InventoryUnitRepository
             String labelCode
     );
 
+    @Query(value = """
+            SELECT unit.* FROM inventory_label_aliases alias
+            JOIN inventory_units unit ON unit.organization_id = alias.organization_id AND unit.id = alias.inventory_unit_id
+            WHERE alias.organization_id = :organizationId AND alias.label_code = :labelCode
+            """, nativeQuery = true)
+    Optional<InventoryUnit> findByLabelAlias(Long organizationId, String labelCode);
+
+    @Query(value = """
+            SELECT EXISTS (SELECT 1 FROM inventory_units WHERE organization_id = :organizationId AND label_code = :labelCode)
+                OR EXISTS (SELECT 1 FROM inventory_label_aliases WHERE organization_id = :organizationId AND label_code = :labelCode)
+            """, nativeQuery = true)
+    int countLabelCodeMatches(Long organizationId, String labelCode);
+
+    default boolean labelCodeExists(Long organizationId, String labelCode) {
+        return countLabelCodeMatches(organizationId, labelCode) != 0;
+    }
+
     Optional<InventoryUnit> findByOrganization_IdAndId(
             Long organizationId,
             Long inventoryUnitId
@@ -71,10 +88,6 @@ public interface InventoryUnitRepository
             String palletNumber
     );
 
-    boolean existsByOrganization_IdAndLabelCodeIgnoreCase(
-            Long organizationId,
-            String labelCode
-    );
 
     boolean existsByOrganization_IdAndItem_Id(
             Long organizationId,
@@ -111,7 +124,7 @@ public interface InventoryUnitRepository
             """;
 
     @EntityGraph(attributePaths = {"location", "item"})
-    @Query(value = "select unit " + SCOPE_FILTERS + " order by unit.createdAt desc, unit.id desc",
+    @Query(value = "select unit " + SCOPE_FILTERS,
             countQuery = "select count(unit.id) " + SCOPE_FILTERS)
     Page<InventoryUnit> pageUnits(Long organizationId, Long warehouseId, Long locationId,
             Long itemId, String status, String search, Pageable pageable);

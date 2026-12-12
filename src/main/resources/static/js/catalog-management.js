@@ -108,6 +108,7 @@ function createCatalogManagement({ permissions, getCatalog, getWarehouseScope, c
     const writable = canWriteInScope();
     const inScope = id => !getWarehouseScope() || String(id) === getWarehouseScope();
     let records = [];
+    const sort = {};
     let ready = false;
     let busy = false;
 
@@ -212,6 +213,7 @@ function createCatalogManagement({ permissions, getCatalog, getWarehouseScope, c
         <thead><tr>${config.columns.map(([, label]) => `<th scope="col">${label}</th>`).join("")}
         <th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
         <tbody>${rows}</tbody></table></div>`;
+      sortableTable(list.querySelector("table"), sort);
     }
 
     async function handleRowAction(event) {

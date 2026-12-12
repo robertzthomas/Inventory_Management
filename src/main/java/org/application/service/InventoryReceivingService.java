@@ -27,14 +27,25 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 
 @Service
 @Validated
 @Transactional(isolation = Isolation.READ_COMMITTED)
 public class InventoryReceivingService {
+
+    // New receipts store the load as their reference. Migrated pallets retain
+    // their original transaction references and carry the load in the pallet ID.
+    private static final String RECEIPT_LOAD = """
+            CASE WHEN tx.reference_number REGEXP '^(CLO|MLO)-BIN[1-9][0-9]{6}$'
+                THEN tx.reference_number
+                WHEN u.pallet_number REGEXP '^(CLO|MLO)-BIN[1-9][0-9]{6}-[1-9][0-9]*$'
+                THEN LEFT(u.pallet_number, 14)
+            END
+            """;
 
     private final InventoryUnitRepository inventoryUnitRepository;
     private final InventoryBalanceRepository inventoryBalanceRepository;
@@ -81,7 +92,7 @@ public class InventoryReceivingService {
     }
 
     @Transactional(readOnly = true)
-    public ReceiptDay receiptsToday(Long warehouseId) {
+    public ReceiptDay receipts(Long warehouseId, String loadCode) {
         permissionService.requirePermission(Permission.VIEW_INVENTORY);
         long organizationId = organizationContext.getCurrentOrganizationId();
         ZoneId zone = warehouseId == null ? ZoneId.of("UTC")
@@ -91,6 +102,19 @@ public class InventoryReceivingService {
         LocalDate day = now.atZone(zone).toLocalDate();
         LocalDateTime startUtc = LocalDateTime.ofInstant(day.atStartOfDay(zone).toInstant(), ZoneOffset.UTC);
         LocalDateTime endUtc = LocalDateTime.ofInstant(now, ZoneOffset.UTC);
+
+        List<Object> parameters = new ArrayList<>(Arrays.asList(organizationId, warehouseId, warehouseId));
+        String filter;
+        if (loadCode == null) {
+            filter = """
+                    AND (tx.transaction_utc BETWEEN ? AND ?
+                         OR (tx.transaction_utc IS NULL AND tx.transaction_date BETWEEN ? AND ?))
+                    """;
+            parameters.addAll(List.of(startUtc, endUtc, startUtc.minusDays(1), endUtc.plusDays(1)));
+        } else {
+            filter = " AND (" + RECEIPT_LOAD + ") = ?";
+            parameters.add(loadCode);
+        }
 
         var receipts = jdbc.query("""
                 SELECT line.id, u.id AS unit_id, w.id AS warehouse_id, w.name AS warehouse,
@@ -105,31 +129,33 @@ public class InventoryReceivingService {
                 LEFT JOIN locations loc ON loc.organization_id = u.organization_id AND loc.id = u.location_id
                 WHERE tx.organization_id = ? AND tx.transaction_type = 'RECEIVE'
                     AND (? IS NULL OR tx.warehouse_id = ?) AND u.status <> 'VOIDED'
-                    AND (tx.transaction_utc BETWEEN ? AND ?
-                         OR (tx.transaction_utc IS NULL AND tx.transaction_date BETWEEN ? AND ?))
-                """, (row, index) -> new ReceiptRow(row.getLong("id"), row.getLong("unit_id"),
+                """ + filter, (row, index) -> new ReceiptRow(row.getLong("id"), row.getLong("unit_id"),
                 row.getLong("warehouse_id"), row.getString("warehouse"), receiptTime(row),
                 row.getString("pallet_number"), row.getString("product"), row.getString("location"),
                 row.getBigDecimal("net_weight"), row.getString("status")),
-                organizationId, warehouseId, warehouseId, startUtc, endUtc, startUtc.minusDays(1), endUtc.plusDays(1));
+                parameters.toArray());
         return new ReceiptDay(day, zone.getId(), receipts.stream()
-                .filter(row -> !row.receivedAt().isAfter(now) && row.receivedAt().atZone(zone).toLocalDate().equals(day))
+                .filter(row -> !row.receivedAt().isAfter(now)
+                        && (loadCode != null || row.receivedAt().atZone(zone).toLocalDate().equals(day)))
                 .sorted(Comparator.comparing(ReceiptRow::receivedAt).thenComparingLong(ReceiptRow::id).reversed())
                 .toList());
     }
 
-    public void voidReceipt(long receiptLineId) {
+    public void voidReceipt(long receiptLineId, String loadCode) {
         permissionService.requirePermission(Permission.ADJUST_INVENTORY);
         long organizationId = organizationContext.getCurrentOrganizationId();
         var receipt = jdbc.query("""
                 SELECT line.inventory_unit_id, w.id AS warehouse_id, w.time_zone,
-                       tx.transaction_utc, tx.transaction_date
+                       tx.transaction_utc, tx.transaction_date,
+                """ + RECEIPT_LOAD + """
+                       AS load_code
                 FROM inventory_transaction_lines line
                 JOIN inventory_transactions tx ON tx.organization_id = line.organization_id AND tx.id = line.transaction_id
                 JOIN warehouses w ON w.organization_id = tx.organization_id AND w.id = tx.warehouse_id
+                JOIN inventory_units u ON u.organization_id = line.organization_id AND u.id = line.inventory_unit_id
                 WHERE line.organization_id = ? AND line.id = ? AND tx.transaction_type = 'RECEIVE'
                 """, (row, index) -> new ReceiptTarget(row.getLong("inventory_unit_id"),
-                row.getLong("warehouse_id"), receiptTime(row)), organizationId, receiptLineId)
+                row.getLong("warehouse_id"), receiptTime(row), row.getString("load_code")), organizationId, receiptLineId)
                 .stream().findFirst().orElseThrow(() -> new IllegalArgumentException("Receipt not found"));
 
         permissionService.requireWarehouseWrite(receipt.warehouseId());
@@ -145,9 +171,12 @@ public class InventoryReceivingService {
         }
         ZoneId zone = ZoneId.of(warehouse.getTimeZone());
         Instant now = Instant.now();
-        if (receipt.receivedAt().isAfter(now)
-                || !receipt.receivedAt().atZone(zone).toLocalDate().equals(now.atZone(zone).toLocalDate())) {
-            throw new IllegalArgumentException("Only today's receipts can be deleted from receiving");
+        if (loadCode != null && !loadCode.equalsIgnoreCase(receipt.loadCode())) {
+            throw new IllegalArgumentException("The receipt does not belong to the selected load");
+        }
+        if (receipt.receivedAt().isAfter(now) || (loadCode == null
+                && !receipt.receivedAt().atZone(zone).toLocalDate().equals(now.atZone(zone).toLocalDate()))) {
+            throw new IllegalArgumentException("Select the receipt's load to delete an older receipt");
         }
 
         Location source = unit.getLocation();
@@ -182,22 +211,79 @@ public class InventoryReceivingService {
     public record ReceiptRow(long id, long unitId, long warehouseId, String warehouse, Instant receivedAt,
                              String palletNumber, String product, String location, BigDecimal weight, String status) {}
 
-    private record ReceiptTarget(long unitId, long warehouseId, Instant receivedAt) {}
+    private record ReceiptTarget(long unitId, long warehouseId, Instant receivedAt, String loadCode) {}
+
+    @Transactional(readOnly = true)
+    public List<SupersackLoad> supersackLoads(Long warehouseId, String selected) {
+        permissionService.requirePermission(Permission.VIEW_INVENTORY);
+        long organizationId = organizationContext.getCurrentOrganizationId();
+        // Legacy loads have no creation time. Alternate the descending MLO and CLO lists.
+        return jdbc.query("""
+                WITH ranked AS (
+                    SELECT loads.load_code, COALESCE(pallets.last_position, 0) + 1 AS next_position,
+                        ROW_NUMBER() OVER (ORDER BY loads.added_at DESC, loads.prefix_position, loads.load_code DESC)
+                            AS recent_position
+                    FROM (
+                        SELECT load_code, MAX(added_at) AS added_at,
+                            ROW_NUMBER() OVER (
+                                PARTITION BY LEFT(load_code, 3), MAX(added_at) IS NULL
+                                ORDER BY load_code DESC
+                            ) AS prefix_position
+                        FROM supersack_receiving_loads
+                        WHERE organization_id = ? AND (? IS NULL OR warehouse_id = ?)
+                        GROUP BY load_code
+                    ) loads
+                    LEFT JOIN (
+                        SELECT LEFT(pallet_number, 14) AS load_code,
+                            MAX(CAST(SUBSTRING(pallet_number, 16) AS UNSIGNED)) AS last_position
+                        FROM inventory_units
+                        WHERE organization_id = ? AND (? IS NULL OR warehouse_id = ?)
+                            AND pallet_number REGEXP '^(CLO|MLO)-BIN[1-9][0-9]{6}-[1-9][0-9]{0,9}$'
+                        GROUP BY LEFT(pallet_number, 14)
+                    ) pallets ON pallets.load_code = loads.load_code
+                )
+                SELECT load_code, next_position FROM (
+                    SELECT load_code, next_position, recent_position
+                    FROM ranked
+                    ORDER BY (load_code = ?) DESC, recent_position
+                    LIMIT 10
+                ) selected_loads ORDER BY recent_position
+                """, (row, index) -> new SupersackLoad(row.getString("load_code"), row.getLong("next_position")),
+                organizationId, warehouseId, warehouseId, organizationId, warehouseId, warehouseId, selected);
+    }
+
+    public void addSupersackLoad(long warehouseId, String loadCode) {
+        permissionService.requirePermission(Permission.RECEIVE_INVENTORY);
+        long organizationId = organizationContext.getCurrentOrganizationId();
+        requireSupersackWarehouse(organizationId, warehouseId);
+        saveSupersackLoad(organizationId, warehouseId, loadCode);
+    }
+
+    private void saveSupersackLoad(long organizationId, long warehouseId, String loadCode) {
+        jdbc.update("""
+                INSERT INTO supersack_receiving_loads (organization_id, warehouse_id, load_code, added_at)
+                VALUES (?, ?, ?, UTC_TIMESTAMP(6))
+                ON DUPLICATE KEY UPDATE load_code = supersack_receiving_loads.load_code
+                """, organizationId, warehouseId, loadCode);
+    }
+
+    private void requireSupersackWarehouse(long organizationId, long warehouseId) {
+        permissionService.requireWarehouseWrite(warehouseId);
+        var warehouse = warehouseRepository.findLockedByOrganization_IdAndIdAndActiveTrue(organizationId, warehouseId)
+                .orElseThrow(() -> new IllegalArgumentException("Invalid warehouse"));
+        if (!warehouse.usesSupersackReceiving()) {
+            throw new IllegalArgumentException("Supersack receiving is unavailable for this warehouse");
+        }
+    }
+
+    public record SupersackLoad(String loadCode, long nextPosition) {}
 
     public Long receiveSupersacks(@NotNull @Valid SupersackReceipt request) {
         permissionService.requirePermission(Permission.RECEIVE_INVENTORY);
         long organizationId = organizationContext.getCurrentOrganizationId();
         long warehouseId = request.warehouseId();
-        warehouseRepository.findLockedByOrganization_IdAndIdAndActiveTrue(organizationId, warehouseId)
-                .orElseThrow(() -> new IllegalArgumentException("Invalid warehouse"));
-        permissionService.requireWarehouseWrite(warehouseId);
+        requireSupersackWarehouse(organizationId, warehouseId);
 
-        Integer serial = jdbc.queryForObject("""
-                SELECT next_supersack_label FROM warehouses WHERE organization_id = ? AND id = ?
-                """, Integer.class, organizationId, warehouseId);
-        if (serial == null || serial < 1_000_000 || serial > 9_999_999) {
-            throw new IllegalArgumentException("This warehouse has no available supersack label sequence");
-        }
         var stages = jdbc.queryForList("""
                 SELECT id FROM locations WHERE organization_id = ? AND warehouse_id = ?
                 AND active AND location_type = 'STAGING'
@@ -214,13 +300,12 @@ public class InventoryReceivingService {
         BigDecimal net = request.grossWeight().subtract(tare);
         if (net.signum() <= 0) throw new IllegalArgumentException("Total weight must be greater than the calculated tare");
 
-        String label = String.format(Locale.ROOT, "%s-BIN-%07d", request.prefix(), serial);
-        long unitId = receiveInventory(new ReceiveInventoryRequest(warehouseId, stages.getFirst(), request.itemId(),
-                packaging.getFirst(), serial + "-001", label, request.grossWeight(), tare,
-                request.packageCount(), net, label, null));
-        jdbc.update("UPDATE warehouses SET next_supersack_label = ? WHERE organization_id = ? AND id = ?",
-                serial + 1, organizationId, warehouseId);
-        return unitId;
+        String load = request.loadCode();
+        saveSupersackLoad(organizationId, warehouseId, load);
+        String palletId = load + "-" + request.palletSequence();
+        return receiveInventory(new ReceiveInventoryRequest(warehouseId, stages.getFirst(), request.itemId(),
+                packaging.getFirst(), palletId, palletId, request.grossWeight(), tare,
+                request.packageCount(), net, load, null));
     }
 
     public Long receiveInventory(
@@ -315,7 +400,7 @@ public class InventoryReceivingService {
         }
 
         if (inventoryUnitRepository
-                .existsByOrganization_IdAndLabelCodeIgnoreCase(
+                .labelCodeExists(
                         organizationId,
                         labelCode
                 )) {

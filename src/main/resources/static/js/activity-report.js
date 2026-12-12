@@ -1,4 +1,5 @@
 function mountActivityReport(root, warehouseId, request) {
+  const tableSort = {};
   root.innerHTML = `
     <div class="card flow-report">
       <div class="card-head"><h2>Product movement</h2></div>
@@ -507,17 +508,25 @@ function mountActivityReport(root, warehouseId, request) {
     for (const title of ["Period", "Product", "Direction", "Value"]) {
       const heading = document.createElement("th");
       heading.scope = "col";
+      if (title === "Value") heading.dataset.sortType = "number";
       heading.textContent = title;
       head.append(heading);
     }
     const body = table.createTBody();
     periods.forEach((period, index) => series.forEach(line => {
       const row = body.insertRow();
-      for (const value of [periodLabel(period, view, index), line.name,
-        line.direction === "INBOUND" ? "Inbound" : "Outbound",
-        period.date > report.today ? "Upcoming" : `${format.format(line.values[index])} ${line.unit}`]) row.insertCell().textContent = value;
+      const date = row.insertCell();
+      date.textContent = periodLabel(period, view, index);
+      date.dataset.sortValue = period.date;
+      row.insertCell().textContent = line.name;
+      row.insertCell().textContent = line.direction === "INBOUND" ? "Inbound" : "Outbound";
+      const value = row.insertCell();
+      const upcoming = period.date > report.today;
+      value.textContent = upcoming ? "Upcoming" : `${format.format(line.values[index])} ${line.unit}`;
+      value.dataset.sortValue = upcoming ? "" : line.values[index];
     }));
     get("exact-table").append(table);
+    sortableTable(table, tableSort);
   }
 
   function fillMixDates() {

@@ -6,6 +6,7 @@ import org.application.dto.InventoryFilterOptions;
 import org.application.dto.InventoryLocationStock;
 import org.application.dto.InventoryPageDto;
 import org.application.service.InventoryService;
+import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -28,8 +29,10 @@ public class InventoryWorkspaceController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "50") int size) {
-        return inventory.listUnits(warehouseId, locationId, itemId, status, search, page, size);
+            @RequestParam(defaultValue = "50") int size,
+            @RequestParam(defaultValue = "received") String sortBy,
+            @RequestParam(defaultValue = "DESC") Sort.Direction direction) {
+        return inventory.listUnits(warehouseId, locationId, itemId, status, search, page, size, sortBy, direction);
     }
 
     @GetMapping("/api/inventory/locations/stock")

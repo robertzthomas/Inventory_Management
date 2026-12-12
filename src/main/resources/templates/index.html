@@ -527,7 +527,7 @@
       th {
         text-align: left;
         color: var(--muted);
-        font-size: 10px;
+        font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 1px;
         font-weight: 750;
@@ -624,6 +624,7 @@
       .inventory-view-switcher { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
       .inventory-view-switcher [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
       #palletForm .field[hidden] { display: none; }
+      #receiptLoadControls[hidden], #addSupersackLoadFields[hidden] { display: none; }
       .inventory-view[hidden] { display: none; }
       .inventory-location-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 14px; }
       .inventory-location-card { display: grid; align-content: start; gap: 12px; min-width: 0; }
@@ -684,6 +685,18 @@
       .filters input {
         min-width: 180px;
       }
+      .table-sort {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        letter-spacing: inherit;
+        text-transform: inherit;
+        text-align: left;
+      }
+      .table-sort:hover { color: var(--accent); }
+      .table-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
       .table-foot {
         padding: 13px 18px;
         color: var(--muted);
@@ -935,6 +948,7 @@
         }
       }
 
+
     </style>
 </head>
 <body>
@@ -983,18 +997,18 @@
             </nav>
         </div>
         <div th:if="${canAdminister}">
-                <div class="nav-label">ADMIN</div>
-                <nav class="nav" aria-label="Admin tools">
-                    <button data-page="catalog">
-                        <span class="ico">▧</span>Catalog
-                    </button>
-                    <button data-page="users">
-                        <span class="ico">♙</span>Users
-                    </button>
-                    <button data-page="settings">
-                        <span class="ico">⚙</span>Settings
-                    </button>
-                </nav>
+            <div class="nav-label">ADMIN</div>
+            <nav class="nav" aria-label="Admin tools">
+                <button data-page="catalog">
+                    <span class="ico">▧</span>Catalog
+                </button>
+                <button data-page="users">
+                    <span class="ico">♙</span>Users
+                </button>
+                <button data-page="settings">
+                    <span class="ico">⚙</span>Settings
+                </button>
+            </nav>
         </div>
         <div class="warehouse-chip">
             <label for="warehouseScope"><small>WAREHOUSE SCOPE</small></label>
@@ -1034,7 +1048,8 @@
                 <div class="account-control">
                     <button type="button" class="avatar" id="accountButton" data-page="account"
                             aria-label="Account" aria-describedby="accountTooltip"
-                            th:attr="data-first-name=${currentUserFirstName},data-last-name=${currentUserLastName}">U</button>
+                            th:attr="data-first-name=${currentUserFirstName},data-last-name=${currentUserLastName}">U
+                    </button>
                     <span id="accountTooltip" class="account-tooltip" role="tooltip">View or edit your account</span>
                 </div>
             </div>
@@ -1049,19 +1064,27 @@
     </div>
     <ol>
         <li><strong>Pair the Alacrity scanner</strong>
-            <p>Scan <b>BT HID</b> and then <b>BT Pairing</b> from the guide. In your device’s Bluetooth settings, connect to <b>BarCode Scanner HID</b>.</p>
-            <a href="https://alacritydirect.com/wp-content/uploads/2024/05/MJ-2020R-Quick-Start-Guide-V2.2.pdf#page=1" target="_blank" rel="noopener">Open the pairing QR codes</a>
+            <p>Scan <b>BT HID</b> and then <b>BT Pairing</b> from the guide. In your device’s Bluetooth settings,
+                connect to <b>BarCode Scanner HID</b>.</p>
+            <a href="https://alacritydirect.com/wp-content/uploads/2024/05/MJ-2020R-Quick-Start-Guide-V2.2.pdf#page=1"
+               target="_blank" rel="noopener">Open the pairing QR codes</a>
         </li>
         <li><strong>Set the Enter suffix</strong>
-            <p>Scan the <b>CR</b> setup QR under <b>Data Terminator</b>. Try a regular QR in a text editor. The value should appear and the cursor should move to a new line.</p>
-            <a href="https://alacritydirect.com/wp-content/uploads/2024/05/MJ-2020R-Quick-Start-Guide-V2.2.pdf#page=3" target="_blank" rel="noopener">Open the CR setup QR</a>
+            <p>Scan the <b>CR</b> setup QR under <b>Data Terminator</b>. Try a regular QR in a text editor. The value
+                should appear and the cursor should move to a new line.</p>
+            <a href="https://alacritydirect.com/wp-content/uploads/2024/05/MJ-2020R-Quick-Start-Guide-V2.2.pdf#page=3"
+               target="_blank" rel="noopener">Open the CR setup QR</a>
         </li>
         <li><strong>Get your Northline labels</strong>
-            <p>Open <b>Connect</b> for inbound, location, and open outbound load QR codes. Click a code to print it. Open a test unit’s QR from its inventory record.</p>
+            <p>Open <b>Connect</b> for inbound, location, and open outbound load QR codes. Click a code to print it.
+                Open a test unit’s QR from its inventory record.</p>
         </li>
         <li><strong>Start from the forklift</strong>
-            <p>Leave Northline signed in and in the foreground on an awake, unlocked device within scanner range. Click a blank area of the dashboard so a search field or dialog does not have focus. Scan <b>Inbound</b> or a load’s <b>Outbound</b> QR to open Scanner mode automatically.</p>
-            <p>For inbound, scan a received unit and then its destination. For outbound, scan each unit to stage it, then scan that load’s <b>Finish</b> QR after the truck is loaded.</p>
+            <p>Leave Northline signed in and in the foreground on an awake, unlocked device within scanner range. Click
+                a blank area of the dashboard so a search field or dialog does not have focus. Scan <b>Inbound</b> or a
+                load’s <b>Outbound</b> QR to open Scanner mode automatically.</p>
+            <p>For inbound, scan a received unit and then its destination. For outbound, scan each unit to stage it,
+                then scan that load’s <b>Finish</b> QR after the truck is loaded.</p>
         </li>
     </ol>
     <div class="form-actions">
@@ -1070,7 +1093,8 @@
 </dialog>
 <dialog class="edit-dialog" id="overviewHeaderDialog" aria-labelledby="overviewEditTitle" th:if="${canAdminister}">
     <div class="modal-head"><h2 id="overviewEditTitle">Edit overview header</h2>
-        <button class="icon-btn" type="button" id="closeOverviewEdit" aria-label="Close">×</button></div>
+        <button class="icon-btn" type="button" id="closeOverviewEdit" aria-label="Close">×</button>
+    </div>
     <form id="overviewHeaderForm">
         <div class="form-grid">
             <div class="field full"><label for="overviewTitle">Heading</label>
@@ -1078,35 +1102,71 @@
             <div class="field full"><label for="overviewMessage">Message</label>
                 <textarea id="overviewMessage" name="message" maxlength="400" rows="3" required></textarea></div>
             <div class="field"><label for="overviewMessageType">Display as</label>
-                <select id="overviewMessageType" name="type"><option value="regular">Regular message</option><option value="warning">Page warning</option></select></div>
+                <select id="overviewMessageType" name="type">
+                    <option value="regular">Regular message</option>
+                    <option value="warning">Page warning</option>
+                </select></div>
         </div>
         <p class="negative" role="alert"></p>
-        <div class="form-actions"><button type="submit" class="btn primary">Save header</button></div>
+        <div class="form-actions">
+            <button type="submit" class="btn primary">Save header</button>
+        </div>
     </form>
 </dialog>
 <dialog class="edit-dialog" id="inventoryEditDialog" aria-labelledby="inventoryEditTitle">
-    <div class="modal-head"><h2 id="inventoryEditTitle">Manually edit inventory</h2>
-        <button class="icon-btn" type="button" data-close aria-label="Close">×</button></div>
+    <div class="modal-head"><h2 id="inventoryEditTitle">Edit inventory unit</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Close">×</button>
+    </div>
     <form>
-        <div class="field"><label for="editUnitSearch">Find an available unit</label>
-            <input id="editUnitSearch" name="unitSearch" type="search" maxlength="150" placeholder="Unit ID, product, or label"></div>
-        <div class="field"><label for="editUnitSelect">Inventory unit</label>
-            <select id="editUnitSelect" name="unitId"></select></div>
         <fieldset disabled>
             <div class="form-grid">
-                <div class="field"><label for="editUnitNumber">Unit ID</label><input id="editUnitNumber" name="unitNumber" maxlength="100" required></div>
-                <div class="field"><label for="editLabelCode">Label code</label><input id="editLabelCode" name="labelCode" maxlength="150" required></div>
-                <div class="field"><label for="editWarehouse">Warehouse</label><input id="editWarehouse" name="warehouse" readonly></div>
-                <div class="field"><label for="editLocation">Location</label><select id="editLocation" name="locationId"></select></div>
-                <div class="field"><label for="editProduct">Product</label><select id="editProduct" name="itemId" required></select></div>
-                <div class="field"><label for="editPackaging">Packaging</label><select id="editPackaging" name="packagingTypeId" required></select></div>
-                <div class="field"><label for="editGrossWeight">Gross weight (lb)</label><input id="editGrossWeight" name="grossWeight" type="number" min="0.001" max="999999999.999" step="0.001" required></div>
-                <div class="field"><label for="editTareWeight">Tare weight (lb)</label><input id="editTareWeight" name="tareWeight" type="number" min="0" max="999999999.999" step="0.001" required></div>
-                <div class="field"><label for="editQuantity">Quantity</label><input id="editQuantity" name="quantity" type="number" min="0.001" max="999999999.999" step="0.001" required></div>
-                <div class="field"><label for="editPackageCount">Package count</label><input id="editPackageCount" name="packageCount" type="number" min="1" max="2147483647" required></div>
-                <div class="field full"><label for="editReason">Reason for change</label><textarea id="editReason" name="reason" maxlength="500" rows="3" required></textarea></div>
+                <div class="field"><label for="editUnitNumber">Unit ID</label><input id="editUnitNumber"
+                                                                                     name="unitNumber" maxlength="100"
+                                                                                     required></div>
+                <div class="field"><label for="editLabelCode">Label code</label><input id="editLabelCode"
+                                                                                       name="labelCode" maxlength="150"
+                                                                                       required></div>
+                <div class="field"><label for="editWarehouse">Warehouse</label><input id="editWarehouse"
+                                                                                      name="warehouse" readonly></div>
+                <div class="field"><label for="editLocation">Location</label><select id="editLocation"
+                                                                                     name="locationId"></select></div>
+                <div class="field"><label for="editProduct">Product</label><select id="editProduct" name="itemId"
+                                                                                   required></select></div>
+                <div class="field"><label for="editPackaging">Packaging</label><select id="editPackaging"
+                                                                                       name="packagingTypeId"
+                                                                                       required></select></div>
+                <div class="field"><label for="editGrossWeight">Gross weight (lb)</label><input id="editGrossWeight"
+                                                                                                name="grossWeight"
+                                                                                                type="number"
+                                                                                                min="0.001"
+                                                                                                max="999999999.999"
+                                                                                                step="0.001" required>
+                </div>
+                <div class="field"><label for="editTareWeight">Tare weight (lb)</label><input id="editTareWeight"
+                                                                                              name="tareWeight"
+                                                                                              type="number" min="0"
+                                                                                              max="999999999.999"
+                                                                                              step="0.001" required>
+                </div>
+                <div class="field"><label for="editQuantity">Quantity</label><input id="editQuantity" name="quantity"
+                                                                                    type="number" min="0.001"
+                                                                                    max="999999999.999" step="0.001"
+                                                                                    required></div>
+                <div class="field"><label for="editPackageCount">Package count</label><input id="editPackageCount"
+                                                                                             name="packageCount"
+                                                                                             type="number" min="1"
+                                                                                             max="2147483647" required>
+                </div>
+                <div class="field full"><label for="editReason">Reason for change</label><textarea id="editReason"
+                                                                                                   name="reason"
+                                                                                                   maxlength="500"
+                                                                                                   rows="3"
+                                                                                                   required></textarea>
+                </div>
             </div>
-            <div class="form-actions"><button type="submit" class="btn primary">Save changes</button></div>
+            <div class="form-actions">
+                <button type="submit" class="btn primary">Save changes</button>
+            </div>
         </fieldset>
         <p class="negative" role="alert"></p>
     </form>
@@ -1145,8 +1205,17 @@
                     <button type="button" class="btn" id="generateLabelCode">Generate code</button>
                 </div>
                 <div class="field" hidden>
-                    <label for="supersackPrefix">Label prefix</label>
-                    <select id="supersackPrefix"><option value="CLO">CLO</option><option value="MLO">MLO</option></select>
+                    <label for="supersackLoad">Load</label>
+                    <input id="supersackLoad" readonly/>
+                </div>
+                <div class="field" hidden>
+                    <label for="palletSequence">Pallet number in load</label>
+                    <input id="palletSequence" type="number" min="1" max="2147483647" step="1"
+                           value="1" required disabled/>
+                </div>
+                <div class="field" hidden>
+                    <label for="supersackPalletId">Pallet ID</label>
+                    <input id="supersackPalletId" readonly/>
                 </div>
                 <div class="field">
                     <label for="grossWeight">Gross weight (lbs)</label>
@@ -1195,7 +1264,7 @@
         <form id="scanForm">
             <div class="field">
                 <label for="scanLabel">Scan a label or enter its code</label>
-                <input id="scanLabel" maxlength="150" autocomplete="off" required />
+                <input id="scanLabel" maxlength="150" autocomplete="off" required/>
             </div>
             <p id="scanStatus" role="status"></p>
             <p id="scanError" class="negative" role="alert"></p>
@@ -1239,6 +1308,7 @@
     </div>
 </template>
 
+<script src="/js/table-sort.js" th:src="@{/js/table-sort.js}"></script>
 <script src="/js/catalog-management.js" th:src="@{/js/catalog-management.js}"></script>
 <script src="/js/user-management.js" th:src="@{/js/user-management.js}"></script>
 <script src="/js/activity-report.js" th:src="@{/js/activity-report.js}"></script>
@@ -1379,7 +1449,11 @@
           el(id).disabled = supersacks;
         }
         el("warehouseId").closest(".field").hidden = supersacks && scopedCatalog(true).warehouses.length === 1;
-        el("supersackPrefix").closest(".field").hidden = !supersacks;
+        for (const id of ["supersackLoad", "palletSequence", "supersackPalletId"]) {
+          el(id).closest(".field").hidden = !supersacks;
+          el(id).disabled = !supersacks;
+        }
+        updateSupersackPalletId();
         el("tareWeight").readOnly = supersacks;
         el("packageCount").max = supersacks ? "5" : "2147483647";
         document.querySelector('label[for="packageCount"]').textContent = supersacks ? "Number of supersacks (1–5)" : "Package count";
@@ -1387,6 +1461,14 @@
         updateNetWeight();
       }
 
+      function updateSupersackPalletId() {
+        const load = el("supersackLoad").value;
+        const sequence = el("palletSequence");
+        el("supersackPalletId").value = load && sequence.value && sequence.validity.valid
+          ? `${load}-${Number(sequence.value)}` : "";
+      }
+
+      el("palletSequence").addEventListener("input", updateSupersackPalletId);
       el("warehouseId").addEventListener("change", () => {
         updateLocations();
         updateReceivingFields();
@@ -1602,9 +1684,9 @@
           ["Quantity", a.previousQuantity, a.newQuantity, a.quantityChange],
           ["Packages", a.previousPackageCount, a.newPackageCount, a.packageCountChange]
         ];
-        return `<div class="table-wrap"><table><thead><tr><th>Measurement</th><th>Previous</th><th>Corrected</th><th>Change</th></tr></thead><tbody>${rows.map(([label, before, after, delta]) => {
+        return `<div class="table-wrap"><table><thead><tr><th>Measurement</th><th data-sort-type="number">Previous</th><th data-sort-type="number">Corrected</th><th data-sort-type="number">Change</th></tr></thead><tbody>${rows.map(([label, before, after, delta]) => {
           const change = delta ?? Math.round((Number(after) - Number(before))*1000)/1000;
-          return `<tr><td>${label}</td><td>${historyNumber(before)}</td><td>${historyNumber(after)}</td><td>${change > 0 ? "+" : ""}${historyNumber(change)}</td></tr>`;
+          return `<tr><td>${label}</td><td data-sort-value="${before ?? ""}">${historyNumber(before)}</td><td data-sort-value="${after ?? ""}">${historyNumber(after)}</td><td data-sort-value="${change}">${change > 0 ? "+" : ""}${historyNumber(change)}</td></tr>`;
         }).join("")}</tbody></table></div><p>Reason: ${escapeHtml(a.reason)}</p>${a.editDetails
           ? `<p style="white-space:pre-line">${escapeHtml(a.editDetails)}</p>` : ""}`;
       }
@@ -1628,15 +1710,30 @@
               ${line.notes ? `<p>${escapeHtml(line.notes)}</p>` : ""}${audit}</div>`;
           }));
           target.innerHTML = blocks.join("") || '<p>No inventory lines found.</p>';
+          target.querySelectorAll("table").forEach(table => sortableTable(table));
           details.dataset.loaded = "true";
         } catch (error) { target.textContent = error.message + " Close and reopen to retry."; }
         finally { delete details.dataset.loading; }
       }
 
       function receiving() {
-        return pageHead("INBOUND OPERATIONS", "Receiving", "Review receipts and correct available inventory.", addButton("Receive inventory"))
+        const actions = canReceive && canOperateInScope()
+          ? '<button type="button" class="btn primary" id="receiveFromTable" disabled>Receive inventory</button>' : "";
+        return pageHead("INBOUND OPERATIONS", "Receiving", "Review receipts and correct available inventory.", actions)
           + `<section class="card">
-            <div class="card-head"><h3>Received today</h3></div>
+            <div class="card-head"><h3 id="receiptHeading">Receipts</h3>
+              <div class="filters" id="receiptLoadControls" hidden>
+                <label for="receiptLoad">Load</label>
+                <select id="receiptLoad"></select>
+                ${actions ? '<button type="button" class="btn" id="showAddSupersackLoad">Add load</button>' : ""}
+              </div>
+            </div>
+            ${actions ? `<form class="filters" id="addSupersackLoadFields" hidden>
+              <label for="newSupersackLoad">New load ID</label>
+              <input id="newSupersackLoad" maxlength="14" autocomplete="off" placeholder="CLO-BIN2260126" required>
+              <button type="submit" class="btn" id="saveSupersackLoad">Save load</button>
+              <button type="button" class="btn" id="cancelSupersackLoad">Cancel</button>
+            </form>` : ""}
             <p id="receivingToday" role="status"></p>
             <p class="negative" id="receivingError" role="alert"></p>
             <div class="table-wrap" id="receiptTable"></div>
@@ -1647,46 +1744,150 @@
         const status = el("receivingToday");
         const errorBox = el("receivingError");
         const table = el("receiptTable");
-        const url = warehouseUrl("/api/inventory/receiving/receipts");
+        const loadSelect = el("receiptLoad");
+        const receive = el("receiveFromTable");
+        const addForm = el("addSupersackLoadFields");
+        const warehouseId = warehouseScope.value;
+        const configured = scopedCatalog().warehouses.some(warehouse =>
+          String(warehouse.id) === warehouseId && warehouse.supersackReceiving);
+        const selectionKey = `${scopeKey}.receiving-load.${warehouseId || "company"}`;
+        let loadOptions = [];
+        let loadMode = configured;
+        let loadRequest = 0;
         const writable = canOperateInScope() && permissions.includes("ADJUST_INVENTORY");
+        const locationName = row => row.location || (row.status === "SHIPPED" ? "—" : "Unassigned");
+        const statusName = row => ({AVAILABLE: "Available", STAGED: "Staged", SHIPPED: "Shipped"})[row.status] || row.status;
+        const hasActions = row => writable && row.status === "AVAILABLE";
+        const sort = {key: "0", direction: "descending"};
         let rows = [];
+        let time;
         let sequence = 0;
         let deleting = false;
 
+        function draw() {
+          table.innerHTML = rows.length ? `<table aria-label="Inventory receipts"><thead><tr>
+            <th data-sort-type="number">Received</th><th>Pallet ID</th><th>Product</th><th>Warehouse</th>
+            <th>Current location</th><th data-sort-type="number">Net weight</th><th>Status</th>
+            <th data-sort-type="number">Actions</th>
+          </tr></thead><tbody>${rows.map(row => `<tr>
+            <td data-sort-value="${Date.parse(row.receivedAt)}">${escapeHtml(time.format(new Date(row.receivedAt)))}</td>
+            <td>${escapeHtml(row.palletNumber)}</td><td>${escapeHtml(row.product)}</td>
+            <td>${escapeHtml(row.warehouse)}</td>
+            <td>${escapeHtml(locationName(row))}</td>
+            <td data-sort-value="${row.weight}">${fmt(row.weight)}</td>
+            <td>${escapeHtml(statusName(row))}</td>
+            <td data-sort-value="${Number(hasActions(row))}">${hasActions(row) ? `<div class="head-actions">
+              <button class="btn" type="button" data-receipt-edit="${row.id}">Edit</button>
+              <button class="btn negative" type="button" data-receipt-delete="${row.id}">Delete</button>
+            </div>` : "—"}</td>
+          </tr>`).join("")}</tbody></table>` : `<p>${loadSelect.value ? "No pallets received for this load." : "No inventory received today."}</p>`;
+          sortableTable(table.querySelector("table"), sort);
+        }
+
         async function refresh() {
           const attempt = ++sequence;
-          status.textContent = "Loading today’s receipts…";
+          status.textContent = "Loading receipts…";
           errorBox.textContent = "";
+          table.replaceChildren();
+          rows = [];
+          const loadCode = loadSelect.value;
+          if (configured && !loadCode) {
+            status.textContent = "Add a load to start receiving.";
+            return;
+          }
+          const params = new URLSearchParams();
+          if (loadCode) params.set("loadCode", loadCode);
           try {
-            const report = await catalogManagement.request(url);
+            const report = await catalogManagement.request(warehouseUrl("/api/inventory/receiving/receipts", params, warehouseId));
             if (attempt !== sequence || !table.isConnected) return;
             rows = report.rows;
-            const time = new Intl.DateTimeFormat(undefined, {
-              hour: "numeric", minute: "2-digit", timeZone: report.timeZone
+            const dateParts = loadCode ? {year: "numeric", month: "short", day: "numeric"} : {};
+            time = new Intl.DateTimeFormat(undefined, {
+              ...dateParts, hour: "numeric", minute: "2-digit", timeZone: report.timeZone
             });
-            status.textContent = `${report.date} · ${report.timeZone}`;
-            table.innerHTML = rows.length ? `<table aria-label="Today's receipts"><thead><tr>
-              <th scope="col">Time</th><th scope="col">Pallet ID</th><th scope="col">Product</th>
-              <th scope="col">Warehouse</th><th scope="col">Current location</th><th scope="col">Net weight</th>
-              <th scope="col">Status</th><th scope="col">Actions</th>
-            </tr></thead><tbody>${rows.map(row => `<tr>
-              <td>${escapeHtml(time.format(new Date(row.receivedAt)))}</td>
-              <td>${escapeHtml(row.palletNumber)}</td><td>${escapeHtml(row.product)}</td>
-              <td>${escapeHtml(row.warehouse)}</td>
-              <td>${escapeHtml(row.location || (row.status === "SHIPPED" ? "—" : "Unassigned"))}</td>
-              <td>${fmt(row.weight)}</td>
-              <td>${escapeHtml(row.status === "AVAILABLE" ? "Available" : row.status === "STAGED" ? "Staged" : "Shipped")}</td>
-              <td>${writable && row.status === "AVAILABLE" ? `<div class="head-actions">
-                <button class="btn" type="button" data-receipt-edit="${row.id}">Edit</button>
-                <button class="btn negative" type="button" data-receipt-delete="${row.id}">Delete</button>
-              </div>` : "—"}</td>
-            </tr>`).join("")}</tbody></table>` : "<p>No inventory received today.</p>";
+            status.textContent = loadCode ? `${loadCode} · ${report.timeZone}` : `${report.date} · ${report.timeZone}`;
+            draw();
           } catch (error) {
             if (attempt === sequence && table.isConnected) {
               status.textContent = "";
               errorBox.textContent = error.message;
             }
           }
+        }
+
+        function chooseLoad() {
+          if (receive) receive.disabled = configured && !loadSelect.value;
+          if (loadSelect.value) localStorage.setItem(selectionKey, loadSelect.value);
+          else localStorage.removeItem(selectionKey);
+          return refresh();
+        }
+
+        async function loadOptionsAndReceipts(preferred = localStorage.getItem(selectionKey)) {
+          const attempt = ++loadRequest;
+          status.textContent = "Loading receipts…";
+          if (receive) receive.disabled = true;
+          const params = new URLSearchParams();
+          if (preferred) params.set("selected", preferred);
+          try {
+            loadOptions = await catalogManagement.request(
+              warehouseUrl("/api/inventory/receive/supersacks/loads", params, warehouseId));
+            if (attempt !== loadRequest || !table.isConnected) return;
+            loadMode = configured || loadOptions.length > 0;
+            el("receiptHeading").textContent = loadMode ? "Receipts by load" : "Received today";
+            el("receiptLoadControls").hidden = !loadMode;
+            if (addForm) el("showAddSupersackLoad").hidden = !configured;
+            loadSelect.replaceChildren(...loadOptions.map(load => new Option(load.loadCode, load.loadCode)));
+            if (!loadOptions.length) loadSelect.add(new Option("No saved loads", ""));
+            else if (!configured) loadSelect.add(new Option("Received today", ""));
+            if (loadOptions.some(load => load.loadCode === preferred)) loadSelect.value = preferred;
+            await chooseLoad();
+          } catch (error) {
+            if (attempt !== loadRequest || !table.isConnected) return;
+            status.textContent = "";
+            errorBox.textContent = error.message;
+          }
+        }
+
+        loadSelect.onchange = chooseLoad;
+        if (receive) receive.onclick = () => {
+          const load = loadOptions.find(option => option.loadCode === loadSelect.value);
+          openModal(warehouseId, undefined, load);
+        };
+        if (addForm) {
+          const input = el("newSupersackLoad");
+          const save = el("saveSupersackLoad");
+          el("showAddSupersackLoad").onclick = () => {
+            addForm.reset();
+            addForm.hidden = false;
+            input.focus();
+          };
+          el("cancelSupersackLoad").onclick = () => {
+            if (!save.disabled) addForm.hidden = true;
+          };
+          addForm.onsubmit = async event => {
+            event.preventDefault();
+            if (save.disabled) return;
+            const loadCode = input.value.trim().toUpperCase();
+            if (!/^(CLO|MLO)-BIN[1-9][0-9]{6}$/.test(loadCode)) {
+              errorBox.textContent = "Enter a load ID such as CLO-BIN2260126 or MLO-BIN2260096.";
+              return;
+            }
+            save.disabled = true;
+            errorBox.textContent = "";
+            try {
+              await catalogManagement.request("/api/inventory/receive/supersacks/loads", "POST", {
+                warehouseId: Number(warehouseId), loadCode
+              });
+              if (!table.isConnected) return;
+              addForm.hidden = true;
+              await loadOptionsAndReceipts(loadCode);
+              loadSelect.focus();
+            } catch (error) {
+              errorBox.textContent = error.message;
+            } finally {
+              save.disabled = false;
+            }
+          };
         }
 
         table.onclick = async event => {
@@ -1704,8 +1905,11 @@
           button.disabled = true;
           errorBox.textContent = "";
           try {
-            await catalogManagement.request(`/api/inventory/receiving/receipts/${id}`, "DELETE");
-            await refresh();
+            const params = new URLSearchParams();
+            if (loadSelect.value) params.set("loadCode", loadSelect.value);
+            const path = `/api/inventory/receiving/receipts/${id}`;
+            await catalogManagement.request(params.size ? path + "?" + params : path, "DELETE");
+            await loadOptionsAndReceipts(loadSelect.value);
             toast("Receipt deleted.");
           } catch (error) {
             errorBox.textContent = error.message;
@@ -1715,8 +1919,8 @@
           }
         };
 
-        refresh();
-        return refresh;
+        void loadOptionsAndReceipts();
+        return loadOptionsAndReceipts;
       }
 
       function shipping() {
@@ -1765,15 +1969,16 @@
                 const pallets = await catalogManagement.request(
                   `/api/inventory/shipments/${details.dataset.warehouse}/${encodeURIComponent(details.dataset.shipment)}/pallets`);
                 panel.innerHTML = pallets.length ? `<table aria-label="Shipped pallets"><thead><tr>
-                  <th>Pallet</th><th>Product</th><th>Net weight</th><th>Quantity</th><th>Shipped from</th><th>Shipped at</th>
+                  <th>Pallet</th><th>Product</th><th data-sort-type="number">Net weight</th><th data-sort-type="number">Quantity</th><th>Shipped from</th><th>Shipped at</th>
                   </tr></thead><tbody>${pallets.map(pallet => `<tr>
                     <td>${escapeHtml(pallet.palletNumber)}</td>
                     <td>${escapeHtml(pallet.product)}${pallet.sku ? " · " + escapeHtml(pallet.sku) : ""}</td>
-                    <td>${historyNumber(pallet.weight)} lb</td>
-                    <td>${historyNumber(pallet.quantity)} ${escapeHtml(pallet.unitOfMeasure)}</td>
+                    <td data-sort-value="${pallet.weight}">${historyNumber(pallet.weight)} lb</td>
+                    <td data-sort-value="${pallet.quantity}">${historyNumber(pallet.quantity)} ${escapeHtml(pallet.unitOfMeasure)}</td>
                     <td>${escapeHtml(pallet.shippedFrom || "—")}</td>
-                    <td>${escapeHtml(shipmentDate(pallet.shippedAt))}</td>
+                    <td data-sort-value="${escapeHtml(pallet.shippedAt)}">${escapeHtml(shipmentDate(pallet.shippedAt))}</td>
                   </tr>`).join("")}</tbody></table>` : "<p>No pallets recorded for this shipment.</p>";
+                sortableTable(panel.querySelector("table"));
                 details.dataset.loaded = "true";
               } catch (error) {
                 panel.textContent = error.message + " Close and reopen to retry.";
@@ -1966,7 +2171,7 @@
         input.focus();
       };
 
-      function openModal(warehouseId, locationId) {
+      function openModal(warehouseId, locationId, load) {
         if (!canReceive || receivingPending || !canOperateInScope()) return;
         el("palletForm").reset();
         el("receiveError").textContent = "";
@@ -1983,13 +2188,21 @@
             && location.locationType !== "OUTBOUND_SCAN" && String(location.warehouseId) === el("warehouseId").value)) {
           el("locationId").value = locationId;
         }
+        if (usesSupersackReceiving() && !load) {
+          if (current !== "receiving") go("receiving");
+          el("receiptLoad")?.focus();
+          return;
+        }
+        el("supersackLoad").value = load?.loadCode ?? "";
+        el("palletSequence").value = load?.nextPosition ?? 1;
         updateReceivingFields();
         el("modalTitle").textContent = usesSupersackReceiving() ? "Receive supersacks" : "Receive unit";
         el("modal").classList.add("show");
       }
 
       function closeModal() {
-        if (!receivingPending) el("modal").classList.remove("show");
+        if (receivingPending) return;
+        el("modal").classList.remove("show");
       }
 
       el("closeModal").onclick = closeModal;
@@ -2005,10 +2218,10 @@
         if (!el("palletForm").reportValidity()) return;
         const supersacks = usesSupersackReceiving();
         const request = {};
-        const numbers = supersacks ? ["warehouseId", "itemId", "grossWeight", "packageCount"]
+        const numbers = supersacks ? ["warehouseId", "itemId", "grossWeight", "packageCount", "palletSequence"]
           : ["warehouseId", "locationId", "itemId", "packagingTypeId", "grossWeight", "tareWeight", "packageCount", "quantity"];
         for (const id of numbers) request[id] = Number(el(id).value);
-        if (supersacks) request.prefix = el("supersackPrefix").value;
+        if (supersacks) request.loadCode = el("supersackLoad").value;
         else {
           for (const id of ["palletNumber", "labelCode", "referenceNumber", "notes"]) {
             request[id] = el(id).value.trim();
@@ -2043,7 +2256,7 @@
           } else {
             el("modal").classList.remove("show");
             if (current === "inventory") inventoryWorkspace.refresh();
-            if (current === "receiving") refreshReceiving?.();
+            if (current === "receiving") refreshReceiving?.(request.loadCode);
             if (current === "overview") go("overview");
             toast("Inventory received.");
           }
@@ -2148,7 +2361,6 @@
       const inventoryEditor = createInventoryEditor({
         dialog: el("inventoryEditDialog"),
         getCatalog: () => scopedCatalog(true),
-        getWarehouseScope: () => warehouseScope.value,
         canMove,
         request: catalogManagement.request,
         onSaved: () => {
@@ -2169,8 +2381,6 @@
         edit: inventoryEditor.open,
         scan: openScanModal,
         scanner: () => go("scanner"),
-        manageLocations: canAdminister && permissions.includes("MANAGE_LOCATIONS")
-          ? () => go("catalog", "locations") : null,
         notify: toast
       });
       if (canMove) {
@@ -2193,6 +2403,7 @@
         });
       }
       go("overview");
+
 
 </script>
 </body>

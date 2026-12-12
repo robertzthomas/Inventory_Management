@@ -9,6 +9,8 @@ import org.application.dto.InventoryCatalogDto;
 import org.application.dto.DailyReceivingDto;
 import org.application.repo.WarehouseRepository;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.JpaSort;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.math.BigDecimal;
@@ -89,7 +91,7 @@ public class InventoryService {
                 .findByOrganization_IdAndLabelCode(
                         organizationId,
                         labelCode
-                );
+                ).or(() -> inventoryUnitRepository.findByLabelAlias(organizationId, labelCode));
     }
 
     public Optional<InventoryUnitDto> lookupLabel(String labelCode, Long warehouseId) {
@@ -105,7 +107,7 @@ public class InventoryService {
     }
 
     public InventoryPageDto listUnits(Long warehouseId, Long locationId, Long itemId,
-            String status, String search, int page, int size) {
+            String status, String search, int page, int size, String sortBy, Sort.Direction direction) {
         long organizationId = requireInventory();
         if (page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE
                 || (warehouseId != null && warehouseId < 1) || (locationId != null && locationId < 0)
@@ -117,11 +119,31 @@ public class InventoryService {
         if (query != null && query.length() > 150) {
             throw new IllegalArgumentException("Inventory search cannot exceed 150 characters");
         }
+        Sort sort = switch (sortBy) {
+            case "pallet" -> naturalInventorySort(direction, "unit.palletNumber");
+            case "product" -> naturalInventorySort(direction, "item.name").and(naturalInventorySort(direction, "item.sku"));
+            case "location" -> naturalInventorySort(direction, "unit.warehouse.name")
+                    .and(naturalInventorySort(direction, "coalesce(location.code, 'Unassigned')"));
+            case "weight" -> JpaSort.unsafe(direction, "unit.netWeight");
+            case "status" -> JpaSort.unsafe(direction, "unit.status");
+            case "received" -> JpaSort.unsafe(direction, "unit.createdAt");
+            case "actions" -> JpaSort.unsafe(direction, "(case when unit.status = 'AVAILABLE' then 1 else 0 end)");
+            default -> throw new IllegalArgumentException("Invalid inventory sort column");
+        };
+        sort = sort.and(JpaSort.unsafe(Sort.Direction.DESC, "unit.id"));
         var result = inventoryUnitRepository.pageUnits(organizationId, warehouseId, locationId,
-                itemId, status, query, PageRequest.of(page, size));
+                itemId, status, query, PageRequest.of(page, size, sort));
         var totals = inventoryUnitRepository.stockTotals(organizationId, warehouseId, locationId, itemId, status, query);
         return new InventoryPageDto(result.getContent().stream().map(this::toDto).toList(),
                 result.getTotalElements(), page, result.getTotalPages(), totals);
+    }
+
+    private Sort naturalInventorySort(Sort.Direction direction, String field) {
+        // Compare the text prefix before its trailing number so P2 sorts before P10.
+        return JpaSort.unsafe(direction,
+                "function('regexp_replace', " + field + ", '[0-9]+$', '')",
+                "function('lpad', function('regexp_substr', " + field + ", '[0-9]+$'), 150, '0')",
+                field);
     }
 
     public InventoryOverviewDto overview(Long warehouseId) {

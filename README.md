@@ -38,7 +38,7 @@ Pair the Alacrity scanner in keyboard HID mode with a signed-in phone, tablet, o
 - **Outbound.** In Scanner mode, create a named load under **Outbound loads** and print its Outbound and Finish QR pair. One physical stage can hold multiple open loads. Scan the chosen load’s outbound QR, then scan each unit assigned to it. When the truck is loaded, scan its Finish QR or use **Mark shipped** beside that load in the app. Other loads at the same stage stay staged.
 - **Cancel or resume.** Scan **Cancel scan mode** to clear the station’s current mode. Scan the load’s outbound QR to resume from the same or another authorized device. Previously staged units stay in place.
 - **Scan or print.** Open **Workspace → Connect** for inbound, cancel, location, and open outbound load QR codes. Search for an on-hand unit to display its label. Scan directly from the screen or open a code to print it.
-- **Manage locations.** Use **Inventory → Manage locations** to create, edit, reactivate, or deactivate locations. Use `STAGING` for the inbound stage and `OUTBOUND_SCAN` for the outbound stage.
+- **Manage locations.** Use **Catalog → Locations** to create, edit, reactivate, or deactivate locations. Use `STAGING` for the inbound stage and `OUTBOUND_SCAN` for the outbound stage.
 
 ## Warehouse-local reporting and demo data
 
@@ -52,7 +52,7 @@ python3 scripts/seed_demo.py --development-database northline_inventory --socket
 
 ## Supersack receiving
 
-A warehouse with a configured supersack label sequence can receive a pallet by entering its product, total gross weight, and one to five sacks. Northline receives the pallet into the warehouse’s inbound staging location. Tare is 65 lb for the first sack plus 6 lb per additional sack. Net weight and quantity are calculated from gross weight. The saved QR uses the selected CLO or MLO prefix and a seven-digit serial. The printout includes the separate pallet ID.
+A warehouse configured for supersack receiving can receive a pallet by entering its product, total gross weight, and one to five sacks. Northline receives the pallet into the warehouse’s inbound staging location. Tare is 65 lb for the first sack plus 6 lb per additional sack. Net weight and quantity are calculated from gross weight. Choose a saved CLO or MLO load, or use **Add load** to save a new load ID. Confirm the suggested pallet position or enter a different one. The pallet ID and QR match, for example `CLO-BIN2260087-3`.
 
 ## Inventory workspace
 
