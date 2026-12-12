@@ -14,6 +14,23 @@ const browsers = [
 ];
 const screenSizes = [{width: 320, height: 568}, {width: 390, height: 844}, {width: 844, height: 390}];
 
+async function checkWarehouseCaret(scope) {
+  const result = await scope.evaluate(select => {
+    const selected = select.selectedOptions[0];
+    const original = selected.text;
+    const height = select.getBoundingClientRect().height;
+    selected.text = 'Warehouse with a long name that must stay on one line in the selector';
+    const longHeight = select.getBoundingClientRect().height;
+    const caret = getComputedStyle(select.parentElement, '::after');
+    const result = {height, longHeight, position: caret.position, pointerEvents: caret.pointerEvents};
+    selected.text = original;
+    return result;
+  });
+  assert.equal(result.longHeight, result.height, 'Long warehouse names must not change selector height');
+  assert.equal(result.position, 'absolute');
+  assert.equal(result.pointerEvents, 'none');
+}
+
 async function signIn(page) {
   await page.goto(new URL('/login', url).href);
   if (await page.locator('#menuBtn').count()) return;
@@ -65,6 +82,7 @@ async function checkMobile(browser, name, viewport) {
   };
 
   await openMenu();
+  await checkWarehouseCaret(scope);
   await page.keyboard.press('Shift+Tab');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'warehouseScope');
   await page.keyboard.press('Tab');
@@ -148,6 +166,7 @@ for (const [name, engine, executablePath] of browsers) {
     await signIn(page);
     assert(!(await page.locator('#menuBtn').isVisible()));
     assert(await page.locator('#sidebar').isVisible());
+    await checkWarehouseCaret(page.locator('#warehouseScope'));
     for (const target of pages) {
       await page.locator(`[data-page="${target}"]`).click();
       await checkLayout(page, name + ' desktop ' + target, false);

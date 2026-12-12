@@ -5,12 +5,8 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="cf84faa1-cf02-40d1-b4e3-6fb041684ce1" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/TECHNICAL_DEBT.md" beforeDir="false" afterPath="$PROJECT_DIR$/TECHNICAL_DEBT.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/static/css/sign-in.css" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/static/css/sign-in.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/static/js/connect.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/static/js/connect.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/static/js/scanner-workflow.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/static/js/scanner-workflow.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/resources/templates/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/index.html" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/login.html" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/login.html" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
