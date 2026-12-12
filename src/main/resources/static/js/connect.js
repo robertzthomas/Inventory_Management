@@ -153,7 +153,7 @@ function mountConnect(root, {catalog, stationCatalog, warehouseId, canShip, requ
       }
       searchStatus.textContent = page.total > page.rows.length
         ? `Showing ${page.rows.length} of ${page.total}. Search by unit ID to narrow results.`
-        : page.total ? "" : "No on-hand units match this search.";
+        : page.total ? "" : "No units match this search.";
     } catch (error) {
       if (attempt === searchRequest && root.isConnected) searchStatus.textContent = error.message;
     }

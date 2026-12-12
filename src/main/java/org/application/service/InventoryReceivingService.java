@@ -52,6 +52,7 @@ public class InventoryReceivingService {
     private final InventoryTransactionRepository inventoryTransactionRepository;
     private final InventoryTransactionLineRepository inventoryTransactionLineRepository;
 
+    private final OrganizationRepository organizationRepository;
     private final WarehouseRepository warehouseRepository;
     private final LocationRepository locationRepository;
     private final ItemRepository itemRepository;
@@ -67,6 +68,7 @@ public class InventoryReceivingService {
             InventoryBalanceRepository inventoryBalanceRepository,
             InventoryTransactionRepository inventoryTransactionRepository,
             InventoryTransactionLineRepository inventoryTransactionLineRepository,
+            OrganizationRepository organizationRepository,
             WarehouseRepository warehouseRepository,
             LocationRepository locationRepository,
             ItemRepository itemRepository,
@@ -80,6 +82,7 @@ public class InventoryReceivingService {
         this.inventoryTransactionRepository = inventoryTransactionRepository;
         this.inventoryTransactionLineRepository = inventoryTransactionLineRepository;
 
+        this.organizationRepository = organizationRepository;
         this.warehouseRepository = warehouseRepository;
         this.locationRepository = locationRepository;
         this.itemRepository = itemRepository;
@@ -218,9 +221,11 @@ public class InventoryReceivingService {
         permissionService.requirePermission(Permission.VIEW_INVENTORY);
         long organizationId = organizationContext.getCurrentOrganizationId();
         // Legacy loads have no creation time. Alternate the descending MLO and CLO lists.
+        // Pallet IDs and QR codes are unique across the organization, even when receipts are scoped.
         return jdbc.query("""
                 WITH ranked AS (
                     SELECT loads.load_code, COALESCE(pallets.last_position, 0) + 1 AS next_position,
+                        COALESCE(pallets.other_warehouse_pallets, 0) AS other_warehouse_pallets,
                         ROW_NUMBER() OVER (ORDER BY loads.added_at DESC, loads.prefix_position, loads.load_code DESC)
                             AS recent_position
                     FROM (
@@ -234,22 +239,31 @@ public class InventoryReceivingService {
                         GROUP BY load_code
                     ) loads
                     LEFT JOIN (
-                        SELECT LEFT(pallet_number, 14) AS load_code,
-                            MAX(CAST(SUBSTRING(pallet_number, 16) AS UNSIGNED)) AS last_position
-                        FROM inventory_units
-                        WHERE organization_id = ? AND (? IS NULL OR warehouse_id = ?)
-                            AND pallet_number REGEXP '^(CLO|MLO)-BIN[1-9][0-9]{6}-[1-9][0-9]{0,9}$'
-                        GROUP BY LEFT(pallet_number, 14)
+                        SELECT LEFT(identifier, 14) AS load_code,
+                            MAX(CAST(SUBSTRING(identifier, 16) AS UNSIGNED)) AS last_position,
+                            SUM(CASE WHEN warehouse_id <> ? AND is_pallet AND status <> 'VOIDED'
+                                THEN 1 ELSE 0 END) AS other_warehouse_pallets
+                        FROM (
+                            SELECT pallet_number AS identifier, warehouse_id, status, TRUE AS is_pallet
+                            FROM inventory_units WHERE organization_id = ?
+                            UNION ALL
+                            SELECT label_code, warehouse_id, status, FALSE FROM inventory_units
+                            WHERE organization_id = ? AND label_code <> pallet_number
+                        ) identifiers
+                        WHERE identifier REGEXP '^(CLO|MLO)-BIN[1-9][0-9]{6}-[1-9][0-9]{0,9}$'
+                        GROUP BY LEFT(identifier, 14)
                     ) pallets ON pallets.load_code = loads.load_code
                 )
-                SELECT load_code, next_position FROM (
-                    SELECT load_code, next_position, recent_position
+                SELECT load_code, next_position, other_warehouse_pallets FROM (
+                    SELECT load_code, next_position, other_warehouse_pallets, recent_position
                     FROM ranked
                     ORDER BY (load_code = ?) DESC, recent_position
-                    LIMIT 10
+                    LIMIT ?
                 ) selected_loads ORDER BY recent_position
-                """, (row, index) -> new SupersackLoad(row.getString("load_code"), row.getLong("next_position")),
-                organizationId, warehouseId, warehouseId, organizationId, warehouseId, warehouseId, selected);
+                """, (row, index) -> new SupersackLoad(row.getString("load_code"), row.getLong("next_position"),
+                        row.getLong("other_warehouse_pallets")),
+                organizationId, warehouseId, warehouseId, warehouseId, organizationId, organizationId, selected,
+                warehouseId == null ? Long.MAX_VALUE : 10L);
     }
 
     public void addSupersackLoad(long warehouseId, String loadCode) {
@@ -260,11 +274,28 @@ public class InventoryReceivingService {
     }
 
     private void saveSupersackLoad(long organizationId, long warehouseId, String loadCode) {
+        if (hasSupersackLoadRegistration(organizationId, warehouseId, loadCode)) return;
+
+        // Serialize new registrations across warehouses, then recheck under the lock.
+        organizationRepository.findLockedByIdAndActiveTrue(organizationId)
+                .orElseThrow(() -> new AccessDeniedException("Organization is unavailable"));
+        if (hasSupersackLoadRegistration(organizationId, warehouseId, loadCode)) return;
+
         jdbc.update("""
                 INSERT INTO supersack_receiving_loads (organization_id, warehouse_id, load_code, added_at)
                 VALUES (?, ?, ?, UTC_TIMESTAMP(6))
-                ON DUPLICATE KEY UPDATE load_code = supersack_receiving_loads.load_code
                 """, organizationId, warehouseId, loadCode);
+    }
+
+    private boolean hasSupersackLoadRegistration(long organizationId, long warehouseId, String loadCode) {
+        var registeredWarehouses = jdbc.queryForList("""
+                SELECT warehouse_id FROM supersack_receiving_loads WHERE organization_id = ? AND load_code = ?
+                """, Long.class, organizationId, loadCode);
+        if (registeredWarehouses.contains(warehouseId)) return true;
+        if (!registeredWarehouses.isEmpty()) {
+            throw new IllegalArgumentException("This load is already registered to another warehouse");
+        }
+        return false;
     }
 
     private void requireSupersackWarehouse(long organizationId, long warehouseId) {
@@ -276,7 +307,7 @@ public class InventoryReceivingService {
         }
     }
 
-    public record SupersackLoad(String loadCode, long nextPosition) {}
+    public record SupersackLoad(String loadCode, long nextPosition, long otherWarehousePallets) {}
 
     public Long receiveSupersacks(@NotNull @Valid SupersackReceipt request) {
         permissionService.requirePermission(Permission.RECEIVE_INVENTORY);

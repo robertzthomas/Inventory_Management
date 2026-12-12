@@ -338,7 +338,7 @@
         gap: 16px;
       }
       .stats {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         margin-bottom: 18px;
       }
       .card {
@@ -1345,7 +1345,12 @@
         }
         const hasWarehouse = id => warehouses.some(warehouse => String(warehouse.id) === id);
         warehouseScope.replaceChildren(
-          ...warehouses.map(warehouse => new Option(warehouse.name, String(warehouse.id))),
+          ...warehouses.map(warehouse => {
+            const id = String(warehouse.id);
+            const option = new Option(id === home ? `⌂ ${warehouse.name}` : warehouse.name, id);
+            if (id === home) option.setAttribute("aria-label", `${warehouse.name} (home warehouse)`);
+            return option;
+          }),
           new Option("Company-wide", "")
         );
         const defaultWarehouse = warehouses.reduce(
@@ -1379,6 +1384,11 @@
       function updateWarehouseAccessLabel() {
         document.getElementById("warehouseReadOnly").hidden = canWriteInScope();
       }
+      function showCompanyWarehouseScope() {
+        warehouseScope.value = "";
+        warehouseScope.onchange();
+      }
+
       warehouseScope.onchange = () => {
         updateWarehouseAccessLabel();
         sessionStorage.setItem(scopeKey, warehouseScope.value);
@@ -1545,7 +1555,7 @@
       async function loadOverview() {
         const attempt = ++overviewRequest;
         try {
-          const data = await catalogManagement.request(warehouseUrl("/api/inventory/overview"));
+          const data = await catalogManagement.request(warehouseUrl("/api/inventory/overview", new URLSearchParams({availableOnly: "true"})));
           if (attempt !== overviewRequest) return;
           overviewData = data;
           overviewError = "";
@@ -1564,10 +1574,9 @@
             ? '<button type="button" class="btn" id="editOverviewHeader">Edit header</button>' : ""}</div></div>`;
         const stock = overviewData?.stock;
         const metrics = stock ? `<div class="grid stats">
-          <div class="card"><div class="stat-top">On hand</div><div class="stat-value">${stock.onHand}</div><div class="stat-foot">Physically in stock</div></div>
           <div class="card"><div class="stat-top">Available</div><div class="stat-value">${stock.available}</div><div class="stat-foot">Ready to move or ship</div></div>
-          <div class="card"><div class="stat-top">On-hand weight</div><div class="stat-value">${fmt(stock.weight)}</div></div>
-          <div class="card"><div class="stat-top">Products on hand</div><div class="stat-value">${stock.products}</div></div>
+          <div class="card"><div class="stat-top">Available weight</div><div class="stat-value">${fmt(stock.weight)}</div></div>
+          <div class="card"><div class="stat-top">Available products</div><div class="stat-value">${stock.products}</div></div>
           </div>` : `<p role="status">${escapeHtml(overviewError || "Loading stock totals…")}</p>`;
         const rows = overviewData?.products || [];
         let cursor = 0;
@@ -1582,7 +1591,7 @@
         });
         const breakdown = mix.length ? `<div class="donut-wrap">
           <div class="donut" style="background:conic-gradient(${segments.map(item => item.stop).join(",")})">
-            <div class="donut-center"><b>${fmt(stock.weight)}</b><small>on hand</small></div></div>
+            <div class="donut-center"><b>${fmt(stock.weight)}</b><small>available</small></div></div>
           <div class="legend">${segments.map(({row, color}) => `<div><span style="--dot:${color}">${escapeHtml(row.product)}</span><b>${fmt(row.weight)}</b></div>`).join("")}</div>
           </div>` : '<p class="subtle">No inventory weight to display.</p>';
         return header + metrics + `<div class="grid two-col">
@@ -1590,10 +1599,10 @@
             <p id="overviewToday" role="status"></p></section>
           <section class="card"><div class="card-head"><h3>Needs attention</h3></div>
             ${stock ? (overviewData.unassigned
-              ? `<p>${overviewData.unassigned} on-hand units have no location.</p><button class="btn" id="showUnassigned">Open unassigned inventory</button>`
-              : '<p class="subtle">All on-hand units have a location.</p>') : ""}</section>
+              ? `<p>${overviewData.unassigned} available units have no location.</p><button class="btn" id="showUnassigned">Open unassigned inventory</button>`
+              : '<p class="subtle">All available units have a location.</p>') : ""}</section>
           </div><div class="grid two-col overview-product-grid">
-          <section class="card overview-product-mix"><div class="card-head"><h3>On-hand product mix</h3></div>${breakdown}</section>
+          <section class="card overview-product-mix"><div class="card-head"><h3>Available product mix</h3></div>${breakdown}</section>
           <section class="card"><div class="card-head"><h3>Recent activity</h3></div>${activityList()}</section>
           </div>`;
       }
@@ -1733,8 +1742,13 @@
               <input id="newSupersackLoad" maxlength="14" autocomplete="off" placeholder="CLO-BIN2260126" required>
               <button type="submit" class="btn" id="saveSupersackLoad">Save load</button>
               <button type="button" class="btn" id="cancelSupersackLoad">Cancel</button>
+              <p class="negative" id="addSupersackLoadError" role="alert" hidden></p>
             </form>` : ""}
             <p id="receivingToday" role="status"></p>
+            <div id="otherWarehouseReceipts" hidden>
+              <p id="otherWarehouseReceiptCount"></p>
+              <button type="button" class="btn" id="companyLoadReceipts">View company-wide receipts</button>
+            </div>
             <p class="negative" id="receivingError" role="alert"></p>
             <div class="table-wrap" id="receiptTable"></div>
           </section>`;
@@ -1780,7 +1794,7 @@
               <button class="btn" type="button" data-receipt-edit="${row.id}">Edit</button>
               <button class="btn negative" type="button" data-receipt-delete="${row.id}">Delete</button>
             </div>` : "—"}</td>
-          </tr>`).join("")}</tbody></table>` : `<p>${loadSelect.value ? "No pallets received for this load." : "No inventory received today."}</p>`;
+          </tr>`).join("")}</tbody></table>` : `<p>${loadSelect.value ? "No pallets received for this load in the selected warehouse scope." : "No inventory received today."}</p>`;
           sortableTable(table.querySelector("table"), sort);
         }
 
@@ -1816,6 +1830,12 @@
         }
 
         function chooseLoad() {
+          const load = loadOptions.find(option => option.loadCode === loadSelect.value);
+          const elsewhere = load?.otherWarehousePallets ?? 0;
+          el("otherWarehouseReceipts").hidden = elsewhere === 0;
+          el("otherWarehouseReceiptCount").textContent = elsewhere === 1
+            ? "This load has one pallet recorded in another warehouse."
+            : `This load has ${elsewhere} pallets recorded in other warehouses.`;
           if (receive) receive.disabled = configured && !loadSelect.value;
           if (loadSelect.value) localStorage.setItem(selectionKey, loadSelect.value);
           else localStorage.removeItem(selectionKey);
@@ -1849,6 +1869,10 @@
         }
 
         loadSelect.onchange = chooseLoad;
+        el("companyLoadReceipts").onclick = () => {
+          localStorage.setItem(`${scopeKey}.receiving-load.company`, loadSelect.value);
+          showCompanyWarehouseScope();
+        };
         if (receive) receive.onclick = () => {
           const load = loadOptions.find(option => option.loadCode === loadSelect.value);
           openModal(warehouseId, undefined, load);
@@ -1856,34 +1880,49 @@
         if (addForm) {
           const input = el("newSupersackLoad");
           const save = el("saveSupersackLoad");
-          el("showAddSupersackLoad").onclick = () => {
+          const add = el("showAddSupersackLoad");
+          const addError = el("addSupersackLoadError");
+          function setAddError(message = "") {
+            addError.textContent = message;
+            addError.hidden = !message;
+          }
+          function resetAddForm() {
             addForm.reset();
+            setAddError();
+          }
+          add.onclick = () => {
+            if (save.disabled || !addForm.hidden) return;
+            resetAddForm();
             addForm.hidden = false;
             input.focus();
           };
           el("cancelSupersackLoad").onclick = () => {
-            if (!save.disabled) addForm.hidden = true;
+            if (save.disabled) return;
+            resetAddForm();
+            addForm.hidden = true;
+            add.focus();
           };
           addForm.onsubmit = async event => {
             event.preventDefault();
             if (save.disabled) return;
             const loadCode = input.value.trim().toUpperCase();
             if (!/^(CLO|MLO)-BIN[1-9][0-9]{6}$/.test(loadCode)) {
-              errorBox.textContent = "Enter a load ID such as CLO-BIN2260126 or MLO-BIN2260096.";
+              setAddError("Enter a load ID such as CLO-BIN2260126 or MLO-BIN2260096.");
               return;
             }
             save.disabled = true;
-            errorBox.textContent = "";
+            setAddError();
             try {
               await catalogManagement.request("/api/inventory/receive/supersacks/loads", "POST", {
                 warehouseId: Number(warehouseId), loadCode
               });
               if (!table.isConnected) return;
+              resetAddForm();
               addForm.hidden = true;
               await loadOptionsAndReceipts(loadCode);
               loadSelect.focus();
             } catch (error) {
-              errorBox.textContent = error.message;
+              setAddError(error.message);
             } finally {
               save.disabled = false;
             }
@@ -1900,7 +1939,7 @@
             inventoryEditor.open(row.unitId);
             return;
           }
-          if (!window.confirm(`Delete the receipt for pallet ${row.palletNumber}? This removes the pallet from on-hand inventory.`)) return;
+          if (!window.confirm(`Delete the receipt for pallet ${row.palletNumber}? This removes the pallet from inventory.`)) return;
           deleting = true;
           button.disabled = true;
           errorBox.textContent = "";
@@ -2381,6 +2420,7 @@
         edit: inventoryEditor.open,
         scan: openScanModal,
         scanner: () => go("scanner"),
+        showCompanyScope: showCompanyWarehouseScope,
         notify: toast
       });
       if (canMove) {

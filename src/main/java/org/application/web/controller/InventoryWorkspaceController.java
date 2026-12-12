@@ -46,8 +46,9 @@ public class InventoryWorkspaceController {
     }
 
     @GetMapping("/api/inventory/overview")
-    public InventoryOverviewDto overview(@RequestParam(required = false) Long warehouseId) {
-        return inventory.overview(warehouseId);
+    public InventoryOverviewDto overview(@RequestParam(required = false) Long warehouseId,
+            @RequestParam(defaultValue = "false") boolean availableOnly) {
+        return inventory.overview(warehouseId, availableOnly);
     }
 
     @GetMapping("/api/inventory/receiving/today")

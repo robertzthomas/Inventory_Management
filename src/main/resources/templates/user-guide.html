@@ -100,7 +100,7 @@
             <ul>
                 <li>Use the search field in the header or in <strong>Inventory</strong> to find a unit by pallet ID, label, product, SKU, or location.</li>
                 <li>Click a column header to sort the table. Click again to reverse the order.</li>
-                <li>Filter by product, location, or status. <strong>On hand</strong> includes available and staged units. <strong>Shipped</strong> shows units that have left stock.</li>
+                <li>Filter by product, location, or status. <strong>Available</strong> shows units ready to move or ship. Use <strong>Staged</strong> to see pallets assigned to outbound loads and <strong>Shipped</strong> to see units that have left inventory.</li>
                 <li>Switch from <strong>Units</strong> to <strong>Locations</strong> to see stock counts and weight by location. Use <strong>View units</strong> to open the matching inventory. Select <strong>Unassigned</strong> to find units with no location.</li>
                 <li>Use <strong>Find by label</strong> to scan a unit’s QR or enter its exact label code. Open the result to view its details or print a label.</li>
             </ul>
@@ -111,9 +111,9 @@
             <ol>
                 <li>Select your home warehouse and open <strong>Receiving → Receive inventory</strong>.</li>
                 <li>Choose the product, packaging, and receiving or storage location. Enter the pallet ID and label code, then enter the weights, package count, and quantity. Scan or type an existing code, or generate one in the form.</li>
-                <li>Choose <strong>Receive unit</strong> to save, or <strong>Receive and view label</strong> to save and open the printable QR. The receipt appears in the Activity log and the unit counts toward on-hand inventory.</li>
+                <li>Choose <strong>Receive unit</strong> to save, or <strong>Receive and view label</strong> to save and open the printable QR. The receipt appears in the Activity log and the unit becomes available.</li>
             </ol>
-            <p>In <strong>Receiving</strong>, select a load above the table to see its pallets across dates. Warehouses without saved loads show today’s receipts. In your home warehouse, users with adjustment permission can edit an available pallet or delete a mistaken receipt. Deleting removes the pallet from on-hand stock and records the correction in the Activity log.</p>
+            <p>In <strong>Receiving</strong>, select a load above the table to see its pallets across dates. The dropdown shows up to 10 loads for the selected warehouse. Select <strong>Company-wide</strong> to browse all loads in read-only mode. Warehouses without saved loads show today’s receipts. In your home warehouse, users with adjustment permission can edit an available pallet or delete a mistaken receipt. Deleting removes the pallet from inventory and records the correction in the Activity log.</p>
             <h3>Supersack receiving</h3>
             <p>Warehouses configured for supersacks show a shorter form. Select the product, enter the total gross weight, and choose one to five sacks. Use the load dropdown above the Receiving table, or use <strong>Add load</strong> to save a full CLO or MLO load ID. <strong>Receive inventory</strong> opens the form with that load already selected. Confirm the suggested pallet position or enter a different one. For example, pallet 3 from CLO load 2260087 is <code>CLO-BIN2260087-3</code>. Northline uses that ID for the QR and places the pallet in inbound staging. It calculates tare as 65 lb for the first sack plus 6 lb for each additional sack. The printed label includes the pallet ID and its QR code.</p>
         </section>
@@ -132,7 +132,7 @@
             <h2>Outbound loads and shipping</h2>
             <ol>
                 <li>In your home warehouse, open <strong>Shipping → Manage outbound loads</strong>. In Scanner mode, select an outbound stage and create a named load. Multiple open loads can share a stage.</li>
-                <li>Print or display the load’s Outbound and Finish QR codes. Scan the Outbound code, then scan each unit assigned to that load. The units are staged and still count as on hand.</li>
+                <li>Print or display the load’s Outbound and Finish QR codes. Scan the Outbound code, then scan each unit assigned to that load. The units appear under <strong>Staged</strong> until the load ships.</li>
                 <li>When the truck is loaded, scan the matching Finish QR or use <strong>Mark shipped</strong> for the selected load. The operation ships that load’s units.</li>
                 <li>Open <strong>Shipping</strong> to review completed truckloads and expand a shipment to see its pallets.</li>
             </ol>
@@ -142,7 +142,7 @@
         <section id="edits">
             <h2>Edit, move, and correct stock</h2>
             <ul>
-                <li>Open an available unit and choose <strong>Move</strong> to select a destination in the same warehouse. Use <strong>Ship</strong> to remove it from on-hand stock.</li>
+                <li>Open an available unit and choose <strong>Move</strong> to select a destination in the same warehouse. Use <strong>Ship</strong> to remove it from inventory.</li>
                 <li>Use <strong>Edit</strong> in an inventory row to correct a unit’s pallet ID, label code, product, packaging, weights, counts, or location as your permissions allow. Enter a reason for the correction and save.</li>
                 <li>For multiple units, choose <strong>Bulk edit inventory</strong>, select up to 100 available units across pages, and choose <strong>Review selection</strong>. Confirm a move to a shared destination or a shipment. If an item fails, the batch rolls back.</li>
                 <li>Open <strong>Activity log</strong> and expand an adjustment to review the reason and recorded changes.</li>
@@ -163,7 +163,7 @@
             <div class="table-wrap"><table>
                 <thead><tr><th scope="col">Tab</th><th scope="col">What to look for</th></tr></thead>
                 <tbody>
-                    <tr><th scope="row">Overview</th><td>On-hand units and weight, product mix, today’s activity, recent changes, and unassigned inventory.</td></tr>
+                    <tr><th scope="row">Overview</th><td>Available units and weight, product mix, today’s activity, recent changes, and unassigned inventory.</td></tr>
                     <tr><th scope="row">Receiving</th><td>Today’s receipts with unit details and correction actions.</td></tr>
                     <tr><th scope="row">Shipping</th><td>Completed truckloads with pallet details.</td></tr>
                     <tr><th scope="row">Analytics</th><td>Inbound and outbound movement, week-to-date comparisons, and product mix. Switch between daily and weekly views, choose bar or line charts, and select products and measures. Choose a date to open its Monday–Sunday week. Use <strong>View data</strong> for chart values.</td></tr>

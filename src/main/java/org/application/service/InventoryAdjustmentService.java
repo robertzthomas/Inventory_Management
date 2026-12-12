@@ -65,11 +65,9 @@ public class InventoryAdjustmentService {
                 Permission.ADJUST_INVENTORY
         );
 
-        Long organizationId =
-                organizationContext.getCurrentOrganizationId();
+        Long organizationId = organizationContext.getCurrentOrganizationId();
 
-        Long userId =
-                organizationContext.getCurrentUserId();
+        Long userId = organizationContext.getCurrentUserId();
 
         User performedBy = userRepository.findById(userId)
                 .filter(User::isEnabled)
@@ -116,20 +114,15 @@ public class InventoryAdjustmentService {
 
         // Capture original inventory values
 
-        BigDecimal previousGrossWeight =
-                inventoryUnit.getGrossWeight();
+        BigDecimal previousGrossWeight = inventoryUnit.getGrossWeight();
 
-        BigDecimal previousTareWeight =
-                inventoryUnit.getTareWeight();
+        BigDecimal previousTareWeight = inventoryUnit.getTareWeight();
 
-        BigDecimal previousQuantity =
-                inventoryUnit.getQuantity();
+        BigDecimal previousQuantity = inventoryUnit.getQuantity();
 
-        Integer previousPackageCount =
-                inventoryUnit.getPackageCount();
+        Integer previousPackageCount = inventoryUnit.getPackageCount();
 
-        BigDecimal previousNetWeight =
-                previousGrossWeight.subtract(previousTareWeight);
+        BigDecimal previousNetWeight = previousGrossWeight.subtract(previousTareWeight);
 
         // Retrieve corrected inventory values
 
@@ -143,17 +136,13 @@ public class InventoryAdjustmentService {
 
         // Reject requests that do not change inventory
 
-        boolean grossWeightChanged =
-                previousGrossWeight.compareTo(newGrossWeight) != 0;
+        boolean grossWeightChanged = previousGrossWeight.compareTo(newGrossWeight) != 0;
 
-        boolean tareWeightChanged =
-                previousTareWeight.compareTo(newTareWeight) != 0;
+        boolean tareWeightChanged = previousTareWeight.compareTo(newTareWeight) != 0;
 
-        boolean quantityChanged =
-                previousQuantity.compareTo(newQuantity) != 0;
+        boolean quantityChanged = previousQuantity.compareTo(newQuantity) != 0;
 
-        boolean packageCountChanged =
-                !previousPackageCount.equals(newPackageCount);
+        boolean packageCountChanged = !previousPackageCount.equals(newPackageCount);
 
         if (!grossWeightChanged
                 && !tareWeightChanged

@@ -146,26 +146,29 @@ public class InventoryService {
                 field);
     }
 
-    public InventoryOverviewDto overview(Long warehouseId) {
+    public InventoryOverviewDto overview(Long warehouseId, boolean availableOnly) {
         long organizationId = requireInventory();
-        var total = inventoryUnitRepository.stockTotals(organizationId, warehouseId, null, null, null, null);
+        String status = availableOnly ? "AVAILABLE" : null;
+        var total = inventoryUnitRepository.stockTotals(organizationId, warehouseId, null, null, status, null);
         return new InventoryOverviewDto(total,
-                inventoryUnitRepository.productWeights(organizationId, warehouseId, PageRequest.of(0, 12)),
-                inventoryUnitRepository.stockTotals(organizationId, warehouseId, 0L, null, null, null).onHand());
+                inventoryUnitRepository.productWeights(organizationId, warehouseId, availableOnly, PageRequest.of(0, 12)),
+                inventoryUnitRepository.stockTotals(organizationId, warehouseId, 0L, null, status, null).onHand());
     }
 
     public List<InventoryLocationStock> stockByLocation(Long warehouseId) {
         return jdbc.query("""
                 SELECT warehouse_id, location_id, COUNT(*) AS on_hand,
                        SUM(CASE WHEN status = 'AVAILABLE' THEN 1 ELSE 0 END) AS available,
-                       COALESCE(SUM(net_weight), 0) AS weight
+                       COALESCE(SUM(net_weight), 0) AS weight,
+                       COALESCE(SUM(CASE WHEN status = 'AVAILABLE' THEN net_weight ELSE 0 END), 0) AS available_weight
                 FROM inventory_units
                 WHERE organization_id = ? AND (? IS NULL OR warehouse_id = ?)
                     AND status IN ('AVAILABLE', 'STAGED')
                 GROUP BY warehouse_id, location_id
                 """, (row, index) -> new InventoryLocationStock(row.getLong("warehouse_id"),
                 row.getObject("location_id", Long.class), row.getLong("on_hand"),
-                row.getLong("available"), row.getBigDecimal("weight")), requireInventory(), warehouseId, warehouseId);
+                row.getLong("available"), row.getBigDecimal("weight"), row.getBigDecimal("available_weight")),
+                requireInventory(), warehouseId, warehouseId);
     }
 
     public InventoryFilterOptions filterOptions() {

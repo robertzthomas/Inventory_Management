@@ -264,6 +264,57 @@ class Suite:
         audit = json.loads(self.http(agent, f"/api/inventory/transactions?warehouseId={home}&type=VOID_RECEIPT")[2])
         assert audit["totalElements"] == 1
 
+        # A load already registered to another warehouse may only be viewed there or company-wide.
+        shared_load = "CLO-BIN2260125"
+        sample_unit = sample_rows[0]["unitId"]
+        self.sql(f"""
+            UPDATE inventory_units
+            SET pallet_number='{shared_load}-21', label_code='{shared_load}-22'
+            WHERE id={sample_unit};
+            INSERT INTO supersack_receiving_loads (organization_id, warehouse_id, load_code)
+                SELECT organization_id, id, '{shared_load}' FROM warehouses WHERE id={sample};
+            UPDATE warehouses SET next_supersack_label=2260001 WHERE id={home};
+            INSERT INTO locations (organization_id, warehouse_id, name, code, location_type)
+                SELECT organization_id, id, 'Incoming', 'INCOMING', 'STAGING' FROM warehouses WHERE id={home};
+            INSERT INTO packaging_types (organization_id, name)
+                SELECT organization_id, 'Supersack' FROM warehouses WHERE id={home};
+        """)
+        loads_path = "/api/inventory/receive/supersacks/loads"
+        assert self.http(agent, loads_path, {"warehouseId": home, "loadCode": shared_load}, csrf=csrf)[0] == 400
+        assert self.http(agent, loads_path, {"warehouseId": home, "loadCode": shared_load},
+                         csrf=csrf, warehouse_scope="")[0] == 403
+        code, _, body = self.http(agent, loads_path + f"?warehouseId={home}")
+        assert code == 200, body
+        assert shared_load not in {row["loadCode"] for row in json.loads(body)}
+        for query in ("", f"?warehouseId={sample}"):
+            code, _, body = self.http(agent, loads_path + query)
+            assert code == 200 and shared_load in {row["loadCode"] for row in json.loads(body)}, body
+        load_receipts = receipts_path + f"?warehouseId={home}&loadCode={shared_load}"
+        code, _, body = self.http(agent, load_receipts)
+        assert code == 200 and json.loads(body)["rows"] == [], body
+        code, _, body = self.http(agent, receipts_path + f"?loadCode={shared_load}")
+        assert code == 200 and [row["warehouseId"] for row in json.loads(body)["rows"]] == [sample], body
+        units = f"/api/inventory/units?status=ON_HAND&search={shared_load}"
+        assert json.loads(self.http(agent, units + f"&warehouseId={home}")[2])["total"] == 0
+        assert [row["warehouseId"] for row in json.loads(self.http(agent, units)[2])["rows"]] == [sample]
+        item = int(self.sql(f"SELECT item_id FROM inventory_units WHERE id={sample_unit}"))
+        payload = {"warehouseId": home, "itemId": item, "grossWeight": 2000, "packageCount": 1,
+                   "loadCode": shared_load, "palletSequence": 23}
+        code, _, body = self.http(agent, "/api/inventory/receive/supersacks", payload, csrf=csrf)
+        assert code == 400 and "another warehouse" in body, body
+        code, _, body = self.http(agent, load_receipts)
+        assert code == 200 and json.loads(body)["rows"] == [], body
+
+        for number in range(2260201, 2260212):
+            self.sql(f"""
+                INSERT INTO supersack_receiving_loads (organization_id, warehouse_id, load_code)
+                SELECT organization_id, id, 'CLO-BIN{number}' FROM warehouses WHERE id={sample};
+            """)
+        scoped_loads = json.loads(self.http(agent, loads_path + f"?warehouseId={sample}")[2])
+        all_loads = json.loads(self.http(agent, loads_path)[2])
+        assert len(scoped_loads) == 10
+        assert len(all_loads) == 12
+
     def receive_vs_deactivation(self, admin, token, warehouse, location, item, packaging):
         payload = {"warehouseId": warehouse, "locationId": location, "itemId": item,
                    "packagingTypeId": packaging, "palletNumber": "LOCK-TEST-1", "labelCode": "LOCK-LABEL",
@@ -371,13 +422,13 @@ class Suite:
         code, _, body = self.http(admin, load_query)
         assert code == 200, body
         assert json.loads(body) == [
-            {"loadCode": "MLO-BIN2260087", "nextPosition": 2},
-            {"loadCode": "CLO-BIN2260087", "nextPosition": 4},
-            {"loadCode": "MLO-BIN2260095", "nextPosition": 1},
-            {"loadCode": "MLO-BIN2260094", "nextPosition": 1},
-            {"loadCode": "CLO-BIN2260125", "nextPosition": 1},
-            {"loadCode": "MLO-BIN2260093", "nextPosition": 1},
-            {"loadCode": "CLO-BIN2260124", "nextPosition": 1},
+            {"loadCode": "MLO-BIN2260087", "nextPosition": 2, "otherWarehousePallets": 0},
+            {"loadCode": "CLO-BIN2260087", "nextPosition": 4, "otherWarehousePallets": 0},
+            {"loadCode": "MLO-BIN2260095", "nextPosition": 1, "otherWarehousePallets": 0},
+            {"loadCode": "MLO-BIN2260094", "nextPosition": 1, "otherWarehousePallets": 0},
+            {"loadCode": "CLO-BIN2260125", "nextPosition": 1, "otherWarehousePallets": 0},
+            {"loadCode": "MLO-BIN2260093", "nextPosition": 1, "otherWarehousePallets": 0},
+            {"loadCode": "CLO-BIN2260124", "nextPosition": 1, "otherWarehousePallets": 0},
         ]
         load_code = "CLO-BIN2260087"
         self.sql(f"""
@@ -455,6 +506,17 @@ class Suite:
         scan("stage", {"locationId": lane, "loadId": other_load, "labelCode": label}, 400)
         scan("stage", {"locationId": lane, "loadId": other_load, "labelCode": third_label})
         assert self.sql(f"SELECT CONCAT(status,':',location_id) FROM inventory_units WHERE id={first}") == f"STAGED:{lane}"
+        path = f"/api/inventory/overview?warehouseId={warehouse}"
+        combined = json.loads(self.http(admin, path)[2])
+        available = json.loads(self.http(admin, path + "&availableOnly=true")[2])
+        assert combined["stock"]["onHand"] - available["stock"]["available"] == 3
+        assert available["stock"]["weight"] == combined["stock"]["availableWeight"]
+        assert available["stock"]["products"] == combined["stock"]["availableProducts"]
+        scoped = json.loads(self.http(admin, f"/api/inventory/units?warehouseId={warehouse}&locationId={lane}&status=STAGED")[2])
+        assert scoped["total"] == 3 and scoped["stock"]["availableWeight"] == 0
+        locations = json.loads(self.http(admin, f"/api/inventory/locations/stock?warehouseId={warehouse}")[2])
+        stage_stock = next(row for row in locations if row["locationId"] == lane)
+        assert stage_stock["onHand"] == 3 and stage_stock["availableWeight"] == 0
         assert scan("finish", {"locationId": lane, "loadId": load})["units"] == 2
         assert self.sql(f"SELECT COUNT(*) FROM inventory_units WHERE id IN ({first},{second}) AND status='SHIPPED' AND location_id IS NULL") == "2"
         assert self.sql(f"SELECT CONCAT(status,':',location_id) FROM inventory_units WHERE id={third}") == f"STAGED:{lane}"

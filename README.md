@@ -37,7 +37,7 @@ Pair the Alacrity scanner in keyboard HID mode with a signed-in phone, tablet, o
 - **Inbound.** Scan **Inbound mode** once. Scan a unit already received in Northline, then scan its destination QR. Wait for confirmation, then repeat the unit and location scans. For Sunrise, use the product locations **GR-A**, **GR-C**, **POW**, **FLUFF**, **CHUNK**, **RES**, and **LDPE**.
 - **Outbound.** In Scanner mode, create a named load under **Outbound loads** and print its Outbound and Finish QR pair. One physical stage can hold multiple open loads. Scan the chosen load’s outbound QR, then scan each unit assigned to it. When the truck is loaded, scan its Finish QR or use **Mark shipped** beside that load in the app. Other loads at the same stage stay staged.
 - **Cancel or resume.** Scan **Cancel scan mode** to clear the station’s current mode. Scan the load’s outbound QR to resume from the same or another authorized device. Previously staged units stay in place.
-- **Scan or print.** Open **Workspace → Connect** for inbound, cancel, location, and open outbound load QR codes. Search for an on-hand unit to display its label. Scan directly from the screen or open a code to print it.
+- **Scan or print.** Open **Workspace → Connect** for inbound, cancel, location, and open outbound load QR codes. Search for an available or staged unit to display its label. Scan directly from the screen or open a code to print it.
 - **Manage locations.** Use **Catalog → Locations** to create, edit, reactivate, or deactivate locations. Use `STAGING` for the inbound stage and `OUTBOUND_SCAN` for the outbound stage.
 
 ## Warehouse-local reporting and demo data
@@ -60,7 +60,7 @@ Use **Inventory** to filter inventory units by warehouse, location, product, or 
 
 Choose **Bulk edit inventory** to select up to 100 available inventory units across table pages. Move them to a common destination in the same warehouse or ship them. Every unit receives its usual transaction history entry. A failed item rolls back the entire batch.
 
-Before upgrading an existing database to V14, back it up and stop inventory writes. The migration merges duplicate balance rows by warehouse, item, and location, retains the original rows in `inventory_balance_merge_archive`, and enforces a unique balance scope. Reconcile balances with on-hand units as part of the upgrade check.
+Before upgrading an existing database to V14, back it up and stop inventory writes. The migration merges duplicate balance rows by warehouse, item, and location, retains the original rows in `inventory_balance_merge_archive`, and enforces a unique balance scope. Reconcile balances with available and staged units as part of the upgrade check.
 
 Organization admins can set the Overview heading and message with **Edit header** and style the message as a page warning.
 

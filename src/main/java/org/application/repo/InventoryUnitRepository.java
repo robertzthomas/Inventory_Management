@@ -133,7 +133,9 @@ public interface InventoryUnitRepository
             select new org.application.dto.InventoryScopeDto(
                 count(unit.id),
                 coalesce(sum(case when unit.status = 'AVAILABLE' then 1L else 0L end), 0L),
-                coalesce(sum(unit.netWeight), 0BD), count(distinct item.id), count(distinct location.id))
+                coalesce(sum(unit.netWeight), 0BD), count(distinct item.id), count(distinct location.id),
+                coalesce(sum(case when unit.status = 'AVAILABLE' then unit.netWeight else 0BD end), 0BD),
+                count(distinct case when unit.status = 'AVAILABLE' then item.id else null end))
             """ + SCOPE_FILTERS + " and unit.status in ('AVAILABLE', 'STAGED')")
     InventoryScopeDto stockTotals(Long organizationId, Long warehouseId, Long locationId,
             Long itemId, String status, String search);
@@ -143,9 +145,10 @@ public interface InventoryUnitRepository
                 item.name, sum(unit.netWeight))
             from InventoryUnit unit join unit.item item
             where unit.organization.id = :organizationId and unit.status in ('AVAILABLE', 'STAGED')
+                and (:availableOnly = false or unit.status = 'AVAILABLE')
                 and (:warehouseId is null or unit.warehouse.id = :warehouseId)
             group by item.id, item.name
             order by sum(unit.netWeight) desc, item.id
             """)
-    List<ProductWeight> productWeights(Long organizationId, Long warehouseId, Pageable pageable);
+    List<ProductWeight> productWeights(Long organizationId, Long warehouseId, boolean availableOnly, Pageable pageable);
 }
