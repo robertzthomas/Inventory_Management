@@ -141,9 +141,12 @@
       }
       .warehouse-chip select {
         display: block;
+        appearance: none;
         width: 100%;
         margin: 6px 0;
         cursor: pointer;
+        white-space: nowrap;
+        overflow: hidden;
         text-overflow: ellipsis;
       }
       .warehouse-chip select:hover {
@@ -152,6 +155,54 @@
       .warehouse-chip select:focus-visible {
         outline: 2px solid var(--accent);
         outline-offset: 2px;
+      }
+      .warehouse-select {
+        position: relative;
+        --home-icon-color: #fff;
+        --home-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      }
+      [data-theme="light"] .warehouse-select { --home-icon-color: #000; }
+      .warehouse-select::after {
+        content: "";
+        position: absolute;
+        inset-inline-end: 13px;
+        top: 50%;
+        width: 7px;
+        height: 7px;
+        border: solid var(--text);
+        border-width: 0 1.5px 1.5px 0;
+        transform: translateY(-70%) rotate(45deg);
+        pointer-events: none;
+      }
+      .warehouse-select:has(option[data-home]:checked)::before,
+      :is(#warehouseScope:open option[data-home])::before {
+        content: "";
+        width: 16px;
+        height: 16px;
+        background: var(--home-icon-color);
+        mask: var(--home-icon) center / contain no-repeat;
+      }
+      .warehouse-select:has(option[data-home]:checked)::before {
+        position: absolute;
+        inset-inline-start: 11px;
+        top: 50%;
+        transform: translateY(-50%);
+        pointer-events: none;
+        z-index: 1;
+      }
+      .warehouse-select:has(option[data-home]:checked) select { padding-inline-start: 34px; }
+      @media (pointer: fine) {
+        @supports (appearance: base-select) and selector(::picker(select)) {
+          #warehouseScope, #warehouseScope::picker(select) { appearance: base-select; }
+          #warehouseScope::picker-icon { display: none; }
+          #warehouseScope::picker(select) {
+            background: var(--panel);
+            color: var(--text);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+          }
+          #warehouseScope option { padding: 8px 11px; gap: 8px; }
+        }
       }
       main {
         min-width: 0;
@@ -726,6 +777,7 @@
         border-radius: 8px;
         outline: none;
       }
+      .warehouse-chip select { padding-inline-end: 30px; }
       .filters input {
         min-width: 180px;
       }
@@ -1124,7 +1176,7 @@
         </div>
         <div class="warehouse-chip">
             <label for="warehouseScope"><small>WAREHOUSE SCOPE</small></label>
-            <select id="warehouseScope"></select>
+            <div class="warehouse-select"><select id="warehouseScope"></select></div>
             <small id="warehouseReadOnly" hidden>Read only</small>
         </div>
     </aside>
@@ -1462,11 +1514,16 @@
           warehouses.push({id: catalog.homeWarehouseId, name: catalog.homeWarehouseName + " (inactive)"});
         }
         const hasWarehouse = id => warehouses.some(warehouse => String(warehouse.id) === id);
+        const supportsPicker = matchMedia("(pointer: fine)").matches
+          && CSS.supports("appearance: base-select") && CSS.supports("selector(::picker(select))");
         warehouseScope.replaceChildren(
           ...warehouses.map(warehouse => {
             const id = String(warehouse.id);
-            const option = new Option(id === home ? `⌂ ${warehouse.name}` : warehouse.name, id);
-            if (id === home) option.setAttribute("aria-label", `${warehouse.name} (home warehouse)`);
+            const option = new Option(id === home && !supportsPicker ? `${warehouse.name} (Home)` : warehouse.name, id);
+            if (id === home) {
+              option.dataset.home = "";
+              option.setAttribute("aria-label", `${warehouse.name} (home warehouse)`);
+            }
             return option;
           }),
           new Option("Company-wide", "")
