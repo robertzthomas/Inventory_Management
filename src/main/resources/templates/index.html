@@ -712,6 +712,17 @@
       .inventory-view-switcher [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
       #palletForm .field[hidden] { display: none; }
       #receiptLoadControls[hidden], #addSupersackLoadFields[hidden], #printReceivingLoad[hidden] { display: none; }
+      .receipt-load-totals:not([hidden]) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 24px;
+        margin-bottom: 12px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel2);
+      }
+      .receipt-load-totals strong { font-variant-numeric: tabular-nums; }
       #receiptLoadControls { align-items: center; }
       #receiptLoadControls > label {
         color: var(--muted);
@@ -1971,6 +1982,10 @@
               <button type="button" class="btn" id="companyLoadReceipts">View company-wide receipts</button>
             </div>
             <p class="negative" id="receivingError" role="alert"></p>
+            <div class="receipt-load-totals" id="receiptLoadTotals" role="status" hidden>
+              <span>Pallets <strong id="receiptPalletTotal"></strong></span>
+              <span>Supersacks <strong id="receiptSupersackTotal"></strong></span>
+            </div>
             <div class="table-wrap" id="receiptTable"></div>
           </section>`;
       }
@@ -1979,6 +1994,8 @@
         const status = el("receivingToday");
         const errorBox = el("receivingError");
         const table = el("receiptTable");
+        const totals = el("receiptLoadTotals");
+        const number = new Intl.NumberFormat();
         const loadSelect = el("receiptLoad");
         const printLoad = el("printReceivingLoad");
         const receive = el("receiveFromTable");
@@ -2026,6 +2043,7 @@
           errorBox.textContent = "";
           table.replaceChildren();
           rows = [];
+          totals.hidden = true;
           printLoad.hidden = true;
           printLoad.removeAttribute("href");
           const loadCode = loadSelect.value;
@@ -2039,6 +2057,13 @@
             const report = await catalogManagement.request(warehouseUrl("/api/inventory/receiving/receipts", params, warehouseId));
             if (attempt !== sequence || !table.isConnected) return;
             rows = report.rows;
+            if (loadCode) {
+              const pallets = new Map(rows.map(row => [row.unitId, row.packageCount]));
+              const supersacks = [...pallets.values()].reduce((sum, count) => sum + count, 0);
+              el("receiptPalletTotal").textContent = number.format(pallets.size);
+              el("receiptSupersackTotal").textContent = number.format(supersacks);
+              totals.hidden = false;
+            }
             if (loadCode && rows.length) {
               printLoad.href = warehouseUrl("/inventory/receiving/labels", new URLSearchParams({loadCode}), warehouseId);
               printLoad.hidden = false;
@@ -2072,6 +2097,8 @@
 
         async function loadOptionsAndReceipts(preferred = localStorage.getItem(selectionKey)) {
           const attempt = ++loadRequest;
+          ++sequence;
+          totals.hidden = true;
           status.textContent = "Loading receipts…";
           if (receive) receive.disabled = true;
           const params = new URLSearchParams();

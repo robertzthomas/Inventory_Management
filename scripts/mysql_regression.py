@@ -457,11 +457,14 @@ class Suite:
         assert code == 200, body
         receipt_rows = json.loads(body)["rows"]
         assert {row["palletNumber"] for row in receipt_rows} == {f"{load_code}-{n}" for n in (1, 2, 3)}
+        assert sum(row["packageCount"] for row in receipt_rows) == 9
         old = next(row for row in receipt_rows if row["palletNumber"] == f"{load_code}-1")
         assert old["id"] not in {row["id"] for row in json.loads(self.http(admin, receipts)[2])["rows"]}
         delete = f"/api/inventory/receiving/receipts/{old['id']}"
         assert self.http(admin, delete, method="DELETE", csrf=token)[0] == 400
         assert self.http(admin, delete + f"?loadCode={load_code}", method="DELETE", csrf=token)[0] == 204
+        remaining = json.loads(self.http(admin, receipts + f"&loadCode={load_code}")[2])["rows"]
+        assert len(remaining) == 2 and sum(row["packageCount"] for row in remaining) == 6
         print("Supersack receiving preserves load receipts across days and supports audited corrections.", flush=True)
 
     def scanner_workflow(self, admin, token, viewer, viewer_token, warehouse):
