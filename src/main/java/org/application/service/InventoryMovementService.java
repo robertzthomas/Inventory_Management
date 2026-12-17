@@ -62,14 +62,23 @@ public class InventoryMovementService {
 
     public Long moveInventory(
             @NotNull @Valid MoveInventoryRequest request) {
-        return move(request, false);
+        return move(request, Movement.NORMAL);
     }
 
     public Long stageInventory(@NotNull @Valid MoveInventoryRequest request) {
-        return move(request, true);
+        return move(request, Movement.STAGE);
     }
 
-    private Long move(MoveInventoryRequest request, boolean stage) {
+    private enum Movement { NORMAL, STAGE, RESTORE }
+
+    void restoreStagedInventory(long id, Long originalLocationId, String loadId) {
+        // A pallet may have been unassigned before staging.
+        move(new MoveInventoryRequest(id, originalLocationId, loadId, "Outbound stage cancelled"), Movement.RESTORE);
+    }
+
+    private Long move(MoveInventoryRequest request, Movement movement) {
+        boolean stage = movement == Movement.STAGE;
+        boolean restore = movement == Movement.RESTORE;
 
         // Authorization and authenticated organization context
 
@@ -113,7 +122,10 @@ public class InventoryMovementService {
 
         // Validate inventory status
 
-        if (!"AVAILABLE".equals(inventoryUnit.getStatus())) {
+        if (restore && !"STAGED".equals(inventoryUnit.getStatus())) {
+            throw new IllegalArgumentException("Pallet is no longer staged");
+        }
+        if (!restore && !"AVAILABLE".equals(inventoryUnit.getStatus())) {
 
             throw new IllegalArgumentException(
                     "Only available inventory can be moved"
@@ -133,7 +145,7 @@ public class InventoryMovementService {
 
         // Validate the destination within the same warehouse
 
-        Location destinationLocation = locationRepository
+        Location destinationLocation = restore && request.destinationLocationId() == null ? null : locationRepository
                 .findByOrganization_IdAndWarehouse_IdAndIdAndActiveTrue(
                         organizationId,
                         warehouse.getId(),
@@ -141,17 +153,17 @@ public class InventoryMovementService {
                 )
                 .orElseThrow(() ->
                         new IllegalArgumentException(
-                                "Invalid destination location"
+                                restore ? "Original location unavailable. Reactivate it before cancelling." : "Invalid destination location"
                         )
                 );
 
-        if (stage != "OUTBOUND_SCAN".equals(destinationLocation.getLocationType())) {
+        if (destinationLocation != null && stage != "OUTBOUND_SCAN".equals(destinationLocation.getLocationType())) {
             throw new IllegalArgumentException("Use the scanner workflow for outbound staging");
         }
 
         // Prevent movement to the current location
 
-        if (destinationLocation.getId().equals(sourceLocationId)) {
+        if (java.util.Objects.equals(request.destinationLocationId(), sourceLocationId)) {
 
             throw new IllegalArgumentException(
                     "Inventory is already at the destination location"
@@ -206,7 +218,7 @@ public class InventoryMovementService {
         inventoryBalanceRepository.incrementBalance(
                 organizationId,
                 warehouse.getId(),
-                destinationLocation.getId(),
+                request.destinationLocationId(),
                 item.getId(),
                 quantity,
                 netWeight,
@@ -217,6 +229,7 @@ public class InventoryMovementService {
 
         inventoryUnit.setLocation(destinationLocation);
         if (stage) inventoryUnit.setStatus("STAGED");
+        if (restore) inventoryUnit.setStatus("AVAILABLE");
 
         inventoryUnitRepository.save(inventoryUnit);
 

@@ -32,6 +32,11 @@ public class InventoryShippingController {
         this.history = history;
     }
 
+    @GetMapping("/stages")
+    public List<ShipmentHistoryService.Stage> stages(@RequestParam(required = false) Long warehouseId) {
+        return history.stages(warehouseId);
+    }
+
     @GetMapping("/shipments")
     public List<ShipmentHistoryService.Shipment> recent(@RequestParam(required = false) Long warehouseId) {
         return history.recent(warehouseId);

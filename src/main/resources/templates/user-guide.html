@@ -131,9 +131,11 @@
         <section id="shipping">
             <h2>Outbound loads and shipping</h2>
             <ol>
-                <li>In your home warehouse, open <strong>Shipping → Manage outbound loads</strong>. In Scanner mode, select an outbound stage and create a named load. Multiple open loads can share a stage.</li>
-                <li>Print or display the load’s Outbound and Finish QR codes. Scan the Outbound code, then scan each unit assigned to that load. The units appear under <strong>Staged</strong> until the load ships.</li>
-                <li>When the truck is loaded, scan the matching Finish QR or use <strong>Mark shipped</strong> for the selected load. The operation ships that load’s units.</li>
+                <li>In your home warehouse, open <strong>Shipping → + Add stage</strong>. If prompted, choose the outbound location. Stages are numbered automatically in creation order at each location, starting with 1.</li>
+                <li>Scan each pallet label or use <strong>Add from inventory</strong>. Select <strong>Done</strong> to pause and <strong>Add pallets</strong> on the stage card to resume.</li>
+                <li>Use <strong>Cancel stage</strong> to delete an empty stage immediately. For a stage with pallets, confirm to restore each pallet to its previous inventory location. Return the physical pallets to match.</li>
+                <li>Expand <strong>View pallets</strong> to check the load. Once the truck is loaded, choose <strong>Ship load</strong> and confirm the shipment. Higher stage numbers at that location move down by one. Pallets stay with their loads.</li>
+                <li>For hands-free scanning, use <strong>Connect → Manage outbound loads</strong> to print the load’s Outbound and Finish QR codes. Scan Outbound, then each pallet, then the matching Finish code to ship.</li>
                 <li>Open <strong>Shipping</strong> to review completed truckloads and expand a shipment to see its pallets.</li>
             </ol>
             <p><strong>Cancel scan mode</strong> clears the current scan mode. Staged units stay with their load. Scan its Outbound QR again to resume. For direct shipments from available stock, use <strong>Ship</strong> from an inventory unit or choose Ship under <strong>Bulk edit inventory</strong>.</p>

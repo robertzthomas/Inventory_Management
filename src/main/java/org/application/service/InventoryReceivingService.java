@@ -123,7 +123,7 @@ public class InventoryReceivingService {
         var receipts = jdbc.query("""
                 SELECT line.id, u.id AS unit_id, w.id AS warehouse_id, w.name AS warehouse,
                        w.time_zone, tx.transaction_utc, tx.transaction_date, u.pallet_number, u.label_code,
-                       item.name AS product, item.sku, loc.code AS location, u.net_weight, u.status
+                       item.name AS product, item.sku, loc.code AS location, u.net_weight, u.status, u.package_count
                 FROM inventory_transactions tx
                 JOIN inventory_transaction_lines line
                     ON line.organization_id = tx.organization_id AND line.transaction_id = tx.id
@@ -136,7 +136,8 @@ public class InventoryReceivingService {
                 """ + filter, (row, index) -> new ReceiptRow(row.getLong("id"), row.getLong("unit_id"),
                 row.getLong("warehouse_id"), row.getString("warehouse"), receiptTime(row),
                 row.getString("pallet_number"), row.getString("label_code"), row.getString("product"), row.getString("location"),
-                row.getBigDecimal("net_weight"), row.getString("status"), row.getString("sku"), row.getString("time_zone")),
+                row.getBigDecimal("net_weight"), row.getString("status"), row.getString("sku"), row.getString("time_zone"),
+                row.getInt("package_count")),
                 parameters.toArray());
         return new ReceiptDay(day, zone.getId(), receipts.stream()
                 .filter(row -> !row.receivedAt().isAfter(now)
@@ -227,7 +228,7 @@ public class InventoryReceivingService {
 
     public record ReceiptRow(long id, long unitId, long warehouseId, String warehouse, Instant receivedAt,
                              String palletNumber, String labelCode, String product, String location, BigDecimal weight,
-                             String status, String sku, String warehouseTimeZone) {}
+                             String status, String sku, String warehouseTimeZone, int packageCount) {}
 
     private record ReceiptTarget(long unitId, long warehouseId, Instant receivedAt, String loadCode) {}
 
