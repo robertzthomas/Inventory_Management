@@ -499,9 +499,12 @@ class Suite:
         scan("putaway", {"locationId": target, "labelCode": label})
         assert self.sql(f"SELECT location_id FROM inventory_units WHERE id={first}") == str(target)
         scan("open", {"locationId": lane}, 403, viewer, viewer_token)
-        load = scan("loads", {"locationId": lane, "name": "Outbound 1"})["id"]
-        other_load = scan("loads", {"locationId": lane, "name": "Outbound 2"})["id"]
-        scan("loads", {"locationId": lane, "name": "Outbound 1"}, 400)
+        first_stage = scan("loads", {"locationId": lane, "name": "99"})
+        assert first_stage["name"] == "1"
+        load = first_stage["id"]
+        other_load = scan("loads", {"locationId": lane})["id"]
+        third_load = scan("loads", {"locationId": lane})["id"]
+        scan("open", {"locationId": lane}, 400)
         assert scan("open", {"locationId": lane, "loadId": load})["loadId"] == load
         assert self.http(admin, f"/inventory/scanner-labels/DONE?locationId={lane}&loadId={load}")[0] == 200
         images = [
@@ -519,7 +522,16 @@ class Suite:
         first_scan = {"locationId": lane, "loadId": load, "labelCode": label}
         assert scan("stage", first_scan)["units"] == 1
         assert scan("stage", first_scan)["units"] == 0
-        scan("stage", first_scan | {"labelCode": second_label})
+        stage_path = f"/api/inventory/stages?warehouseId={warehouse}"
+        manual = {"locationId": lane, "loadId": load, "unitId": int(second)}
+        scan("stage-unit", manual, 403, viewer, viewer_token)
+        assert scan("stage-unit", manual)["units"] == 1
+        scan("stage-unit", manual, 400)
+        stages = {row["id"]: row for row in json.loads(self.http(admin, stage_path)[2])}
+        assert stages[other_load]["pallets"] == []
+        scan("finish", {"locationId": lane, "loadId": load, "expectedCount": 1}, 400)
+        pallets = stages[load]["pallets"]
+        assert len(pallets) == 2 and all(p["gross"] >= p["net"] > 0 for p in pallets)
         scan("stage", {"locationId": lane, "loadId": other_load, "labelCode": label}, 400)
         scan("stage", {"locationId": lane, "loadId": other_load, "labelCode": third_label})
         assert self.sql(f"SELECT CONCAT(status,':',location_id) FROM inventory_units WHERE id={first}") == f"STAGED:{lane}"
@@ -537,6 +549,8 @@ class Suite:
         assert scan("finish", {"locationId": lane, "loadId": load})["units"] == 2
         assert self.sql(f"SELECT COUNT(*) FROM inventory_units WHERE id IN ({first},{second}) AND status='SHIPPED' AND location_id IS NULL") == "2"
         assert self.sql(f"SELECT CONCAT(status,':',location_id) FROM inventory_units WHERE id={third}") == f"STAGED:{lane}"
+        stages = {row["id"]: row for row in json.loads(self.http(admin, stage_path)[2])}
+        assert load not in stages and len(stages[other_load]["pallets"]) == 1
         shipment_path = "/api/inventory/shipments"
         code, _, body = self.http(admin, shipment_path)
         assert code == 200, body
@@ -545,7 +559,7 @@ class Suite:
         assert len(matching) == 1 and all(shipment["id"] != other_load for shipment in shipments)
         summary = matching[0]
         assert summary["palletCount"] == 2 and summary["product"] == "Multiple"
-        assert summary["loadName"] == "Outbound 1" and summary["shippedFrom"] == "REG-STAGE-A"
+        assert summary["loadName"] == "1" and summary["shippedFrom"] == "REG-STAGE-A"
         details = f"{shipment_path}/{warehouse}/{load}/pallets"
         code, _, body = self.http(admin, details)
         assert code == 200, body
@@ -554,11 +568,44 @@ class Suite:
         assert sum(pallet["weight"] for pallet in pallets) == Decimal(str(summary["totalWeight"]))
         assert json.loads(self.http(viewer, shipment_path)[2]) == []
         assert json.loads(self.http(viewer, details)[2]) == []
-        assert scan("loads", {"locationId": lane, "name": "Outbound 1"})["id"] != load
+        assert stages[other_load]["name"] == "1" and stages[third_load]["name"] == "2"
+        another_admin, another_token = self.sign_in("user")
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
+            tasks = [executor.submit(scan, "loads", {"locationId": lane}, 200, agent, csrf)
+                     for agent, csrf in [(admin, token), (another_admin, another_token)]]
+            assert sorted(task.result()["name"] for task in tasks) == ["3", "4"]
         scan("finish", {"locationId": lane, "loadId": load}, 400)
         scan("finish", {"locationId": lane, "loadId": other_load})
         other = next(row for row in json.loads(self.http(admin, shipment_path)[2]) if row["id"] == other_load)
         assert other["palletCount"] == 1 and other["product"] != "Multiple"
+        stages = json.loads(self.http(admin, stage_path)[2])
+        assert [stage["name"] for stage in stages] == ["1", "2", "3"]
+        assert stages[0]["id"] == third_load
+        cancel = {"locationId": lane, "loadId": third_load, "expectedCount": 0}
+        scan("cancel", cancel, 403, viewer, viewer_token)
+        assert scan("cancel", cancel)["units"] == 0
+        scan("cancel", cancel, 400)
+        stages = json.loads(self.http(admin, stage_path)[2])
+        assert [stage["name"] for stage in stages] == ["1", "2"]
+        cancel["loadId"] = stages[0]["id"]
+        originals = self.sql(f"""
+            SELECT MIN(id), COALESCE(location_id, 0) FROM inventory_units
+            WHERE warehouse_id={warehouse} AND status='AVAILABLE'
+            GROUP BY location_id ORDER BY location_id LIMIT 3
+        """).splitlines()
+        assert len(originals) == 3
+        for original in originals:
+            scan("stage-unit", {"locationId": lane, "loadId": cancel["loadId"],
+                                "unitId": int(original.split()[0])})
+        scan("cancel", cancel, 400)
+        assert scan("cancel", cancel | {"expectedCount": 3})["units"] == 3
+        for original in originals:
+            unit, location = original.split()
+            assert self.sql(f"""SELECT COALESCE(location_id, 0) FROM inventory_units
+                WHERE id={unit} AND status='AVAILABLE' AND outbound_load_id IS NULL""") == location
+        remaining = json.loads(self.http(admin, stage_path)[2])
+        assert len(remaining) == 1 and remaining[0]["name"] == "1" and remaining[0]["id"] == stages[1]["id"]
+        print("Empty and populated stage cancellation, stale counts and location restoration passed.")
         print("Scanner put-away, tenant permissions, repeat scans, isolated loads, and stale finish protection passed.", flush=True)
 
     def workflows(self):

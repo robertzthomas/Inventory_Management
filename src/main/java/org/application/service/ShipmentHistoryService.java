@@ -33,6 +33,39 @@ public class ShipmentHistoryService {
         this.permissions = permissions;
     }
 
+    public record Stage(String id, String name, long locationId, long warehouseId,
+                        String location, String warehouse, List<StagePallet> pallets) {}
+
+    public record StagePallet(String number, String product, BigDecimal gross, BigDecimal net) {}
+
+    public List<Stage> stages(Long warehouseId) {
+        var stages = new java.util.LinkedHashMap<String, Stage>();
+        jdbc.query("""
+                SELECT l.id, l.load_name, loc.id AS location_id, loc.code, w.id AS warehouse_id,
+                       w.name AS warehouse, u.pallet_number, i.name AS product, u.gross_weight, u.net_weight
+                FROM outbound_scan_loads l
+                JOIN locations loc ON loc.organization_id = l.organization_id AND loc.id = l.location_id
+                JOIN warehouses w ON w.organization_id = loc.organization_id AND w.id = loc.warehouse_id
+                LEFT JOIN inventory_units u ON u.organization_id = l.organization_id AND u.outbound_load_id = l.id
+                    AND u.location_id = loc.id AND u.warehouse_id = w.id AND u.status = 'STAGED'
+                LEFT JOIN items i ON i.organization_id = u.organization_id AND i.id = u.item_id
+                WHERE l.organization_id = ? AND l.finished_at IS NULL AND (? IS NULL OR w.id = ?)
+                ORDER BY w.name, loc.code, l.opened_at, l.id, u.pallet_number
+                """, row -> {
+            String id = row.getString("id");
+            if (!stages.containsKey(id)) {
+                stages.put(id, new Stage(id, row.getString("load_name"), row.getLong("location_id"),
+                        row.getLong("warehouse_id"), row.getString("code"), row.getString("warehouse"),
+                        new java.util.ArrayList<>()));
+            }
+            if (row.getString("pallet_number") != null) {
+                stages.get(id).pallets().add(new StagePallet(row.getString("pallet_number"),
+                        row.getString("product"), row.getBigDecimal("gross_weight"), row.getBigDecimal("net_weight")));
+            }
+        }, organization(), warehouseId, warehouseId);
+        return List.copyOf(stages.values());
+    }
+
     public List<Shipment> recent(Long warehouseId) {
         return jdbc.query("""
                 WITH recent AS (

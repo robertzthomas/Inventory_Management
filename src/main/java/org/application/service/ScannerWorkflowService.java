@@ -52,40 +52,59 @@ public class ScannerWorkflowService {
         permissions.requirePermission(Permission.MOVE_INVENTORY);
         permissions.requirePermission(Permission.SHIP_INVENTORY);
         long organizationId = context.getCurrentOrganizationId();
-        Location lane = lockLane(organizationId, locationId);
+        lockLane(organizationId, locationId);
+        Load load;
         if (requestedLoadId != null) {
-            Load load = requireOpenLoad(organizationId, locationId, requestedLoadId);
-            return new Result(load.id(), load.name(), "Outbound load " + load.name() + " selected", 0);
+            load = requireOpenLoad(organizationId, locationId, requestedLoadId);
+        } else {
+            var loads = openLoads(organizationId, locationId);
+            if (loads.size() > 1) {
+                throw new IllegalArgumentException("Multiple loads are open. Scan the QR for the specific load.");
+            }
+            load = loads.isEmpty() ? insertLoad(organizationId, locationId, 1) : loads.getFirst();
         }
-        String loadId = jdbc.query("""
-                SELECT id FROM outbound_scan_loads
-                WHERE organization_id = ? AND location_id = ? AND finished_at IS NULL AND load_name IS NULL
-                """, (row, index) -> row.getString(1), organizationId, locationId)
-                .stream().findFirst().orElseGet(() -> {
-                    String id = UUID.randomUUID().toString();
-                    jdbc.update("INSERT INTO outbound_scan_loads (id, organization_id, location_id) VALUES (?, ?, ?)",
-                            id, organizationId, locationId);
-                    return id;
-                });
-        return new Result(loadId, lane.getCode(), "Outbound load open", 0);
+        return new Result(load.id(), load.name(), "Outbound load " + load.name() + " selected", 0);
     }
 
-    public Load createLoad(long locationId, String name) {
+    public Load createLoad(long locationId) {
         requireOutboundPermission();
         long organizationId = context.getCurrentOrganizationId();
         lockLane(organizationId, locationId);
-        String cleanName = name.strip();
-        if (cleanName.isEmpty() || cleanName.length() > 80) {
-            throw new IllegalArgumentException("Enter a load name of up to 80 characters");
+        return insertLoad(organizationId, locationId, renumberStages(organizationId, locationId) + 1);
+    }
+
+    // The warehouse lock serializes creation and shipping. Keep legacy named loads separate.
+    private int renumberStages(long organizationId, long locationId) {
+        var stages = openLoads(organizationId, locationId).stream()
+                .filter(load -> load.name().matches("[1-9][0-9]*"))
+                .toList();
+        // Release conflicting numbers first, including older manually numbered stages out of order.
+        for (int i = 0; i < stages.size(); i++) {
+            Load stage = stages.get(i);
+            if (!stage.name().equals(Integer.toString(i + 1))) {
+                renameStage(organizationId, stage.id(), UUID.randomUUID().toString());
+            }
         }
-        if (openLoads(organizationId, locationId).stream().anyMatch(load -> cleanName.equalsIgnoreCase(load.name()))) {
-            throw new IllegalArgumentException("An open load already uses this name");
+        for (int i = 0; i < stages.size(); i++) {
+            Load stage = stages.get(i);
+            String number = Integer.toString(i + 1);
+            if (!stage.name().equals(number)) renameStage(organizationId, stage.id(), number);
         }
+        return stages.size();
+    }
+
+    private void renameStage(long organizationId, String id, String name) {
+        jdbc.update("UPDATE outbound_scan_loads SET load_name = ? WHERE organization_id = ? AND id = ? AND finished_at IS NULL",
+                name, organizationId, id);
+    }
+
+    private Load insertLoad(long organizationId, long locationId, int number) {
+        String name = Integer.toString(number);
         String id = UUID.randomUUID().toString();
         jdbc.update("""
                 INSERT INTO outbound_scan_loads (id, organization_id, location_id, load_name) VALUES (?, ?, ?, ?)
-                """, id, organizationId, locationId, cleanName);
-        return new Load(id, locationId, cleanName, 0);
+                """, id, organizationId, locationId, name);
+        return new Load(id, locationId, name, 0);
     }
 
     @Transactional(readOnly = true)
@@ -142,13 +161,75 @@ public class ScannerWorkflowService {
             }
             return new Result(loadId, lane.getCode(), unit.number() + " already staged", 0);
         }
-        movement.stageInventory(new MoveInventoryRequest(unit.id(), locationId, loadId, "Scanner outbound staging"));
+        return assign(organizationId, lane, loadId, unit);
+    }
+
+    public Result stageFromInventory(long locationId, String loadId, long unitId) {
+        requireOutboundPermission();
+        long organizationId = context.getCurrentOrganizationId();
+        Location lane = lockLane(organizationId, locationId);
+        requireOpenLoad(organizationId, locationId, loadId);
+        ScannedUnit unit = jdbc.query("""
+                SELECT id, pallet_number, location_id, status, outbound_load_id FROM inventory_units
+                WHERE organization_id = ? AND warehouse_id = ? AND id = ? AND status = 'AVAILABLE'
+                """, this::mapUnit, organizationId, lane.getWarehouse().getId(), unitId).stream().findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Pallet unavailable in this warehouse"));
+        return assign(organizationId, lane, loadId, unit);
+    }
+
+    private Result assign(long organizationId, Location lane, String loadId, ScannedUnit unit) {
+        long locationId = lane.getId();
+        movement.stageInventory(new MoveInventoryRequest(unit.id(), locationId, loadId, "Outbound staging"));
         jdbc.update("UPDATE inventory_units SET outbound_load_id = ? WHERE organization_id = ? AND id = ?",
                 loadId, organizationId, unit.id());
         return new Result(loadId, lane.getCode(), unit.number() + " staged", 1);
     }
 
-    public Result finish(long locationId, String loadId) {
+    private record ReturnPallet(long id, Long originalLocationId) {}
+
+    public Result cancel(long locationId, String loadId, int expectedCount) {
+        requireOutboundPermission();
+        long organizationId = context.getCurrentOrganizationId();
+        Location lane = lockLane(organizationId, locationId);
+        requireOpenLoad(organizationId, locationId, loadId);
+
+        // The staging MOVE records the source even when the pallet was unassigned.
+        var pallets = jdbc.query("""
+                SELECT u.id, line.from_location_id, line.id AS move_id
+                FROM inventory_units u
+                LEFT JOIN inventory_transaction_lines line ON line.id = (
+                    SELECT MAX(m.id) FROM inventory_transaction_lines m
+                    JOIN inventory_transactions t ON t.organization_id = m.organization_id AND t.id = m.transaction_id
+                    WHERE m.organization_id = u.organization_id AND m.inventory_unit_id = u.id
+                      AND m.to_location_id = u.location_id AND t.transaction_type = 'MOVE'
+                      AND t.reference_number = u.outbound_load_id AND t.warehouse_id = u.warehouse_id
+                )
+                WHERE u.organization_id = ? AND u.warehouse_id = ? AND u.location_id = ?
+                  AND u.outbound_load_id = ? AND u.status = 'STAGED'
+                ORDER BY u.id
+                """, (row, index) -> {
+            if (row.getObject("move_id") == null) {
+                throw new IllegalArgumentException("Original pallet location could not be verified. Stage unchanged.");
+            }
+            return new ReturnPallet(row.getLong("id"), row.getObject("from_location_id", Long.class));
+        }, organizationId, lane.getWarehouse().getId(), locationId, loadId);
+        if (pallets.size() != expectedCount) {
+            throw new IllegalArgumentException("Pallet count changed. Review the refreshed stage before cancelling.");
+        }
+        for (var pallet : pallets) {
+            movement.restoreStagedInventory(pallet.id(), pallet.originalLocationId(), loadId);
+        }
+        jdbc.update("""
+                UPDATE inventory_units SET outbound_load_id = NULL
+                WHERE organization_id = ? AND warehouse_id = ? AND outbound_load_id = ?
+                """, organizationId, lane.getWarehouse().getId(), loadId);
+        jdbc.update("DELETE FROM outbound_scan_loads WHERE organization_id = ? AND id = ? AND finished_at IS NULL",
+                organizationId, loadId);
+        renumberStages(organizationId, locationId);
+        return new Result(null, lane.getCode(), "Stage cancelled", pallets.size());
+    }
+
+    public Result finish(long locationId, String loadId, Integer expectedCount) {
         permissions.requirePermission(Permission.SHIP_INVENTORY);
         long organizationId = context.getCurrentOrganizationId();
         Location lane = lockLane(organizationId, locationId);
@@ -159,10 +240,14 @@ public class ScannerWorkflowService {
                 ORDER BY id
                 """, (row, index) -> row.getLong(1), organizationId, lane.getWarehouse().getId(), locationId, loadId);
         if (ids.isEmpty()) throw new IllegalArgumentException("There are no units staged for this load");
+        if (expectedCount != null && ids.size() != expectedCount) {
+            throw new IllegalArgumentException("The pallet count changed. Review the refreshed load before shipping.");
+        }
         for (Long id : ids) {
             shipping.shipInLoad(new ShipInventoryRequest(id, loadId, "Scanner outbound load completed"), locationId, loadId);
         }
         jdbc.update("UPDATE outbound_scan_loads SET finished_at = UTC_TIMESTAMP(6) WHERE id = ?", loadId);
+        renumberStages(organizationId, locationId);
         return new Result(null, lane.getCode(), ids.size() + " units shipped", ids.size());
     }
 
@@ -176,10 +261,14 @@ public class ScannerWorkflowService {
                     SELECT inventory_unit_id FROM inventory_label_aliases
                     WHERE organization_id = ? AND label_code = ?
                 ))
-                """, (row, index) -> new ScannedUnit(row.getLong("id"), row.getString("pallet_number"),
-                        row.getObject("location_id", Long.class), row.getString("status"), row.getString("outbound_load_id")),
+                """, this::mapUnit,
                 organizationId, labelCode.strip(), organizationId, labelCode.strip()).stream().findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Inventory label not found"));
+    }
+
+    private ScannedUnit mapUnit(java.sql.ResultSet row, int index) throws java.sql.SQLException {
+        return new ScannedUnit(row.getLong("id"), row.getString("pallet_number"),
+                row.getObject("location_id", Long.class), row.getString("status"), row.getString("outbound_load_id"));
     }
 
     private Location lockLane(long organizationId, long locationId) {

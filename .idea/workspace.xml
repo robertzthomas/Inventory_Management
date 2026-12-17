@@ -7,8 +7,14 @@
     <list default="true" id="cf84faa1-cf02-40d1-b4e3-6fb041684ce1" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/scripts/mysql_regression.py" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/mysql_regression.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryReceivingService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryReceivingService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryMovementService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/service/InventoryMovementService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/service/ScannerWorkflowService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/service/ScannerWorkflowService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/service/ShipmentHistoryService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/service/ShipmentHistoryService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/web/controller/InventoryShippingController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/web/controller/InventoryShippingController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/application/web/controller/ScannerWorkflowController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/application/web/controller/ScannerWorkflowController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/static/js/scanner-workflow.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/static/js/scanner-workflow.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/resources/templates/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/index.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/user-guide.html" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/user-guide.html" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />

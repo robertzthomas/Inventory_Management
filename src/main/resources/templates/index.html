@@ -733,6 +733,15 @@
       }
       .inventory-view[hidden] { display: none; }
       .inventory-location-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 14px; }
+      #stageGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 24px; align-items: start; }
+      @media (max-width: 850px) { #stageGrid { grid-template-columns: 1fr; } }
+      #stageGrid summary { cursor: pointer; }
+      #stageGrid table { min-width: 0; width: 100%; }
+      #stageGrid :is(td, th) { padding: 8px; white-space: normal; overflow-wrap: anywhere; }
+      #stageDialog form, #stageDialog [data-results] { display: grid; gap: 10px; margin: 14px 0; }
+      #stageDialog [data-results] { max-height: 36vh; overflow: auto; }
+      #stageDialog [data-results] button { white-space: normal; height: auto; text-align: left; }
+      #stageDialog [role=alert] { max-height: 15vh; overflow: auto; }
       .inventory-location-card { display: grid; align-content: start; gap: 12px; min-width: 0; }
       .inventory-location-card h3 { margin: 0; overflow-wrap: anywhere; }
       .inventory-location-card p { margin: 0; }
@@ -1493,6 +1502,7 @@
 <script src="/js/catalog-management.js" th:src="@{/js/catalog-management.js}"></script>
 <script src="/js/user-management.js" th:src="@{/js/user-management.js}"></script>
 <script src="/js/activity-report.js" th:src="@{/js/activity-report.js}"></script>
+<script src="/js/shipping-stages.js" th:src="@{/js/shipping-stages.js}"></script>
 <script src="/js/scanner-workflow.js" th:src="@{/js/scanner-workflow.js}"></script>
 <script src="/js/connect.js" th:src="@{/js/connect.js}"></script>
 <script src="/js/inventory-workspace.js" th:src="@{/js/inventory-workspace.js}"></script>
@@ -2218,22 +2228,23 @@
       }
 
       function shipping() {
-        const actions = canShip && canOperateInScope()
-          ? '<button type="button" class="btn" id="chooseShipment">Find available inventory</button>'
-            + (canMove ? '<button type="button" class="btn primary" id="manageShipmentLoads">Manage outbound loads</button>' : "")
-          : "";
-        return pageHead("OUTBOUND OPERATIONS", "Shipping", "Review completed truckloads and their pallets.", actions)
+        const actions = canShip && canMove && canOperateInScope()
+          ? '<button type="button" class="btn primary" id="stageLoad">+ Add stage</button>' : "";
+        return pageHead("OUTBOUND OPERATIONS", "Shipping", "Stage outbound loads and review completed shipments.", actions)
+          + '<div class="card-head"><h3>Outbound staging</h3><button class="btn" id="refreshStages">Refresh</button></div>'
+          + '<div id="stageGrid" class="inventory-location-grid">Loading stages…</div>'
+          + '<dialog class="edit-dialog" id="stageDialog" aria-labelledby="stageTitle"></dialog>'
           + '<section class="card"><div class="card-head"><h3>Recent shipments</h3></div><div id="recentShipments">Loading shipments…</div></section>';
       }
 
       const shipmentDate = value => value ? new Date(value + "Z").toLocaleString(undefined, {timeZone: "UTC"}) : "—";
 
       async function mountShipping() {
-        if (el("chooseShipment")) el("chooseShipment").onclick = () => {
-          inventoryWorkspace.setStatus("AVAILABLE");
-          go("inventory");
-        };
-        if (el("manageShipmentLoads")) el("manageShipmentLoads").onclick = () => go("scanner");
+        mountStages({
+          request: catalogManagement.request, url: warehouseUrl("/api/inventory/stages"),
+          lanes: scopedCatalog(true).locations.filter(location => location.locationType === "OUTBOUND_SCAN"),
+          escape: escapeHtml, number: historyNumber, shipped: () => go("shipping")
+        });
         const target = el("recentShipments");
         try {
           const shipments = await catalogManagement.request(warehouseUrl("/api/inventory/shipments"));

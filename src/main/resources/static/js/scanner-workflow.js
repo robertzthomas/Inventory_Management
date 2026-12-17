@@ -48,8 +48,7 @@ function mountScannerWorkflow(root, {catalog, canShip, request, back, board = fa
       <h2>Outbound loads</h2>
       <form class="filters" data-new-load>
         <label>Outbound stage <select required></select></label>
-        <label>Load name <input name="name" placeholder="e.g. Outbound 2" maxlength="80" required></label>
-        <button class="btn primary" type="submit">Create load</button>
+        <button class="btn primary" type="submit">Add stage</button>
       </form>
       <p role="status" data-load-status></p>
       <ul data-loads></ul>
@@ -259,9 +258,8 @@ function mountScannerWorkflow(root, {catalog, canShip, request, back, board = fa
       if (button.disabled) return;
       button.disabled = true;
       try {
-        const entry = await send("loads", {locationId: Number(stage.value), name: loadForm.elements.namedItem("name").value});
-        loadForm.elements.namedItem("name").value = "";
-        status.textContent = entry.name + " created.";
+        const entry = await send("loads", {locationId: Number(stage.value)});
+        status.textContent = "Staging area #" + entry.name + " created.";
         await refreshLoads();
       } catch (error) {
         status.textContent = error.message;
